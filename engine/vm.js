@@ -1163,14 +1163,15 @@
 
     /**
      * The gate: asks the host whether a script may do something outside itself, before it is done.
-     * An object that reads a file, runs a program or sends to an address for a script calls this
-     * first, at once when the script calls it, and returns the promise (or one that follows from
-     * it) to the script, which waits.
+     * The engine has no object that acts outside. An object of the host that does (one that reads a
+     * file, runs a program or sends to an address) calls this first, at once when the script calls
+     * it, and returns the promise (or one that follows from it) to the script, which waits.
      *
      * The host is asked through host.allow(act), with act = { kind, target, script, line }: what kind
      * of act, on what, and the script and line it comes from. Only the answer true, given at once or
-     * as a promise, lets the act go on. Any other answer, an allow that fails, and a host without
-     * allow refuse it, and the script gets error 70, Permission denied, which it can handle.
+     * as a promise, lets the act go on. Any other answer, and an allow that fails, refuse it, and
+     * the script gets error 70, Permission denied, which it can handle. A host without allow has
+     * no gate: nothing is asked and everything goes on.
      *
      * The engine remembers no answer: it asks every time. While a script waits for the answer its
      * limit of time does not run.
@@ -1190,10 +1191,8 @@
           act.script = at.script;
           act.line = at.line;
         }
-        if (typeof self.host.allow !== 'function') {
-          reason = 'the host allows nothing';
-          return false;
-        }
+        /* A host that gives no gate has none. */
+        if (typeof self.host.allow !== 'function') return true;
         return self.host.allow(act);
       }).then(function (answer) {
         return answer === true;

@@ -2,7 +2,7 @@
 
 BasicScript is a scripting language that runs inside a JavaScript program, the host: a web application, a server, or the command-line runner that comes with it. It is Visual Basic 5 for statements and procedures, with VB.NET's syntax for classes, inheritance and interfaces, and two blocks of its own, `Page` and `Control`, for hosts that build screens.
 
-This reference is for people writing scripts. It says what the language has, how it is written, and where it differs from the Visual Basic you know. What a script can see beyond the language (objects, files, screens) is the host's to provide and to document; the objects for files, programs and the web that a host can take ready-made are described [here](#files-programs-and-the-web). The syntax of `Page` and `Control` blocks is in [basic-spec-designer.md](basic-spec-designer.md).
+This reference is for people writing scripts. It says what the language has, how it is written, and where it differs from the Visual Basic you know. What a script can see beyond the language (objects, files, screens) is the host's to provide and to document. The syntax of `Page` and `Control` blocks is in [basic-spec-designer.md](basic-spec-designer.md).
 
 ## Contents
 
@@ -17,8 +17,7 @@ This reference is for people writing scripts. It says what the language has, how
 9. [Error handling](#error-handling): `On Error`, `Resume`, `Err`
 10. [Built-in functions](#built-in-functions): text, [`Format`](#format), numbers, conversion, inspection, dates, [constants](#constants)
 11. [Differences from Visual Basic](#differences-from-visual-basic): from Visual Basic 5, from VB.NET, [not supported](#not-supported)
-12. [Files, programs and the web](#files-programs-and-the-web): `Files`, `Programs`, `Web`, and the host that is asked first
-13. [Run-time error numbers](#run-time-error-numbers)
+12. [Run-time error numbers](#run-time-error-numbers)
 
 ## How to read this reference
 
@@ -2492,50 +2491,6 @@ Each of these is refused when the file is compiled, with the message shown. Noth
 
 Also not in the language, and reported as an unknown name (a compile error under `Option Explicit`, otherwise error 35 when the line runs): `CreateObject`, `GetObject`, `Shell`, `Environ`, `Command`, `Beep`, `SendKeys`, `Load`, `Unload`, `Dir`, `FileLen`, `EOF`, `LOF`, `FreeFile`, `Spc`, `Tab`, `IsError`, `CVErr`, `CDec`, `StrConv`, `LenB`, `FormatNumber`, `FormatCurrency`, `FormatPercent`, `FormatDateTime`, `Filter`, `Partition`, `QBColor` and the financial functions.
 
-## Files, programs and the web
-
-The language itself reaches nothing outside the script: there is no `Open`, no `Shell`, no `CreateObject`. A host can hand scripts three objects that do. Whether it does, and under which names, is the host's to say; `Files`, `Programs` and `Web` are the names they usually have. Where a host has not handed one over, its name is error 424.
-
-| Call | What it does |
-|---|---|
-| `Files.Read(name)` | The text of a file. |
-| `Files.Write name, text` | Writes a file, in place of what was there. |
-| `Programs.Run(command)` | Runs a command and gives what it printed. |
-| `Web.Get(address)` | The text an address answers with. The address begins with `http://` or `https://`. |
-| `Web.Post(address, text [, type])` | Sends text to an address and gives the text of the answer. *type* says what the text is (`"application/json"`); without it, plain text. |
-
-A name that is not a whole path is taken from a folder the host chose. Text is read and written as UTF-8.
-
-**The host is asked first.** Before a file is read or written, a command run, or anything sent, the host decides whether this script may do it: by a rule, or by asking the person at the screen. The script waits for the answer, and that wait does not count against its limit of time. If the answer is no, the call fails with error 70, Permission denied, and nothing was done. It is an error like any other, and a script can handle it:
-
-```vb
-Function Notes()
-    On Error Resume Next
-    Notes = Files.Read("notes.txt")
-    Select Case Err.Number
-        Case 0
-        Case 70: Notes = "(not allowed to read the notes)"
-        Case 53: Notes = "(there are no notes yet)"
-        Case Else: Notes = "(" & Err.Description & ")"
-    End Select
-End Function
-```
-
-| What went wrong | Error |
-|---|---|
-| The host did not allow it | 70 |
-| The file to read is not there | 53 |
-| The folder of the file to write is not there | 76 |
-| The file cannot be reached: it is a folder, in use, or protected | 75 |
-| The disk is full | 61 |
-| A call without a name, a command or a proper address | 5 |
-| The command ended with a failure, could not be run, or ran too long | 440 |
-| The address answered with a failure (`404`), or nobody answered | 440 |
-
-For error 440, `Err.Description` says what happened: `the program ended with code 1: ...`, `https://example.com/x answered 404 Not Found`.
-
-An address that answers by pointing to another address is followed, and the host is asked about that address too.
-
 ## Run-time error numbers
 
 The numbers are Visual Basic's. *Description* is the text `Err.Description` starts with; the engine often adds detail after a colon (`Sub or Function not defined: Totl`).
@@ -2554,11 +2509,7 @@ The numbers are Visual Basic's. *Description* is the text `Err.Description` star
 | 28 | Out of stack space | Procedure calls nested about 500 deep, usually endless recursion. |
 | 35 | Sub or Function not defined | A call to a procedure that does not exist, in a file without `Option Explicit`; calling a `Private` procedure of another file. |
 | 51 | Internal error | A fault in the engine itself. Please report it. |
-| 53 | File not found | `Files.Read` of a file that is not there. |
-| 61 | Disk full | `Files.Write` found no room. |
-| 70 | Permission denied | The host did not allow what the script asked for outside itself: a file, a program, an address. |
-| 75 | Path/File access error | `Files` was given a folder, or a file that is in use or protected. |
-| 76 | Path not found | `Files.Write` into a folder that is not there. |
+| 70 | Permission denied | An object of the host asked the host whether the script may do something outside itself (read a file, run a program, send to an address), and the answer was no. |
 | 91 | Object variable not set | A member of `Nothing` is used. |
 | 94 | Invalid use of Null | `Null` is stored in a typed variable or passed to a built-in function that needs a value. |
 | 424 | Object required | A member of something that is not an object is used; `Set` is given a value that is not an object. |

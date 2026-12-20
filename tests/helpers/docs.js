@@ -1,6 +1,6 @@
 /*
- * Reads docs/language.md for the tests that prove its examples (tests/docs.test.js
- * and tests/unit/docs.test.js). Nothing here runs BASIC; it only finds what to run.
+ * Reads docs/language.md for the test that proves its examples (tests/docs.test.js).
+ * Nothing here runs BASIC; it only finds what to run.
  *
  * The conventions the document follows (they are also described near its top):
  *
@@ -13,10 +13,6 @@
  *                             each other (each with file=) form the program, and the ```text
  *                             block comes after the last. Messages then name the file:
  *                               Error <number> at line <n> of <file>: ...   Compile error in <file> at line <n>: ...
- *   ```vb app file=Home.bas   one script file of an application; ```html app file=pages/x.html
- *                             another of its files. The ```text block after the last is a
- *                             session (see tests/helpers/docs-app.js).
- *   ```js app-definition      the application definition the "app" examples run in.
  *   ```vb                     a fragment: not run, but it must be accepted by the compiler.
  *   ```vb syntax              a syntax pattern with [optional] parts: not checked.
  *
@@ -29,9 +25,6 @@
  *
  *   A table with the columns "Example" and "Compile error" lists source the compiler refuses,
  *   with the message it gives (the first, if there are several).
- *
- *   A table whose first heading cell is a type name in a code span and whose second is "Kind"
- *   lists the members of that control type or interface.
  */
 'use strict';
 
@@ -91,7 +84,7 @@ function where(block) {
 }
 
 /**
- * The examples marked with a flag ("run" or "app"): [{ line, files: { name: source }, order: [names],
+ * The examples marked with a flag ("run"): [{ line, files: { name: source }, order: [names],
  * extra: { path: text } (non-BASIC files), expected (the text block), expectedLine }].
  * Throws when a marked block has no text block where the conventions put it.
  */
@@ -143,19 +136,8 @@ function fragments(text) {
 
 /** Blocks whose info string follows none of the conventions. */
 function strays(text) {
-  const known = /^(vb|vb syntax|vb run( file=\S+)?|vb app( file=\S+)?|html app file=\S+|js app-definition|text|js|html|)$/;
+  const known = /^(vb|vb syntax|vb run( file=\S+)?|text|js|html|)$/;
   return blocks(text).filter(function (b) { return !known.test(b.info); });
-}
-
-/** The one block holding the application definition for the "app" examples, as an object. */
-function appDefinition(text) {
-  const found = blocks(text).filter(function (b) { return b.info === 'js app-definition'; });
-  if (found.length !== 1) throw new Error('docs/language.md must hold exactly one ' + FENCE + 'js app-definition block (found ' + found.length + ').');
-  let definition = null;
-  const WebStarter = { app: function (d) { definition = d; } };
-  new Function('WebStarter', found[0].body)(WebStarter);
-  if (!definition) throw new Error(where(found[0]) + ': the block must call WebStarter.app({...}).');
-  return definition;
 }
 
 /* ---- tables ---- */
@@ -288,37 +270,6 @@ function refusedRows(text) {
   return out;
 }
 
-/**
- * The member tables: [{ line, type, members: [{ line, name, kind, type, default }] }]. The first
- * heading cell is the type's name in a code span, the second "Kind"; "Type" and "Default" columns are optional.
- */
-function memberTables(text) {
-  const out = [];
-  tables(text).forEach(function (table) {
-    const name = spans(table.header[0] || '');
-    if (name.length !== 1 || (table.header[1] || '').toLowerCase() !== 'kind') return;
-    const t = column(table, 'Type');
-    const d = column(table, 'Default');
-    out.push({
-      line: table.line,
-      type: name[0],
-      members: table.rows.map(function (row) {
-        const member = spans(row.cells[0]);
-        if (member.length !== 1) throw new Error('docs/language.md, line ' + row.line + ': the first cell names one member in a code span.');
-        return {
-          line: row.line,
-          name: member[0].replace(/\(.*$/, ''),
-          signature: member[0],
-          kind: row.cells[1].toLowerCase(),
-          type: t < 0 ? '' : row.cells[t],
-          default: d < 0 ? '' : row.cells[d]
-        };
-      })
-    });
-  });
-  return out;
-}
-
 /** The part of the document under a heading (of any level), up to the next heading of that level or above. */
 function section(title, text) {
   const lines = (text === undefined ? read() : text).split('\n');
@@ -370,4 +321,4 @@ function internalLinks(text) {
   return out;
 }
 
-module.exports = { FILE, read, blocks, examples, fragments, strays, appDefinition, tables, tableExamples, errorRows, refusedRows, memberTables, spans, section, anchors, internalLinks, where };
+module.exports = { FILE, read, blocks, examples, fragments, strays, tables, tableExamples, errorRows, refusedRows, spans, section, anchors, internalLinks, where };

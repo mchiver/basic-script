@@ -1,12 +1,12 @@
 # BasicScript language reference
 
-BasicScript is the language an application's scripts are written in. It is Visual Basic 5 for statements and procedures, with VB.NET's syntax for classes, inheritance and interfaces, and two blocks of its own, `Page` and `Control`, for building screens.
+BasicScript is a scripting language that runs inside a JavaScript program, the host: a web application, a server, or the command-line runner that comes with it. It is Visual Basic 5 for statements and procedures, with VB.NET's syntax for classes, inheritance and interfaces, and two blocks of its own, `Page` and `Control`, for hosts that build screens.
 
-This reference is for people writing an application. It says what the language has, how it is written, where it differs from the Visual Basic you know, and what a script can see of the application. To start an application of your own, follow [Starting a new application](guide-application.md) first.
+This reference is for people writing scripts. It says what the language has, how it is written, and where it differs from the Visual Basic you know. What a script can see beyond the language (objects, files, screens) is the host's to provide and to document. The syntax of `Page` and `Control` blocks is in [basic-spec-designer.md](basic-spec-designer.md).
 
 ## Contents
 
-1. [A five-minute tour](#a-five-minute-tour): a program, a page
+1. [A five-minute tour](#a-five-minute-tour): a program
 2. [Program structure](#program-structure): script files, what they share, `Option` statements, source text
 3. [Values and types](#values-and-types): the types, literals, conversions, `Empty` / `Null` / `Nothing`, `Set`
 4. [Variables, constants and arrays](#variables-constants-and-arrays): `Dim`, `Static`, `Const`, `Enum`, arrays
@@ -15,11 +15,9 @@ This reference is for people writing an application. It says what the language h
 7. [Procedures](#procedures): `Sub` and `Function`, `ByRef` and `ByVal`, `Optional`, `ParamArray`, named arguments
 8. [Classes and objects](#classes-and-objects): classes, properties, inheritance, interfaces, events, `Collection`, `Dictionary`
 9. [Error handling](#error-handling): `On Error`, `Resume`, `Err`
-10. [Pages and controls](#pages-and-controls): `Page` blocks, event procedures, HTML pages, `Control` blocks, [the standard control types](#the-standard-control-types)
-11. [What scripts see of the application](#what-scripts-see-of-the-application): `Storage`, `Page`, `Script`, `Setting`, `App`, `MsgBox`, types
-12. [Built-in functions](#built-in-functions): text, [`Format`](#format), numbers, conversion, inspection, dates, [constants](#constants)
-13. [Differences from Visual Basic](#differences-from-visual-basic): from Visual Basic 5, from VB.NET, [not supported](#not-supported)
-14. [Run-time error numbers](#run-time-error-numbers)
+10. [Built-in functions](#built-in-functions): text, [`Format`](#format), numbers, conversion, inspection, dates, [constants](#constants)
+11. [Differences from Visual Basic](#differences-from-visual-basic): from Visual Basic 5, from VB.NET, [not supported](#not-supported)
+12. [Run-time error numbers](#run-time-error-numbers)
 
 ## How to read this reference
 
@@ -32,37 +30,15 @@ Compile error at line 2: Variable not defined: total
 
 The first is a run-time error that nothing handled: its number, the line, and its description. The second is what the compiler reports before anything runs. When a program has several files, the messages name the file.
 
-Programs are run the way the application runs its scripts: the code outside procedures first, then `Sub Main` if there is one. To try one yourself, save it as a `.bas` file and run `node bin/basic.js --call Main file.bas`.
+Programs are run the way most hosts run them: the code outside procedures first, then `Sub Main` if there is one. To try one yourself, save it as a `.bas` file and run `node bin/basic.js --call Main file.bas`.
 
 Examples that read the clock were run on Monday 14 December 2026 at 15:30:45.
-
-**Application examples are shown with a session.** Examples that need pages, storage or settings are followed by a session: what a user does, and what the application answers. It reads like Visual Basic's Immediate window:
-
-| Line | Meaning |
-|---|---|
-| `[open Page.Home]` | The user goes to the page. |
-| `[click btnSave]`, `[double-click lstItems]` | The user clicks a control of the page on screen. `cntA.btnUp` is a control inside a control. |
-| `[type "Ann" into txtName]`, `[press Enter in txtName]` | The user types into a text box. |
-| `[tick chkDone]`, `[untick chkDone]` | The user ticks a check box. |
-| `[choose "Milk" in lstItems]` | The user picks an item in a list. |
-| `[answer Yes]`, `[answer "Ann"]` | What the user will answer to the next dialog. Without it, the user presses the default button, or accepts the default text. |
-| `> statement` | A BASIC statement, run in the application. |
-| `? expression` | Prints the value of a BASIC expression. |
-| `(MsgBox ...)`, `(InputBox ...)` | A dialog the application showed, its buttons, and the answer it got. |
-| `(error page: ...)` | An error nothing handled; the application shows its error page. |
-| `(warning: ...)` | A warning in the System view. |
-| `(does not start: ...)` | The application refused to start. |
-| anything else | A line written with `Debug.Print`. |
-
-Sessions are tested too. Lines before the first action are what the application printed while starting. These examples need the application: `bin/basic.js` cannot run `Page` and `Control` blocks.
 
 **Syntax patterns** use `[ ]` for optional parts and `|` between alternatives.
 
 In tables, an *Example* is an expression and the *Result* is what `Debug.Print` shows for it, or the run-time error it raises.
 
 ## A five-minute tour
-
-### A program
 
 ```vb run
 ' Readings.bas
@@ -106,103 +82,16 @@ Average: 12.0
 - `Option Explicit` makes the compiler refuse names that were never declared. Put it at the top of every file.
 - `Const` names a value. `Dim` declares variables: `sum As Double` holds numbers; `v` and `readings` have no type, so they are Variants and hold anything.
 - A `Function` returns what is assigned to its own name. A `Sub` returns nothing.
-- `Sub Main` is called when the application starts, after the code outside procedures has run. Procedures can be used before the line that defines them.
+- `Sub Main` is where a program starts, by convention: the host calls it after the code outside procedures has run. Procedures can be used before the line that defines them.
 - `Array(...)` makes an array that starts at 0. `For Each` walks an array; its variable must be a Variant.
 - `&` joins text and converts numbers on the way. `+` binds tighter than `&`, so `i + 1` needs no parentheses.
-- `Debug.Print` writes a line to the System view of the application (`#!/system`) and to the browser console.
-
-### A page
-
-```vb app file=Home.bas
-' Home.bas
-Option Explicit
-
-Page Home
-    Title = "Shopping list"
-
-    TextBox txtItem
-        Label = "Item"
-    End TextBox
-    Button btnAdd
-        Caption = "Add"
-    End Button
-    ListBox lstItems
-    End ListBox
-    Label lblCount
-    End Label
-
-    Private Sub Page_Load()
-        Dim item
-        lstItems.Clear
-        If Storage.Disk1.Exists("list.txt") Then
-            For Each item In Split(Storage.Disk1.Read("list.txt"), vbLf)
-                lstItems.AddItem item
-            Next
-        End If
-        ShowCount
-    End Sub
-
-    Private Sub btnAdd_Click()
-        If Trim(txtItem.Text) = "" Then Exit Sub
-        lstItems.AddItem Trim(txtItem.Text)
-        txtItem.Text = ""
-        Storage.Disk1.Write "list.txt", Join(lstItems.List, vbLf)
-        ShowCount
-    End Sub
-
-    Private Sub ShowCount()
-        lblCount.Caption = lstItems.ListCount & " item(s)"
-    End Sub
-End Page
-```
-```text
-[open Page.Home]
-? Page.Home.lblCount.Caption
-0 item(s)
-[type "Milk" into txtItem]
-[click btnAdd]
-[type "Bread" into txtItem]
-[click btnAdd]
-? Page.Home.lblCount.Caption
-2 item(s)
-? Replace(Storage.Disk1.Read("list.txt"), vbLf, ", ")
-Milk, Bread
-```
-
-- A `Page` block declares a page, the controls on it and its code together, as a Visual Basic form does. The page is registered as `Page.Home` and has the address `#!/page/Home`.
-- A line `Name = value` directly in the block sets a property when the page is created.
-- `TextBox txtItem ... End TextBox` puts a control on the page. Lines inside it set the control's properties.
-- Event procedures are found by name: `btnAdd_Click` runs when `btnAdd` is clicked, `Page_Load` each time the page is shown.
-- Inside the block the controls are used by name (`txtItem.Text`). From other code they are members of the page: `Page.Home.lblCount`.
-- `Storage.Disk1` is a disk the application declares. Reading and writing take time in a browser, but the code reads as ordinary calls: the script waits, the page does not freeze.
-
-The script files of an application live in its folder `scripts/` and are listed in its `app.settings.js`. The application examples in this reference run in this application, each with its own files in place of `Home.bas`:
-
-```js app-definition
-WebStarter.app({
-  id: 'reference',
-  title: 'Reference',
-  version: '1.0.0',
-  facilities: ['storage', 'page', 'script'],
-  plugins: ['storage.memory', 'storage.virtual', 'page.forms', 'page.layout', 'page.grid', 'page.panes', 'page.code', 'page.properties', 'page.html', 'page.settings', 'script.basic'],
-  scripts: ['Home.bas'],
-  resources: {
-    'Storage.Disk1': { plugin: 'Virtual', create: 'Create', args: ['Disk1'] }
-  },
-  settings: { notesFolder: 'notes', limits: { title: 60 } },
-  userSettings: {
-    showTips: { default: true, label: 'Show tips' },
-    pageSize: { default: 10, label: 'Items per page' },
-    sortOrder: { choices: ['A to Z', 'Z to A'], label: 'Order of the list' }
-  }
-});
-```
+- `Debug.Print` writes a line of output. Where it goes is the host's choice; the command-line runner prints it.
 
 ## Program structure
 
 ### Script files are modules
 
-Each file listed under `scripts` in `app.settings.js` is a module. All modules of an application form one program. The files live in the application's folder `scripts/` and end in `.bas` (`.cls` and `.vb` are accepted too, and mean the same).
+Each file the host loads is a module. All modules loaded together form one program. Script files usually end in `.bas`.
 
 A module holds, in any order:
 
@@ -210,12 +99,12 @@ A module holds, in any order:
 - declarations: variables, constants, `Enum`s, procedures, classes, interfaces, `Page` and `Control` blocks;
 - statements outside any procedure, called module-level code.
 
-When the application starts:
+When a program is loaded:
 
-1. Every file is compiled. If a file has an error, the application does not start, and the errors are shown with file and line.
-2. `Page` and `Control` blocks are put in place: each page is created and registered as `Page.<Name>`.
-3. The module-level code of each file runs, in the order the files are listed.
-4. `Sub Main` is called, if a module has a public one.
+1. Every file is compiled. If a file has an error, nothing runs, and the errors are reported with file and line.
+2. `Page` and `Control` blocks are put in place, by a host that draws them.
+3. The module-level code of each file runs, in the order the files were loaded.
+4. `Sub Main` is called, if a module has a public one and the host calls it. The command-line runner does when given `--call Main`.
 
 Module-level code is a deviation from Visual Basic 5, which allows only declarations there. Use it to set up variables; keep the rest in procedures.
 
@@ -264,7 +153,7 @@ Sub Main runs last; visits = 1
 - A private name hides a public name of another module.
 - Procedures and classes can be used before the line, or the file, that defines them. Variables get their values when the code that sets them runs, so the order of files matters for module-level code.
 
-A name is looked up in this order: the procedure's local variables and parameters; the class, inside a class; the module; public names of other modules; built-in functions and constants; the names the application provides (`Storage`, `Page`, `Setting`, `App` and so on). So a procedure of your own called `Trim` replaces the built-in one, and a variable called `Page` hides the application's pages. Avoid both.
+A name is looked up in this order: the procedure's local variables and parameters; the class, inside a class; the module; public names of other modules; built-in functions and constants; the names the host provides. So a procedure of your own called `Trim` replaces the built-in one, and a variable with the name of one of the host's objects hides that object. Avoid both.
 
 ### Option statements
 
@@ -335,7 +224,7 @@ The names of built-in functions and constants are not reserved either, but a dec
 | `Date` | a date and time of day | 30 December 1899, midnight | converted as `CDate` does |
 | `Object` | a reference to any object, or `Nothing` | `Nothing` | must be an object, assigned with `Set` |
 | `Variant`, or no type | any of the above, an array, `Empty` or `Null` | `Empty` | kept as it is |
-| a class, interface or control type | a reference to an object of that kind, or `Nothing` | `Nothing` | must be such an object, assigned with `Set` |
+| a class, an interface or a type the host provides | a reference to an object of that kind, or `Nothing` | `Nothing` | must be such an object, assigned with `Set` |
 | an `Enum` | a `Long` | 0 | as `Long` |
 
 Rounding to a whole number, here and everywhere else except `Format`, goes to the nearest; a value exactly half way goes to the even neighbour: 2.5 becomes 2 and 3.5 becomes 4.
@@ -812,7 +701,7 @@ A `&` written directly after a name, with something other than an operand after 
 
 `a Is b` is `True` when both refer to the same object. `a Is Nothing` tests for no object. Both sides must be object references.
 
-`TypeOf a Is Name` is `True` when the object is an instance of that class, of a class derived from it, of a class that implements that interface, or of that control type or facility. `TypeOf Nothing Is Name` is error 91.
+`TypeOf a Is Name` is `True` when the object is an instance of that class, of a class derived from it, of a class that implements that interface, or of that type of the host. `TypeOf Nothing Is Name` is error 91.
 
 ### Logical operators
 
@@ -868,7 +757,7 @@ The last line fails because `list.Count` is evaluated although the first test is
 Set target = objectExpression
 ```
 
-The target is a variable, an array element, a property or field of an object (`page.Title = "x"`), or an element of an object's default member (`dict("key") = 1`). `Let` is optional and rarely written. Objects are assigned with `Set`; see [Object references and Set](#object-references-and-set).
+The target is a variable, an array element, a property or field of an object (`item.Title = "x"`), or an element of an object's default member (`dict("key") = 1`). `Let` is optional and rarely written. Objects are assigned with `Set`; see [Object references and Set](#object-references-and-set).
 
 ### If
 
@@ -996,7 +885,7 @@ For Each element In group
 Next [element]
 ```
 
-`group` is an array, a `Collection` (its items), a `Dictionary` (its keys), or an object of the application that can be walked, such as the list a storage returns or `Page.Home.Controls`. The variable must be a Variant or declared `As Object`; any other type is a compile error.
+`group` is an array, a `Collection` (its items), a `Dictionary` (its keys), or an object of the host that can be walked. The variable must be a Variant or declared `As Object`; any other type is a compile error.
 
 The variable receives a copy of each element. Assigning to it does not change the array.
 
@@ -1058,7 +947,7 @@ Debug.Print n
 25
 ```
 
-A long loop does not freeze the page: the engine gives the browser a turn every few milliseconds. `DoEvents` is accepted and gives it a turn at once.
+A long loop does not freeze the host: the engine gives it a turn every few milliseconds. `DoEvents` is accepted and gives it a turn at once.
 
 ### Exit
 
@@ -1122,7 +1011,7 @@ A call that is a statement takes its arguments **without** parentheses, or uses 
 Debug.Print [item [; | , item] ...] [; | ,]
 ```
 
-Writes a line of output. In the application the line goes to the System view (`#!/system`), which keeps the latest 500 lines, and to the browser console.
+Writes a line of output. Where the line goes is the host's choice. The command-line runner writes it to standard output.
 
 - Items separated by `;` are written with nothing between them. Items separated by `,` are written with a tab between them.
 - A `;` or `,` at the end keeps the line open: the next `Debug.Print` continues it.
@@ -1149,7 +1038,7 @@ one line
 
 ### End
 
-`End` on its own stops all script code that is under way: the procedure that is running, whatever called it, other procedures that are waiting (for a dialog, say), and module-level code that has not run yet. The pages stay on screen, and later events run their procedures as usual. It is seldom needed in an application.
+`End` on its own stops all script code that is under way: the procedure that is running, whatever called it, other procedures that are waiting (for a dialog, say), and module-level code that has not run yet. The program stays loaded, and later calls and events run their procedures as usual. It is seldom needed.
 
 ```vb run
 Sub Check(ByVal ok As Boolean)
@@ -1356,7 +1245,7 @@ Nothing: 0 (0 items)
 
 ### Named arguments
 
-Arguments may be given by parameter name with `:=`, in any order. Positional arguments come first. Named arguments work for procedures and methods written in BASIC, and for `MsgBox` and `InputBox`; other built-in functions and objects of the application take positional arguments only.
+Arguments may be given by parameter name with `:=`, in any order. Positional arguments come first. Named arguments work for procedures and methods written in BASIC, and for `MsgBox` and `InputBox`; other built-in functions and objects of the host take positional arguments only.
 
 ```vb run
 Function Ratio(ByVal part As Double, ByVal whole As Double, Optional ByVal digits As Long = 2)
@@ -1534,7 +1423,7 @@ When an object is created:
 2. `Sub Class_Initialize()` runs, if the class has one (the Visual Basic 5 way; no parameters);
 3. `Sub New(...)` runs with the arguments given (the VB.NET way).
 
-A class needs neither. `Class_Terminate` is a compile error: objects are discarded by the browser at a moment of its choosing, and no code runs then.
+A class needs neither. `Class_Terminate` is a compile error: objects are discarded by JavaScript at a moment of its choosing, and no code runs then.
 
 `Dim x As New Thing` creates the object where the declaration stands, once. A field declared `As New` gives every object of the class its own.
 
@@ -1821,13 +1710,12 @@ Set loader = Nothing                             ' detached
 50%
 ```
 
-- `WithEvents` variables are declared at module level or as fields of a class (`Dim`, `Private` or `Public WithEvents name As Type`), not inside a procedure. The type is a class, an interface, a control type or facility, or `Object`.
+- `WithEvents` variables are declared at module level or as fields of a class (`Dim`, `Private` or `Public WithEvents name As Type`), not inside a procedure. The type is a class, an interface, a type the host provides, or `Object`.
 - Handlers are the procedures named `variable_EventName` in the same module or class. They attach when an object is `Set` into the variable, and detach when the variable is set to another object or to `Nothing`.
 - A handler takes as many parameters as the event has.
 - Handlers run inside `RaiseEvent`, one after the other, before the statement after `RaiseEvent` runs. A `ByRef` parameter lets a handler pass something back. An error in a handler that the handler does not deal with becomes an error of the `RaiseEvent` statement.
 - `RaiseEvent` with nobody listening does nothing. It may be used in the class that declares the event and in classes derived from it.
-- A procedure named `variable_Something` where the object has no event `Something` is an ordinary procedure. Because it is usually a misspelt handler, it produces a warning (in the application: in the System view).
-- Events of controls and pages need no `WithEvents` inside a `Page` block; see [Event procedures](#event-procedures).
+- A procedure named `variable_Something` where the object has no event `Something` is an ordinary procedure. Because it is usually a misspelt handler, it produces a warning, which the host receives.
 - VB.NET's `Handles`, `AddHandler` and `AddressOf` are not supported.
 
 ### Collection
@@ -2051,7 +1939,7 @@ The end
 | Member | Meaning |
 |---|---|
 | `Err.Number` | The error number; 0 when there is no error. It is the default member: `If Err Then` and `Err = 0` work. |
-| `Err.Description` | The text. For errors the engine raises it starts with the standard text for the number and may add detail after a colon. For errors from the application's objects it is their message. |
+| `Err.Description` | The text. For errors the engine raises it starts with the standard text for the number and may add detail after a colon. For errors from the host's objects it is their message. |
 | `Err.Source` | Where the error was raised: the name of the script file, or the source given to `Err.Raise`. |
 | `Err.Line` | The line where the error was raised, in whichever procedure that was. (An extension; Visual Basic's `Erl` does not exist.) |
 | `Err.Clear` | Resets all of them. |
@@ -2093,1882 +1981,11 @@ SetAge refused: Nobody is 300
 
 ### Errors nothing handles
 
-In the application, an error that no procedure handles ends the event procedure, and the application switches to its error page, which shows the message, the script file and the line, and a button to go back. An unhandled error while the application starts (in module-level code or `Sub Main`) stops it from starting.
+What happens to an error that no procedure handles is the host's choice. The command-line runner prints it and stops: `file:line:column: runtime error N: description`, then the chain of calls.
 
-```vb app file=Home.bas
-Option Explicit
+Errors raised by the host's objects are error 440, with the object's own message as the description.
 
-Page Home
-    Button btnPlain
-        Caption = "Read, unprotected"
-    End Button
-    Button btnCareful
-        Caption = "Read, with a handler"
-    End Button
-    Label lblResult
-    End Label
-
-    Private Sub btnPlain_Click()
-        lblResult.Caption = Storage.Disk1.Read("missing.txt")
-    End Sub
-
-    Private Sub btnCareful_Click()
-        On Error GoTo Failed
-        lblResult.Caption = Storage.Disk1.Read("missing.txt")
-        Exit Sub
-    Failed:
-        lblResult.Caption = "Could not read (" & Err.Number & "): " & Err.Description
-    End Sub
-End Page
-```
-```text
-[open Page.Home]
-[click btnCareful]
-? Page.Home.lblResult.Caption
-Could not read (440): Disk1: there is no file "missing.txt".
-[click btnPlain]
-(error page: Disk1: there is no file "missing.txt". -- In a handler for btnPlain Click. In Home.bas, line 14. Error 440.)
-```
-
-Errors raised by the application's objects (storage, pages, controls, settings) are error 440, with the object's own message as the description.
-
-Two things cannot be caught: a script that is stopped from outside, and the step limit of the command-line runner (error 1001).
-
-## Pages and controls
-
-A page is a screen of the application. Everything on it is a control: a button, a text box, a panel that holds other controls. The page itself is a control too.
-
-### Page blocks
-
-```vb syntax
-[Public | Private] Page Name
-    [Inherits BaseClass]
-    property lines, child blocks, and the declarations a class may contain
-End Page
-```
-
-A `Page` block declares a page, the controls on it and its code together, as a Visual Basic form does.
-
-- The block is a class called `Name`: it can have fields, procedures, properties and events, `Implements` interfaces, and be inherited from. Everything under [Classes and objects](#classes-and-objects) applies.
-- When the application starts, one object of the class is created and registered as `Page.Name`. Its address in the browser is `#!/page/Name`, and the navigation bar lists it under its `Title` unless `InMenu` is `False`.
-- Without `Inherits` the page is a `FormPage`: a page built from controls. `Inherits HtmlPage` makes a [page written as HTML](#html-pages). `Inherits` may also name a class or `Page` block of your own ([base pages](#base-pages)).
-- `Page` is not a reserved word. It starts a block only as `Page Name` alone on a line outside procedures; everywhere else `Page` is the application's collection of pages, as in `Page.Home.Show`.
-
-```vb app file=Order.bas
-Option Explicit
-
-Const UnitPrice = 4.5
-
-Page Order
-    Title = "Order from " & App.Title           ' a property line: any expression
-
-    Panel pnlForm                               ' a child block: a control
-        Caption = "Your order"                  ' a property line of the control
-        Row rowInput                            ' child blocks nest
-            Column colQuantity
-                Width = 4
-                TextBox txtQuantity
-                    Label = "Quantity"
-                    Text = "1"
-                End TextBox
-            End Column
-            Column colGift
-                CheckBox chkGift
-                    Caption = "Gift wrap (+2.00)"
-                End CheckBox
-            End Column
-        End Row
-        Button btnTotal
-            Caption = "Total"
-        End Button
-    End Panel
-    Label lblTotal
-        Style = "heading"
-    End Label
-
-    Private Sub btnTotal_Click()                ' an event procedure
-        Dim total As Currency
-        total = Val(txtQuantity.Text) * UnitPrice
-        If chkGift.Value Then total = total + 2
-        lblTotal.Caption = Format(total, "0.00")
-    End Sub
-
-    Private Sub txtQuantity_Enter()
-        btnTotal_Click
-    End Sub
-End Page
-```
-```text
-? Page.Order.Title
-Order from Reference
-[open Page.Order]
-[type "3" into txtQuantity]
-[tick chkGift]
-[click btnTotal]
-? Page.Order.lblTotal.Caption
-15.50
-[type "10" into txtQuantity]
-[press Enter in txtQuantity]
-? Page.Order.lblTotal.Caption
-47.00
-? Page.Order.chkGift.Container.Name; " on "; Page.Order.chkGift.Parent.Name
-colGift on Order
-```
-
-### Property lines
-
-A line `Name = expression` directly in the block, outside any procedure, assigns a property of the page when the page is created. Inside a child block it assigns a property of that control.
-
-- The expression may use anything visible at that place: constants, functions, `App`, `Setting`.
-- The target is one name. `Font.Bold = True` or `List(0) = "x"` are not property lines.
-- In a `Page` or `Control` block the name may also be a field or property the block declares itself.
-- `Set Name = expression` assigns an object.
-- A value the property does not accept, or a property the control does not have, stops the application from starting.
-
-Property lines run when the page is created, which is **before** the module-level code of any file. A variable that module-level code sets is still empty then:
-
-```vb app file=Main.bas
-Option Explicit
-
-Public Greeting As String
-Greeting = "Hello"                          ' module-level code: runs after the pages exist
-
-Page Home
-    Title = "[" & Greeting & "]"            ' too early: Greeting is still empty
-    Label lblGreeting
-    End Label
-
-    Private Sub Page_Load()
-        lblGreeting.Caption = Greeting      ' fine: runs when the page is shown
-    End Sub
-End Page
-```
-```text
-? Page.Home.Title
-[]
-[open Page.Home]
-? Page.Home.lblGreeting.Caption
-Hello
-```
-
-### Child blocks
-
-```vb syntax
-Type name
-    property lines and further child blocks
-End Type
-```
-
-A child block puts a control of that type on the page, under that name. `Type` is one of the [standard control types](#the-standard-control-types), a control type a plugin adds, or a [`Control` block](#control-blocks) of your own.
-
-- A child block holds property lines and further child blocks only, and needs its `End` line even when empty.
-- Only containers (`Panel`, `Row`, `Column`, `Layout` and the like) can hold child blocks, and a [`Table`](#table-and-tablecolumn), whose child blocks are its columns.
-- Property lines and child blocks are applied in the order written, top to bottom. That is also the order of the controls on screen.
-- **Names are unique per page**, however deeply the controls are nested, and ignore case. A control cannot have the name of a member of the page (`Title`, `Show`, a procedure of the block).
-- Every control on a page is a member of the page: `txtQuantity` above is `Page.Order.txtQuantity`, not `Page.Order.pnlForm.txtQuantity`.
-
-Inside the block, code uses a control by its bare name (`txtQuantity.Text`), also under `Option Explicit`. `Me.txtQuantity` works too. From other code the control is reached through the page: `Page.Order.txtQuantity.Text`.
-
-### Event procedures
-
-A procedure of the block named `control_Event` runs when that control raises that event. `Page_Event` handles the events of the page itself. No `WithEvents` and no `Handles` is needed.
-
-- The name is split at its **last** underscore: `btn_Save_Click` handles `Click` of the control `btn_Save`.
-- The procedure takes the parameters of the event. Of the events of the standard controls only `KeyDown` has any, as in `Sub txtName_KeyDown(key, modifiers)`, and the events of a [`Grid`](#grid) about its cells.
-- `Private` is usual, as in Visual Basic. An event procedure can also be called like any other procedure (`btnTotal_Click` above).
-- Several event procedures may be under way at once: while one waits for a storage call, the user can click elsewhere, and that event procedure starts.
-- A procedure that looks like a handler but names an event the control does not have (`btnSave_Clik`) is an ordinary procedure. It is pointed out as a warning in the System view.
-
-A page has two events of its own: `Load`, each time it becomes the page on screen, and `Unload`, each time it stops being that.
-
-Inside the block the page's own members can be used by their bare names (`Title = "x"`, `Show`) or through `Me`. The exception is `Close`: write `Me.Close`, because a bare `Close` is taken for Visual Basic's file statement and refused. Such a bare name means the page's member even if the file declares a variable of that name outside the page: a bare `X`, `Y`, `Width` or `Tag` in a page is the page's own. Variables declared in the procedure or in the block come first.
-
-```vb app file=Pages.bas
-Option Explicit
-
-Page First
-    Button btnNext
-        Caption = "Next"
-    End Button
-
-    Private Sub Page_Load()
-        Debug.Print "First: Load"
-    End Sub
-    Private Sub Page_Unload()
-        Debug.Print "First: Unload"
-    End Sub
-    Private Sub btnNext_Click()
-        Page.Second.Show
-    End Sub
-    Private Sub btnNext_Clik()              ' misspelt: never runs
-    End Sub
-End Page
-
-Page Second
-    Button btnBack
-        Caption = "Back"
-    End Button
-
-    Private Sub Page_Load()
-        Debug.Print "Second: Load"
-    End Sub
-    Private Sub btnBack_Click()
-        Me.Close
-    End Sub
-End Page
-```
-```text
-(warning: Pages.bas, line 17: 'btnNext_Clik' looks like an event handler, but 'btnNext' has no event 'Clik'; it is an ordinary procedure)
-[open Page.First]
-First: Load
-[click btnNext]
-First: Unload
-Second: Load
-[click btnBack]
-First: Load
-```
-
-### What happens when
-
-| When | What |
-|---|---|
-| The application starts | Every file is compiled. Then each `Page` block's page is created: its fields get their defaults; its property lines and child blocks are applied in order (those of a base block first); `Class_Initialize` and `Sub New` run; its event procedures are attached. Then module-level code runs, then `Sub Main`. Last, the start page named in the application definition is shown. |
-| `page.Show`, the navigation bar, or the page's address | The page on screen gets `Unload`; the new page gets `Load`. |
-| `page.Close` | The page gets `Unload`; the page shown before it is shown again and gets `Load`. |
-| An error nothing handles | The error page is shown (`Page.Error`). Its "Go back" button closes it. |
-
-A page is created once and lives as long as the application: its variables keep their values while other pages are shown. Use `Page_Load` for what must be fresh each time the page appears.
-
-### Code in a page
-
-The block's `Public` procedures, properties and variables are members of the page, usable from any script: `Page.Cart.Add "Milk"`. `Private` ones are for the block only.
-
-```vb app file=Cart.bas
-Option Explicit
-
-Page Cart
-    Title = "Cart"
-    ListBox lstItems
-    End ListBox
-
-    Public Visits As Long                   ' a public variable of the page
-    Private lastAdded As String
-
-    Public Sub Add(ByVal item As String)    ' a public method of the page
-        lstItems.AddItem item
-        lastAdded = item
-    End Sub
-
-    Public Property Get Summary() As String
-        Summary = lstItems.ListCount & " item(s), last: " & lastAdded
-    End Property
-
-    Private Sub Page_Load()
-        Visits = Visits + 1
-    End Sub
-End Page
-
-Sub Main()
-    Page.Cart.Add "Milk"
-    Page.Cart.Add "Bread"
-    Debug.Print Page.Cart.Summary
-End Sub
-```
-```text
-2 item(s), last: Bread
-[open Page.Cart]
-? Page.Cart.Visits; " "; Page.Cart.lstItems.ListCount; " "; TypeName(Page.Cart)
-1 2 Cart
-> Page.Cart.lastAdded = "x"
-(error 438: Object doesn't support this property or method: lastAdded)
-```
-
-### Base pages
-
-Pages share code in two ways. Procedures and classes in any script file are visible to all pages. And pages can inherit from a common base: a class that inherits from `FormPage`, or another `Page` block.
-
-- The base's procedures, fields and event procedures belong to every page derived from it. A base that is itself a `Page` block also passes on its controls, and is a page of its own.
-- The rules for [inheritance](#inheritance) hold. An event procedure that both the base and a derived page want must be `Overridable` in the base and `Overrides` in the page, and then cannot be `Private`. Call `MyBase.Page_Load` to run the base's as well.
-
-```vb app file=Shop.bas
-Option Explicit
-
-Class ShopPage
-    Inherits FormPage
-
-    Protected Sub Announce(ByVal text As String)
-        Debug.Print Me.Name & ": " & text
-    End Sub
-
-    Protected Overridable Sub Page_Load()
-        Announce "shown"
-    End Sub
-
-    Private Sub Page_Unload()
-        Announce "left"
-    End Sub
-End Class
-
-Page Fruit
-    Inherits ShopPage
-    Title = "Fruit"
-End Page
-
-Page Dairy
-    Inherits ShopPage
-    Title = "Dairy"
-
-    Protected Overrides Sub Page_Load()
-        MyBase.Page_Load
-        Announce "cheese is on offer"
-    End Sub
-End Page
-```
-```text
-[open Page.Fruit]
-Fruit: shown
-[open Page.Dairy]
-Fruit: left
-Dairy: shown
-Dairy: cheese is on offer
-? TypeOf Page.Dairy Is ShopPage; " "; TypeOf Page.Dairy Is FormPage; " "; TypeName(Page.Dairy); " "; Page.Dairy.Type
-True True Dairy FormPage
-```
-
-### HTML pages
-
-A page can be written as HTML instead of being built from controls: `Inherits HtmlPage`, and `Source` names the file, relative to the application's folder. The markup is AngularJS markup with Bootstrap available. Two things connect it to the script:
-
-- **Named elements.** An element marked `ws-name="btnGreet"` is a control of the page, of type [`Element`](#element). Its events are handled by name (`Sub btnGreet_Click()`), and code reaches it as `Me.btnGreet`.
-- **The model.** The page's `Public` variables are what the markup sees as `model`: `{{model.appName}}` shows one, `<input ng-model="model.userName">` lets the user edit one. Names ignore case. A value the user types is converted to the variable's declared type.
-
-```html app file=pages/about.html
-<title>About us</title>
-<body>
-  <h1>About {{model.appName}}</h1>
-  <p>Opened <b ws-name="lblCount">0</b> times.</p>
-  <input ng-model="model.userName" placeholder="Your name">
-  <input ws-name="txtCity" value="Oslo">
-  <button ws-name="btnGreet">Greet</button>
-</body>
-```
-```vb app file=About.bas
-Option Explicit
-
-Page About
-    Inherits HtmlPage
-    Source = "pages/about.html"
-
-    Public AppName As String            ' {{model.appName}}
-    Public UserName As String           ' ng-model="model.userName"
-    Private opened As Long              ' not visible to the markup
-
-    Private Sub Page_Load()
-        AppName = App.Title
-        opened = opened + 1
-        Me.lblCount.Text = opened
-    End Sub
-
-    Private Sub txtCity_Change()
-        Debug.Print "City: " & Me.txtCity.Value
-    End Sub
-
-    Private Sub btnGreet_Click()
-        Debug.Print "Hello, " & UserName & " from " & Me.txtCity.Value
-        Me.btnGreet.Enabled = False
-    End Sub
-End Page
-```
-```text
-? Page.About.Title; " / "; Page.About.btnGreet.Type
-About us / Element
-[open Page.About]
-? Page.About.lblCount.Text; " "; Page.About.AppName
-1 Reference
-[type "Ann" into model.userName]
-[type "Rome" into txtCity]
-City: Rome
-[click btnGreet]
-Hello, Ann from Rome
-? Page.About.btnGreet.Enabled
-False
-```
-
-- **Write `Me.btnGreet`, not `btnGreet`.** The elements are not declared in the block, so the compiler does not know their bare names: under `Option Explicit` a bare `btnGreet` is a compile error, and without it, a new empty variable.
-- The file may be a whole HTML document: its `<body>` is used, and its `<title>` becomes the page's `Title` unless the block sets one. `<script>` elements are ignored.
-- `ws-name` values are fixed names, unique per page.
-- A `Private` variable is not part of the model. Binding the markup to a name that is not a public variable of the page is an error.
-- The markup also sees `page` (the page) and `control`.
-
-### HTML fragments
-
-The control type `Html` puts a piece of HTML inside a page built from controls. Elements marked `ws-name` in the fragment are controls of the page, handled by name like any other. As on an HTML page, reach them as `Me.name`.
-
-```html app file=fragments/tip.html
-<div class="alert alert-info">
-  Tip: press Enter to add an item.
-  <button ws-name="btnHideTip" class="btn btn-sm btn-link">Hide</button>
-</div>
-```
-```vb app file=Home.bas
-Option Explicit
-
-Page Home
-    Html fragTip
-        Source = "fragments/tip.html"
-    End Html
-    Label lblStatus
-    End Label
-
-    Private Sub btnHideTip_Click()
-        fragTip.Visible = False
-        lblStatus.Caption = Me.btnHideTip.Type & " in " & Me.btnHideTip.Container.Name
-    End Sub
-End Page
-```
-```text
-[open Page.Home]
-[click btnHideTip]
-? Page.Home.fragTip.Visible; " "; Page.Home.lblStatus.Caption
-False Element in fragTip
-```
-
-### Control blocks
-
-```vb syntax
-[Public | Private] Control Name
-    [Inherits BaseType]
-    property lines, child blocks, and the declarations a class may contain
-End Control
-```
-
-A `Control` block defines a control type of your own, built from other controls. Pages then use it like any standard type, in a child block or with `Add`.
-
-- Like a `Page` block it is a class. What it declares `Public` is what pages see: its properties (which property lines can set), its methods, and its events.
-- **Its inner controls are its own.** They are not members of the page, their names need only be unique within the block, and two controls of the type can sit on one page. From outside they are reached through the control (`cntA.lblValue`), though a well-made control offers properties instead.
-- Events declared with `Event` and raised with `RaiseEvent` are handled on the page by name: `Sub cntA_Changed(...)`.
-- Without `Inherits` the base is `Composite`, a plain container. `Inherits` may name another control type, for example `Inherits Button` for a button with a fixed look; the block's `Control_Event` procedures then handle the control's own events (`Sub Control_Click()`).
-- A `Control` block may be in any script file; pages in other files can use it.
-
-```vb app file=Counter.bas
-Option Explicit
-
-Control Counter
-    Label lblValue
-        Caption = "0"
-    End Label
-    Button btnUp
-        Caption = "+"
-    End Button
-
-    Public Event Changed(ByVal newValue As Long)
-    Public Amount As Long                   ' how much one click adds
-    Private mValue As Long
-
-    Private Sub Class_Initialize()
-        Amount = 1
-    End Sub
-
-    Public Property Get Value() As Long
-        Value = mValue
-    End Property
-    Public Property Let Value(ByVal newValue As Long)
-        mValue = newValue
-        lblValue.Caption = CStr(mValue)
-    End Property
-
-    Private Sub btnUp_Click()               ' the inner button's event
-        Value = Value + Amount
-        RaiseEvent Changed(mValue)
-    End Sub
-End Control
-
-Page Score
-    Counter cntHome
-    End Counter
-    Counter cntAway
-        Amount = 5                          ' a public variable of the block
-        Value = 10                          ' its Property Let runs
-    End Counter
-    Label lblTotal
-    End Label
-
-    Private Sub cntHome_Changed(ByVal newValue As Long)
-        ShowTotal
-    End Sub
-    Private Sub cntAway_Changed(ByVal newValue As Long)
-        ShowTotal
-    End Sub
-    Private Sub ShowTotal()
-        lblTotal.Caption = "Total " & (cntHome.Value + cntAway.Value)
-    End Sub
-End Page
-```
-```text
-[open Page.Score]
-[click cntHome.btnUp]
-[click cntAway.btnUp]
-? Page.Score.lblTotal.Caption; " / "; Page.Score.cntAway.lblValue.Caption
-Total 16 / 15
-? TypeName(Page.Score.cntHome); " "; TypeOf Page.Score.cntHome Is Counter; " "; TypeOf Page.Score.cntHome Is Control
-Counter True True
-? Page.Score.btnUp.Caption
-(error 438: Object doesn't support this property or method: btnUp)
-```
-
-Property lines of a child block are applied after the control's own `Class_Initialize` has run, so `Amount = 5` above replaces the 1 that `Class_Initialize` set.
-
-### Pages and controls made in code
-
-Pages can also be made while the application runs. `Set Page.Name = ...` registers a page; `Add` puts controls on any container. To handle their events, keep them in `WithEvents` variables.
-
-```vb app file=Main.bas
-Option Explicit
-
-Dim WithEvents txtName As TextBox
-Dim WithEvents btnHello As Button
-
-Sub Main()
-    Dim p As Page
-    Set p = Pages.Forms.Create("Hello")         ' a FormPage
-    p.Title = "Made in code"
-    Set txtName = p.Add("TextBox", "txtName")
-    txtName.Label = "Name"
-    Set btnHello = p.Add("Button", "btnHello")
-    btnHello.Caption = "Hello"
-    Set Page.Hello = p                          ' registers it: now it can be shown
-End Sub
-
-Private Sub btnHello_Click()
-    Debug.Print "Hello, " & txtName.Text & "!"
-    Page.Hello.Remove "btnHello"
-End Sub
-```
-```text
-[open Page.Hello]
-[type "Ann" into txtName]
-[click btnHello]
-Hello, Ann!
-? UBound(Page.Hello.Controls); " "; Page.Hello.Find("btnHello") Is Nothing
-0 True
-> Set Page.Hello = Nothing
-? Page.Hello.Title
-(error 440: There is no Page instance named "Hello". Registered: Page.Error, Page.Settings.)
-```
-
-| To | Write |
-|---|---|
-| make a page of controls | `Pages.Forms.Create(name)` |
-| make a page from an HTML file of the application, or from HTML text | `Pages.Html.CreateFromFile(path [, name])`, `Pages.Html.CreateFromText(html [, name])` |
-| make another settings page | `Pages.Settings.Create(name)` |
-| register a page, or replace one | `Set Page.Name = page` |
-| remove a page | `Set Page.Name = Nothing` |
-| walk all pages | `For Each p In Page` |
-
-### The application's own pages
-
-- **`Page.Error`** shows errors nothing handled. The application provides one; a script replaces it by defining its own, a `Page Error` block with `Inherits ErrorPage`. Its `Message` and `Details` are set before it is shown.
-- **`Page.Settings`** lets the user change their settings. It is generated from the user settings the application declares, when the application lists the `page.settings` plugin.
-
-Both exist before the scripts run, so `Sub Main` can use them: `Page.Settings.InMenu = False` keeps the settings page out of the navigation bar.
-
-```vb app file=Main.bas
-Option Explicit
-
-Page Error
-    Inherits ErrorPage
-    Title = "Sorry"
-    Button btnHome
-        Caption = "Back to the start"
-    End Button
-
-    Private Sub Page_Load()
-        Debug.Print "Showing: " & Message
-    End Sub
-    Private Sub btnHome_Click()
-        Page.Home.Show
-    End Sub
-End Page
-
-Page Home
-    Button btnBreak
-        Caption = "Break"
-    End Button
-
-    Private Sub Page_Load()
-        Debug.Print "Home"
-    End Sub
-    Private Sub btnBreak_Click()
-        Err.Raise vbObjectError + 7, "Home", "It broke"
-    End Sub
-End Page
-```
-```text
-[open Page.Home]
-Home
-[click btnBreak]
-Showing: It broke
-(error page: It broke -- In a handler for btnBreak Click. In Main.bas, line 27. Error -2147221497.)
-[click btnHome]
-Home
-? Page.Settings.Title; " "; Page.Settings.Type
-Settings SettingsPage
-```
-
-### The standard control types
-
-Every control has the members of `Control`. Containers add those of `Container`, pages those of `Page`. The System view of a running application (`#!/system`) lists every control type that is loaded, including those added by plugins and by `Control` blocks.
-
-In these tables, *Type* is the type of a property or of a method's result. Properties of type `Array` are read as arrays starting at 0. *Default* is the value a property has before anything sets it. Assigning a value that a property does not accept is error 440, and so is assigning to a read-only property.
-
-#### Control
-
-| `Control` | Kind | Type | Default | Notes |
-|---|---|---|---|---|
-| `Name` | property | String | read-only | The name given in the block or to `Add`. |
-| `Type` | property | String | read-only | The control type, for example `"Button"`. |
-| `Parent` | property | Container | read-only | The page the control is on (for a control inside a `Control` block: that control). `Nothing` for a page. |
-| `Container` | property | Container | read-only | The control directly holding this one. `Nothing` for a page. |
-| `Visible` | property | Boolean | `True` | Whether the control is shown. |
-| `Enabled` | property | Boolean | `True` | Whether the user can use it. |
-| `InDesignTime` | property | Boolean | read-only | `True` while the Studio's form designer draws the control, `False` in a running application. |
-| `ToolTip` | property | String | `""` | A short text shown when the mouse rests on the control. |
-| `Tag` | property | Variant | `""` | Anything you want to keep with the control. Nothing else uses it. |
-| `TabStop` | property | Boolean | `True` | Whether the Tab key stops at the control. |
-| `Cell` | property | String | `""` | In a [`Layout`](#layout): the cell or cells the control is in, such as `"B2"` or `"B1:C1"`. |
-| `X` | property | Variant | `""` | In a `Layout`: distance from the left, in pixels (`5`) or percent (`"90%"`). |
-| `Y` | property | Variant | `""` | In a `Layout`: distance from the top, written like `X`. |
-| `Width` | property | Variant | `""` | In a `Layout`: the width, written like `X`. A `Column` and a `TableColumn` have a `Width` of their own. |
-| `Height` | property | Variant | `""` | In a `Layout`: the height, written like `X`. |
-| `SetFocus()` | method |  |  | Moves the keyboard focus to the control. |
-| `Refresh()` | method |  |  | Redraws the control. Setting a property does that by itself. |
-| `ScrollIntoView()` | method |  |  | Scrolls the page so that the control can be seen. |
-| `Click()` | event |  |  | The user clicked the control. |
-| `DblClick()` | event |  |  | The user double-clicked the control. |
-| `GotFocus()` | event |  |  | The keyboard focus came to the control. |
-| `LostFocus()` | event |  |  | The keyboard focus left the control. |
-| `KeyDown(key As String, modifiers As String)` | event |  |  | A key was pressed while the control had the focus. |
-
-- `Click` and the other events go to the innermost control they happen in, not also to the containers around it. A panel gets a `Click` only where it is clicked beside the controls in it.
-- `key` is the name of the key: `"a"`, `"A"`, `"Enter"`, `"Escape"`, `"Space"`, `"ArrowUp"`, `"F2"`. `modifiers` names the keys held down with it, joined by `+` in the order `Ctrl`, `Alt`, `Shift`, `Meta`: `"Ctrl+Shift"`. It is `""` when there are none.
-- A disabled control, and one in a disabled container, gets no clicks and no keys.
-- `Cell`, `X`, `Y`, `Width` and `Height` are ignored outside a `Layout`.
-- The form designer draws a form from its block. It runs no code of the form itself, but a `Control` block that is used on it runs its `Class_Initialize`, its property procedures and the events of the controls inside it. Ask `Me.InDesignTime` there to leave out real work, or to show an example. Nothing the application creates exists then: no pages, no `Storage` and no module-level variables with their values.
-
-```vb app file=Main.bas
-Option Explicit
-
-Page Home
-    TextBox txtName
-        ToolTip = "Your first name"
-        Tag = 17
-    End TextBox
-
-    Private Sub txtName_KeyDown(ByVal key As String, ByVal modifiers As String)
-        If key = "Enter" Then Debug.Print "Hello, " & txtName.Text & " " & txtName.Tag
-    End Sub
-End Page
-```
-```text
-[open Page.Home]
-[type "Ann" into txtName]
-[press Enter in txtName]
-Hello, Ann 17
-```
-
-#### Container
-
-Extends `Control`. The containers are `Panel`, `Row`, `Column`, `Layout`, `Composite`, `Html` and the pages.
-
-| `Container` | Kind | Type | Default | Notes |
-|---|---|---|---|---|
-| `Controls` | property | Array | read-only | The controls directly inside, as an array starting at 0. |
-| `Add(type As String, name As String, Optional properties) As Control` | method | Control |  | Creates a control of that type inside this one and returns it. |
-| `Remove(name As String)` | method |  |  | Removes a control, with everything in it. |
-| `Find(name As String) As Control` | method | Control |  | The control of that name anywhere inside this one, or `Nothing`. |
-| `Validate() As Boolean` | method | Boolean |  | Checks every input inside, at any depth, and moves the focus to the first that is wrong. `True` if all are in order. See [Input](#input). |
-
-`Add` takes the type and the name as text: `Set b = pnlForm.Add("Button", "btnMore")`. The control goes last in the container. Its third argument is for callers written in JavaScript; from BASIC, set the properties on the control that `Add` returns.
-
-#### Input
-
-Extends `Control`. The controls the user enters something into: `TextBox`, `NumberBox`, `DateBox`, `CheckBox`, `ComboBox`, `ListBox`, `Grid` and `Table`.
-
-| `Input` | Kind | Type | Default | Notes |
-|---|---|---|---|---|
-| `Value` | property | Variant | as the content | The content in its natural type: the text of a `TextBox`, `True` or `False` for a `CheckBox`, the text of the chosen item for a `ComboBox` or `ListBox`, the number or date (Empty when there is none) for a `NumberBox` or `DateBox`, all cells as one text for a `Grid` or `Table`. |
-| `Locked` | property | Boolean | `False` | The user can read but not change the content. |
-| `Required` | property | Boolean | `False` | The content may not be left empty. A `CheckBox` must then be ticked. |
-| `Error` | property | String | `""` | What is wrong with the content. When not empty, the control is marked and this text is shown under it. |
-| `Modified` | property | Boolean | read-only | Whether the content differs from what it was at the last `Reset`, or before any `Reset` from when the page was first shown. |
-| `Validate() As Boolean` | method | Boolean |  | Checks the content. `False` if something is wrong with it; `Error` then says what. |
-| `Reset()` | method |  |  | Accepts the present content as the new starting point: `Modified` becomes `False`, and `Error` is cleared. |
-| `Change()` | event |  |  | The user changed the content. Not raised when code assigns it. |
-| `Validating()` | event |  |  | The content is being checked. Set `Error` to refuse it. |
-
-A control is checked when the user leaves it after changing it, when code calls its `Validate`, and when code calls `Validate` of the page or of a container around it. The user can always leave; only the mark and the text stay.
-
-A check goes like this: `Error` is cleared; if the content is wrong by itself, such as letters in a `NumberBox` or a number above its `Max`, `Error` says so; if the control is `Required` and empty, `Error` becomes `"This is required."`; otherwise `Validating` is raised, and the check waits until the handler has finished, also if that takes time. The control is in order if `Error` is still empty. A handler that fails with an error counts as a refusal.
-
-- `Validate` of a page or container passes over controls the user cannot change: hidden, disabled or locked ones, and those in a hidden or disabled container.
-- Otherwise a control without `Required` and without a `Validating` handler has nothing to be checked by. It keeps the `Error` that code gave it, and is in order if that is empty.
-
-```vb app file=Main.bas
-Option Explicit
-
-Page Home
-    TextBox txtName
-        Label = "Name"
-        Required = True
-    End TextBox
-    TextBox txtQty
-        Label = "Quantity"
-        Text = "1"
-    End TextBox
-    Button btnSave
-        Caption = "Save"
-    End Button
-
-    Private Sub txtQty_Validating()
-        If Val(txtQty.Text) <= 0 Then txtQty.Error = "Enter a number above zero."
-    End Sub
-
-    Private Sub btnSave_Click()
-        If Not Validate() Then Exit Sub
-        Debug.Print "Saved " & txtQty.Value & " for " & txtName.Value
-        txtName.Reset
-        txtQty.Reset
-    End Sub
-End Page
-```
-```text
-[open Page.Home]
-[type "none" into txtQty]
-[leave txtQty]
-? Page.Home.txtQty.Error; " "; Page.Home.txtQty.Modified
-Enter a number above zero. True
-[click btnSave]
-? Page.Home.txtName.Error
-This is required.
-[type "Ann" into txtName]
-[type "3" into txtQty]
-[click btnSave]
-Saved 3 for Ann
-? "["; Page.Home.txtQty.Error; "] "; Page.Home.txtQty.Modified
-[] False
-```
-
-Differs from Visual Basic: `Validating` has no `Cancel` parameter and cannot keep the user in the control; a script refuses a value by setting `Error`. `Change` is raised only by what the user does.
-
-#### Page
-
-Extends `Container`. The page types are `FormPage`, `HtmlPage`, `ErrorPage` and `SettingsPage`.
-
-| `Page` | Kind | Type | Default | Notes |
-|---|---|---|---|---|
-| `Title` | property | String | `""` | Shown at the top of the page and in the navigation bar. |
-| `InMenu` | property | Boolean | `True` | Whether the navigation bar lists the page. |
-| `Show()` | method |  |  | Makes the page the one on screen. The page must be registered. |
-| `Close()` | method |  |  | Leaves the page and returns to the one shown before it. |
-| `Load()` | event |  |  | The page has become the one on screen. |
-| `Unload()` | event |  |  | The page has stopped being the one on screen. |
-
-#### FormPage
-
-A page built from controls. The base of a `Page` block that has no `Inherits`.
-
-| `FormPage` | Kind | Type | Default | Notes |
-|---|---|---|---|---|
-| `ShowTitle` | property | Boolean | `True` | Whether the title is drawn as a heading at the top of the page. |
-
-#### ErrorPage
-
-Extends `FormPage`. Shows an error to the user.
-
-| `ErrorPage` | Kind | Type | Default | Notes |
-|---|---|---|---|---|
-| `Message` | property | String | `""` | The error's description. The application sets it before showing the page. |
-| `Details` | property | String | `""` | What was going on, the script file and line, and the error number. |
-
-#### SettingsPage
-
-Extends `FormPage`. Lets the user see and change their settings. Provided by the `page.settings` plugin.
- It has no members of its own; `Refresh` brings it in line with the stored settings.
-
-#### HtmlPage
-
-A page written as HTML; see [HTML pages](#html-pages).
-
-| `HtmlPage` | Kind | Type | Default | Notes |
-|---|---|---|---|---|
-| `Html` | property | String | `""` | The markup itself, as text. |
-| `Source` | property | String | `""` | A file of the application to load the markup from. Start-up waits for it. |
-| `Model` | property | Variant | the public variables | What the markup sees as `model`. In a `Page` block: the block's `Public` variables. |
-| `LoadFile(path As String)` | method |  |  | Loads the markup from a file of the application and waits until it is in place. |
-
-#### Panel
-
-A container that groups controls, optionally in a box with a caption. A panel that is not `Enabled` disables everything in it.
-
-| `Panel` | Kind | Type | Default | Notes |
-|---|---|---|---|---|
-| `Caption` | property | String | `""` | A heading for the group. A panel with a caption is drawn as a box. |
-| `Border` | property | Boolean | `False` | Draws the box even without a caption. |
-
-#### Row and Column
-
-A `Row` lays the controls in it out side by side; they wrap on narrow screens. It has no members of its own. Put `Column`s in it to set widths.
-
-The `Width` of a `Column` is its own: an Integer, in twelfths of the row, 1 to 12. 0, the default, shares the space evenly.
-
-#### Layout
-
-A container with columns and rows. Each control in it fills cells, or has an exact place. Provided by the `page.layout` plugin, which the application has to list.
-
-| `Layout` | Kind | Type | Default | Notes |
-|---|---|---|---|---|
-| `Columns` | property | String | `""` | The widths of the columns, separated by commas; up to 26. When empty there are as many equal columns as the cells in use need. |
-| `Rows` | property | String | `""` | The heights of the rows, written the same way. Rows beyond these are as high as what is in them. |
-| `Stack` | property | Boolean | `True` | Whether the cells are put one below the other on a narrow screen. |
-
-A size is one of these, and they can be mixed:
-
-| Size | Meaning |
-|---|---|
-| `200` | pixels |
-| `25%` | a part of the layout, after the gaps between the cells are taken off, so `"50%, 50%"` fits |
-| `Auto` | as large as the content |
-| `*`, `2*` | a share of what is left; `2*` gets twice as much as `*` |
-
-Cells are named as in a spreadsheet: a letter for the column and a number for the row.
-
-- **In a cell.** A control with a `Cell` fills it. A range such as `"A1:A3"` fills all the cells in it. The rows grow with their content.
-- **At an exact place.** A control with an `X` or a `Y` is put there, measured from the corner of its `Cell`, or of the whole layout if it has none. It can cover other controls, and does not make its row grow. `Width` and `Height` set its size.
-- **Neither.** The control takes the next free cell, from left to right and top to bottom.
-- `Cell` may name a row that `Rows` does not; the row is added. Naming a column that `Columns` does not have is error 440.
-- Where controls overlap, the one written later lies on top.
-- On a narrow screen (under 768 pixels, where a `Row` wraps too) the cells are stacked in reading order, unless `Stack` is `False`. Exact places stay as they are. Only a control that has its cell to itself then gets a line of its own.
-
-```vb app file=Main.bas
-Option Explicit
-
-Page Home
-    Layout layMain
-        Columns = "200, *, *"               ' pixels; * shares what is left
-        ListBox lstNotes
-            Cell = "A1:A3"                  ' fills these cells
-        End ListBox
-        TextBox txtTitle
-            Cell = "B1:C1"
-        End TextBox
-        Button btnHelp
-            Caption = "?"
-            X = "90%"                       ' of the layout
-            Y = 5                           ' pixels
-        End Button
-        Label lblNew
-            Caption = "New"
-            Cell = "B2"
-            X = 5                           ' pixels from the corner of B2
-        End Label
-    End Layout
-End Page
-```
-```text
-[open Page.Home]
-> Page.Home.txtTitle.Cell = "b3:c2"
-? Page.Home.txtTitle.Cell
-B2:C3
-> Page.Home.txtTitle.Cell = "D1"
-(error 440: txtTitle.Cell is D1, but layMain has only the columns A to C.)
-> Page.Home.btnHelp.X = "far"
-(error 440: btnHelp.X must be a number of pixels, or a percentage such as "50%" (got "far").)
-```
-
-#### Composite
-
-A container whose inner controls are its own members rather than the page's. It has no members of its own. It is the base of a `Control` block that has no `Inherits`.
-
-#### Html
-
-A container showing a fragment of HTML; see [HTML fragments](#html-fragments).
-
-| `Html` | Kind | Type | Default | Notes |
-|---|---|---|---|---|
-| `Html` | property | String | `""` | The markup itself, as text. |
-| `Source` | property | String | `""` | A file of the application to load the markup from. Start-up waits for it. |
-| `Model` | property | Variant | an empty object | What the markup sees as `model` when the page is not an HTML page. |
-| `LoadFile(path As String)` | method |  |  | Loads the markup from a file of the application and waits until it is in place. |
-
-#### Label
-
-Text.
-
-| `Label` | Kind | Type | Default | Notes |
-|---|---|---|---|---|
-| `Caption` | property | String | `""` | The text. |
-| `Style` | property | String | `"text"` | One of `"text"`, `"heading"`, `"subheading"`, `"muted"`. |
-
-#### TextBox
-
-A box the user types into. An [`Input`](#input), whose `Value` is the same as its `Text`.
-
-| `TextBox` | Kind | Type | Default | Notes |
-|---|---|---|---|---|
-| `Text` | property | String | `""` | What the box holds. |
-| `Label` | property | String | `""` | A caption above the box. |
-| `Placeholder` | property | String | `""` | Greyed text shown while the box is empty. |
-| `Multiline` | property | Boolean | `False` | Several lines instead of one. |
-| `Rows` | property | Integer | `4` | Height in lines, when `Multiline`. |
-| `Password` | property | Boolean | `False` | Shows dots instead of the characters. |
-| `Enter()` | event |  |  | The user pressed Enter in a single-line box. |
-
-#### NumberBox
-
-A box for a number. An [`Input`](#input), whose `Value` is the number, or Empty.
-
-| `NumberBox` | Kind | Type | Default | Notes |
-|---|---|---|---|---|
-| `Label` | property | String | `""` | A caption above the box. |
-| `Placeholder` | property | String | `""` | Greyed text shown while the box is empty. |
-| `Min` | property | Variant | `""` | The lowest number allowed; `""` for no limit. |
-| `Max` | property | Variant | `""` | The highest number allowed; `""` for no limit. |
-| `Decimals` | property | Variant | `""` | What is typed is rounded to this many decimals, 0 to 15; `""` keeps all. |
-| `Increment` | property | Double | `1` | What the keys arrow up and arrow down add or take off. |
-| `NumberFormat` | property | String | `""` | How the number is shown while the user is not in the box, in the patterns of [`Format`](#format), such as `"#,##0.00"`. |
-
-Text that is not a number stays in the box. `Value` is then Empty, and the box is marked when the user leaves it. Commas between thousands and a `$` in front are accepted.
-
-#### DateBox
-
-A box for a date: the browser's own date field, with its calendar, in the order of day, month and year that the user's browser is set to. An [`Input`](#input), whose `Value` is the date, or Empty. It has no time of day.
-
-| `DateBox` | Kind | Type | Default | Notes |
-|---|---|---|---|---|
-| `Label` | property | String | `""` | A caption above the box. |
-| `Min` | property | Variant | `""` | The first date allowed; `""` for no limit. |
-| `Max` | property | Variant | `""` | The last date allowed; `""` for no limit. |
-
-```vb app file=Main.bas
-Option Explicit
-
-Page Home
-    NumberBox numQty
-        Label = "Quantity"
-        Min = 1
-        Max = 10
-    End NumberBox
-    DateBox datDue
-        Label = "Due"
-        Min = #1/1/2026#
-    End DateBox
-End Page
-```
-```text
-[open Page.Home]
-? IsEmpty(Page.Home.numQty.Value)
-True
-[type "12" into numQty]
-[leave numQty]
-? Page.Home.numQty.Error
-This must be from 1 to 10.
-[type "7" into numQty]
-[leave numQty]
-? Page.Home.numQty.Value * 2; " ["; Page.Home.numQty.Error; "]"
-14 []
-> Page.Home.datDue.Value = DateSerial(2026, 12, 14)
-? Format(Page.Home.datDue.Value + 1, "yyyy-mm-dd"); " "; Page.Home.datDue.Validate()
-2026-12-15 True
-```
-
-#### Button
-
-A command button.
-
-| `Button` | Kind | Type | Default | Notes |
-|---|---|---|---|---|
-| `Caption` | property | String | `""` | The text on the button. |
-| `Style` | property | String | `"primary"` | A Bootstrap button style: `"primary"`, `"secondary"`, `"success"`, `"danger"`, `"warning"`, `"info"`, `"light"`, `"dark"`, each also as `"outline-..."`, or `"link"`. |
-
-#### CheckBox
-
-A box the user ticks. An [`Input`](#input), whose `Value` is a Boolean: `True` when ticked, `False` at first. `Click` is raised when the user ticks or clears the box, after `Change`; `Value` is already the new state.
-
-| `CheckBox` | Kind | Type | Default | Notes |
-|---|---|---|---|---|
-| `Caption` | property | String | `""` | The text beside the box. |
-
-#### ComboBox
-
-A drop-down list to choose one item from. Items are text. An [`Input`](#input), whose `Value` is the same as its `Text`. `Click` means that the user chose an item; it comes after `Change`.
-
-| `ComboBox` | Kind | Type | Default | Notes |
-|---|---|---|---|---|
-| `Label` | property | String | `""` | A caption above the list. |
-| `List` | property | Array | empty | The items. Read it as an array starting at 0; assign an array to replace them all. |
-| `ListIndex` | property | Integer | `-1` | Position of the selected item, from 0; -1 when nothing is selected. |
-| `ListCount` | property | Integer | read-only | The number of items. |
-| `Text` | property | String | `""` | The selected item's text, or `""`. Assigning selects the first item with that text, or nothing. |
-| `AddItem(item As String, Optional index As Integer)` | method |  |  | Adds an item at the end, or before position `index` (from 0). |
-| `RemoveItem(index As Integer)` | method |  |  | Removes the item at that position. |
-| `Clear()` | method |  |  | Removes all items. |
-
-#### ListBox
-
-A list to choose one item from. Items are text. An [`Input`](#input), whose `Value` is the same as its `Text`. `Click` means that the user chose an item, and `DblClick` that the user double-clicked one. `Change` comes before `Click`, and only if the item was not the chosen one already.
-
-| `ListBox` | Kind | Type | Default | Notes |
-|---|---|---|---|---|
-| `List` | property | Array | empty | The items. Read it as an array starting at 0; assign an array to replace them all. |
-| `ListIndex` | property | Integer | `-1` | Position of the selected item, from 0; -1 when nothing is selected. |
-| `ListCount` | property | Integer | read-only | The number of items. |
-| `Text` | property | String | `""` | The selected item's text, or `""`. Assigning selects the first item with that text, or nothing. |
-| `AddItem(item As String, Optional index As Integer)` | method |  |  | Adds an item at the end, or before position `index` (from 0). |
-| `RemoveItem(index As Integer)` | method |  |  | Removes the item at that position. |
-| `Clear()` | method |  |  | Removes all items. |
-
-```vb app file=Main.bas
-Option Explicit
-
-Page Home
-    ListBox lstFruit
-    End ListBox
-
-    Private Sub Page_Load()
-        lstFruit.List = Array("apple", "pear", "plum")     ' replaces all items
-        lstFruit.AddItem "fig"                              ' at the end
-        lstFruit.AddItem "kiwi", 0                          ' before the first
-        lstFruit.Text = "pear"                              ' selects by text
-    End Sub
-
-    Private Sub lstFruit_Click()
-        Debug.Print "Chosen: " & lstFruit.Text & " at " & lstFruit.ListIndex
-    End Sub
-End Page
-```
-```text
-[open Page.Home]
-? Join(Page.Home.lstFruit.List, ", "); " / "; Page.Home.lstFruit.ListIndex; " of "; Page.Home.lstFruit.ListCount
-kiwi, apple, pear, plum, fig / 2 of 5
-[choose "plum" in lstFruit]
-Chosen: plum at 3
-> Page.Home.lstFruit.RemoveItem 3
-? Page.Home.lstFruit.ListIndex; " ["; Page.Home.lstFruit.Text; "]"
--1 []
-> Page.Home.lstFruit.ListIndex = 9
-(error 440: lstFruit.ListIndex must be from -1 to 3 (got 9).)
-```
-
-Differs from Visual Basic: `List` is read and assigned as a whole array, and `lst.List(2)` reads one item, but an item cannot be assigned (`lst.List(2) = "x"`); use `RemoveItem` and `AddItem`. There is no `ItemData`, `Selected` or multiple selection.
-
-#### Grid
-
-Cells by row and column number, counted from 1, holding whatever is put in them. An [`Input`](#input). Provided by the `page.grid` plugin, which the application has to list.
-
-| `Grid` | Kind | Type | Default | Notes |
-|---|---|---|---|---|
-| `Cells` | property | Object | read-only | What is in a cell: `grd.Cells(row, column)`, to read and to assign. An empty cell is Empty. |
-| `CellErrors` | property | Object | read-only | What is wrong with a cell, or `""`: `grd.CellErrors(row, column)`, to read and to assign. |
-| `RowCount` | property | Long | `10` | The number of rows. |
-| `ColumnCount` | property | Long | `5` | The number of columns. |
-| `Headings` | property | String | `""` | The texts above the columns, separated by commas. |
-| `CurrentRow` | property | Long | `1` | The row of the current cell; 0 when there are no rows. |
-| `CurrentColumn` | property | Variant | `1` | The column of the current cell. |
-| `VisibleRows` | property | Integer | `10` | How many rows are shown at most; more are scrolled. In a `Layout` the grid fills its cell instead. |
-| `FrozenColumns` | property | Integer | `0` | How many columns stay in place when the rest is scrolled sideways. |
-| `Clear()` | method |  |  | Empties all cells. A `Table` loses all its records. |
-| `SelectCell(row As Long, column)` | method |  |  | Makes a cell the current one and scrolls to it. |
-| `Undo()` | method |  |  | Takes back the last change by the user. |
-| `Redo()` | method |  |  | Does again what was taken back. |
-| `CellChanged(row As Long, column)` | event |  |  | The user changed a cell. Raised once for each cell, also after a paste, `Undo` or `Redo`. |
-| `CellValidating(row As Long, column)` | event |  |  | A cell is being checked. Assign `CellErrors` to refuse it. |
-| `CurrentCellChanged(row As Long, column)` | event |  |  | The user went to another cell. |
-
-| To | Do |
-|---|---|
-| move | arrow keys, Tab, Page Up and Page Down, Home and End; with Ctrl to the edge |
-| replace a cell | start typing |
-| change what is in it | F2 or a double-click |
-| accept | Enter (goes down), Tab (goes right), or click elsewhere |
-| give up the change | Escape |
-| select a range | Shift with the arrow keys, or drag; Ctrl+A for everything |
-| empty cells | Delete |
-| copy, cut, paste | Ctrl+C, Ctrl+X, Ctrl+V, also to and from Excel |
-| take back, do again | Ctrl+Z, Ctrl+Y |
-
-- Tab leaves the grid after the last cell, and Shift+Tab before the first.
-- What the user types in a `Grid` is taken for what it looks like: a number, a date, or text. In a [`Table`](#table-and-tablecolumn) the column says what it is.
-- A single value that is pasted fills everything that is selected.
-- `Value` is the whole content as text: a line for each row, the cells separated by tabs. Assigning it puts everything back as it was, so it can be kept in a file.
-- `Undo` takes back what the user did, not what scripts did. After a script assigned `Value` or called `Clear` there is nothing left to take back.
-
-```vb app file=Main.bas
-Option Explicit
-
-Page Home
-    Grid grdWeek
-        RowCount = 5
-        ColumnCount = 3
-        Headings = "Morning, Afternoon, Evening"
-    End Grid
-
-    Private Sub Page_Load()
-        grdWeek.Cells(1, 2) = "Dentist"
-    End Sub
-
-    Private Sub grdWeek_CellChanged(ByVal row As Long, ByVal column As Long)
-        Debug.Print row & ", " & column & ": [" & grdWeek.Cells(row, column) & "]"
-    End Sub
-End Page
-```
-```text
-[open Page.Home]
-? Page.Home.grdWeek.Cells(1, 2)
-Dentist
-[type "Bakery" into grdWeek(2, 1)]
-2, 1: [Bakery]
-> Page.Home.grdWeek.Undo
-2, 1: []
-> Page.Home.grdWeek.Cells(9, 1) = "x"
-(error 440: grdWeek: there is no row 9; it has 5.)
-```
-
-#### Table and TableColumn
-
-A `Table` holds records in named columns. It extends [`Grid`](#grid): everything above applies, except that `ColumnCount` and `Headings` are read-only. Its columns are child blocks. Cells are reached by row number and column name, `tbl.Cells(2, "colQty")`; a column number works too. The events give the name of the column.
-
-| `Table` | Kind | Type | Default | Notes |
-|---|---|---|---|---|
-| `AllowAddRows` | property | Boolean | `False` | There is an empty row at the end, which becomes a record when the user types in it. |
-| `AllowDeleteRows` | property | Boolean | `False` | Ctrl+Delete removes the selected rows. |
-| `Controls` | property | Array | read-only | The columns, as an array starting at 0. |
-| `AddRow(ParamArray values)` | method |  |  | Adds a record. The values are for the columns in order, without those that have a `Formula`; what is left out is Empty. |
-| `RemoveRow(row As Long)` | method |  |  | Removes a record. Those after it move up. |
-| `SortBy(column, Optional descending As Boolean)` | method |  |  | Shows the records in the order of a column; `""` for the order of their row numbers. |
-| `TotalOf(column) As Variant` | method | Variant |  | The total of a column, as its `Total` says, or the sum if that is empty. |
-| `Add(type As String, name As String, Optional properties) As Control` | method | Control |  | Adds a column: `tbl.Add("TableColumn", "colNote")`. |
-| `Remove(name As String)` | method |  |  | Removes a column. |
-| `Find(name As String) As Control` | method | Control |  | The column of that name, or `Nothing`. |
-
-| `TableColumn` | Kind | Type | Default | Notes |
-|---|---|---|---|---|
-| `Caption` | property | String | `""` | The heading. If empty, the name of the column. |
-| `Kind` | property | String | `"Text"` | What the cells hold: see below. |
-| `Choices` | property | Variant | empty | For the kind `Choice`: an array of texts, or one text with commas. Read it as an array starting at 0. |
-| `NumberFormat` | property | String | `""` | How numbers and dates are shown, in the patterns of [`Format`](#format). |
-| `Align` | property | String | `""` | `"Left"`, `"Center"` or `"Right"`. If empty, numbers are on the right, ticks in the middle and the rest on the left. |
-| `Locked` | property | Boolean | `False` | The user can read but not change the cells. |
-| `Required` | property | Boolean | `False` | The cells may not be left empty. |
-| `Min` | property | Variant | `""` | The lowest number or first date allowed; `""` for no limit. |
-| `Max` | property | Variant | `""` | The highest number or last date allowed; `""` for no limit. |
-| `Formula` | property | String | `""` | A BASIC expression that works out the cells. |
-| `Total` | property | String | `""` | `"Sum"`, `"Average"`, `"Count"`, `"Min"` or `"Max"`, shown in a row that stays at the bottom. |
-
-The `Width` of a `TableColumn` is its own: an Integer, in pixels. 0, the default, shares what is left. The user can drag the edge of a heading.
-
-| Kind | Holds | Entered with |
-|---|---|---|
-| `Text` | text | typing |
-| `Number` | a number | typing |
-| `Money` | a number, shown with two decimals | typing |
-| `Date` | a date | typing, in the order of the user's browser or as 2026-12-14; or the calendar |
-| `Check` | `True` or `False` | a click or the space bar |
-| `Choice` | one of `Choices` | a list |
-
-- **Calculated columns.** A `Formula` can use the other columns of the row by name, the built-in functions, and public functions of the scripts. It is worked out again when the row changes. If it fails in a row, the cell shows `#Error`, its tip says why, and `Cells` gives Empty. A formula that cannot be used at all, or that needs itself, stops the application from starting.
-- **A wrong entry** stays in the cell as typed and is marked. Until it is put right `Validate` is `False`, and formulas and totals treat the cell as empty. If what was typed is not of the column's kind, `Cells` gives Empty too.
-- **From a script** a value of the wrong kind, such as `"abc"` in a `Number` column, is error 440. A value of the right kind that breaks a rule, such as a number below `Min`, is stored and marked.
-- **Checking.** `Validate` checks every cell the user can change, moves to the first that is wrong and names it in `Error`.
-- **Sorting.** A click on a heading sorts by it, another turns the order round, a third returns to the order of the row numbers. Row numbers belong to the records and stay the same.
-- **Saving.** `Value` has the names of the columns in its first line and leaves out columns with a `Formula`. On loading columns are matched by name, so a file still loads after a column was added or moved.
-- Column names are unique on the page, like the names of all controls.
-
-```vb app file=Main.bas
-Option Explicit
-
-Page Home
-    Table tblOrders
-        AllowAddRows = True
-        TableColumn colItem
-            Caption = "Item"
-            Required = True
-        End TableColumn
-        TableColumn colQty
-            Caption = "Quantity"
-            Kind = "Number"
-            Min = 1
-        End TableColumn
-        TableColumn colPrice
-            Caption = "Price"
-            Kind = "Money"
-        End TableColumn
-        TableColumn colAmount
-            Caption = "Amount"
-            Kind = "Money"
-            Formula = "colQty * colPrice"
-            Total = "Sum"
-        End TableColumn
-    End Table
-
-    Private Sub Page_Load()
-        tblOrders.AddRow "Pen", 3, 1.5
-        tblOrders.AddRow "Ink", 2, 2.25
-    End Sub
-
-    Private Sub tblOrders_CellValidating(ByVal row As Long, ByVal column As String)
-        If column = "colItem" Then
-            If tblOrders.Cells(row, column) = "Gold" Then tblOrders.CellErrors(row, column) = "We do not sell gold."
-        End If
-    End Sub
-
-    Private Sub tblOrders_CellChanged(ByVal row As Long, ByVal column As String)
-        Debug.Print column & " changed, total " & Format(tblOrders.TotalOf("colAmount"), "#,##0.00")
-    End Sub
-End Page
-```
-```text
-[open Page.Home]
-? Page.Home.tblOrders.Cells(1, "colAmount")
-4.5
-[type "4" into tblOrders(1, "colQty")]
-colQty changed, total 10.50
-[type "many" into tblOrders(1, "colQty")]
-colQty changed, total 4.50
-? Page.Home.tblOrders.CellErrors(1, "colQty")
-Enter a number.
-[type "Gold" into tblOrders(3, "colItem")]
-colItem changed, total 4.50
-? Page.Home.tblOrders.Validate(); " "; Page.Home.tblOrders.Error
-False Row 1, Quantity: Enter a number.
-> Page.Home.tblOrders.Cells(1, "colQty") = 3
-? Page.Home.tblOrders.Validate(); " "; Page.Home.tblOrders.Error
-False Row 3, Item: We do not sell gold.
-> Page.Home.tblOrders.RemoveRow 3
-? Page.Home.tblOrders.Validate(); " "; Page.Home.tblOrders.TotalOf("colAmount")
-True 9
-> Storage.Disk1.Write "orders.txt", Page.Home.tblOrders.Value
-? Replace(Replace(Storage.Disk1.Read("orders.txt"), vbTab, ", "), vbLf, " / ")
-colItem, colQty, colPrice / Pen, 3, 1.5 / Ink, 2, 2.25
-```
-
-#### Tabs and Tab
-
-Sheets one behind the other, with a row of captions to choose from. A [`Container`](#container) that holds only `Tab` blocks; a `Tab` is a container for anything. Provided by the `page.panes` plugin, which the application has to list.
-
-| `Tabs` | Kind | Type | Default | Notes |
-|---|---|---|---|---|
-| `Current` | property | String | `""` | The name of the tab in front, or `""` if there is none. |
-| `TabChanged()` | event |  |  | The user chose another tab. |
-| `TabClose(tab As String)` | event |  |  | The user pressed the close button of a tab. The tab stays until a script removes it. |
-
-| `Tab` | Kind | Type | Default | Notes |
-|---|---|---|---|---|
-| `Caption` | property | String | `""` | The text to choose the tab by. If empty, its name. |
-| `Marked` | property | Boolean | `False` | Shows a dot after the caption, for example for unsaved changes. |
-| `CanClose` | property | Boolean | `False` | Shows a close button. |
-
-- What is on a tab stays as the user left it while another is in front.
-- When the tab in front is hidden or removed, the one that takes its place comes to the front.
-
-```vb app file=Main.bas
-Option Explicit
-
-Page Home
-    Tabs tabMain
-        Tab tabItems
-            Caption = "Items"
-            TextBox txtItem
-            End TextBox
-        End Tab
-        Tab tabNotes
-            Caption = "Notes"
-            CanClose = True
-        End Tab
-    End Tabs
-
-    Private Sub tabMain_TabClose(ByVal tab As String)
-        tabMain.Remove tab
-    End Sub
-End Page
-```
-```text
-[open Page.Home]
-? Page.Home.tabMain.Current
-tabItems
-> Page.Home.tabMain.Current = "tabNotes"
-> Page.Home.tabMain.Remove "tabNotes"
-? Page.Home.tabMain.Current
-tabItems
-> Page.Home.tabMain.Current = "tabNotes"
-(error 440: tabMain.Current must be the name of one of its visible tabs (got "tabNotes").)
-```
-
-#### SplitPane
-
-Two controls with a divider between them that the user can move, with the mouse or with the arrow keys. A [`Container`](#container) for at most two controls; to put more into a pane, put a container there. Provided by the `page.panes` plugin.
-
-| `SplitPane` | Kind | Type | Default | Notes |
-|---|---|---|---|---|
-| `Direction` | property | String | `"Horizontal"` | `"Horizontal"`: side by side. `"Vertical"`: one above the other. |
-| `Sized` | property | String | `"First"` | Which of the two has the size in `Position`, `"First"` or `"Second"`. The other takes the rest. |
-| `Position` | property | Variant | `"50%"` | The size of that pane: a number of pixels, or a percentage such as `"30%"`. |
-| `MinSize` | property | Integer | `60` | How small, in pixels, the user can make a pane. |
-| `Resized()` | event |  |  | The user moved the divider. `Position` has the new size. |
-
-- When one of the two is hidden, the other has all the space.
-- After the user moved the divider, `Position` is in pixels if it was before, and a percentage if it was that.
-- It fills the pane, tab or `Layout` cell it is in. Elsewhere give it a `Height`.
-
-#### Tree
-
-Items in branches that open and close. Provided by the `page.panes` plugin.
-
-| `Tree` | Kind | Type | Default | Notes |
-|---|---|---|---|---|
-| `Items` | property | Array | empty | The items as paths, such as `"docs/a.txt"`. The branches come from the paths; one that ends in `/` is a branch even with nothing in it. |
-| `Selected` | property | String | `""` | The path of the selected item, or `""`. Assigning it opens the branches that lead to it. |
-| `Expand(path As String)` | method |  |  | Opens a branch, and those that lead to it. |
-| `Collapse(path As String)` | method |  |  | Closes a branch. |
-| `IsBranch(path As String) As Boolean` | method | Boolean |  | Whether the item can hold others. |
-| `ItemSelected(path As String)` | event |  |  | The user went to another item. |
-| `ItemOpened(path As String)` | event |  |  | The user double-clicked an item that is not a branch, or pressed Enter on it. |
-
-Items are shown in the order they are given. Branches that are open stay open when `Items` is assigned again.
-
-```vb app file=Main.bas
-Option Explicit
-
-Page Home
-    Tree treDocs
-    End Tree
-
-    Private Sub Page_Load()
-        treDocs.Items = Array("docs/", "docs/a.txt", "read me.txt")
-        treDocs.Selected = "docs/a.txt"
-    End Sub
-End Page
-```
-```text
-[open Page.Home]
-? Page.Home.treDocs.Selected; " "; Page.Home.treDocs.IsBranch("docs")
-docs/a.txt True
-> Page.Home.treDocs.Collapse "docs"
-? Page.Home.treDocs.Selected
-docs
-> Page.Home.treDocs.Selected = "nothing.txt"
-(error 440: treDocs has no item "nothing.txt".)
-```
-
-#### WebFrame
-
-Shows another web page inside this one. Provided by the `page.panes` plugin.
-
-| `WebFrame` | Kind | Type | Default | Notes |
-|---|---|---|---|---|
-| `Address` | property | String | `""` | The web address of the page, or a file of the application. `""` shows nothing. |
-| `Caption` | property | String | `""` | What the page is, for those who cannot see it. |
-| `Reload()` | method |  |  | Opens the page anew. |
-| `Send(message As String)` | method |  |  | Sends a text to the page, which gets it as the browser's `message` event. |
-| `Loaded()` | event |  |  | A page has arrived in the frame. |
-| `MessageReceived(message As String)` | event |  |  | The page sent a text with `parent.postMessage`. Only messages of the page at `Address` are passed on. |
-
-Many web sites do not let themselves be shown inside another page; the frame then stays empty. A page from another address cannot reach your application, nor the other way round, except through messages.
-
-#### CodeEditor
-
-An editor for source text, the one the Studio writes applications with. An [`Input`](#input). Provided by the `page.code` plugin, which brings about 570 KB of its own; a release holds them only if the application lists the plugin.
-
-| `CodeEditor` | Kind | Type | Default | Notes |
-|---|---|---|---|---|
-| `Text` | property | String | `""` | The text. Its lines end with `vbLf`. |
-| `Language` | property | String | `"Basic"` | What it is written in: `"Basic"`, `"HTML"`, `"CSS"`, `"JavaScript"` or `"Plain"`. |
-| `FileName` | property | String | `""` | The name of the file the text is from, as the `Project` knows it. |
-| `Project` | property | Object | `Nothing` | The program the text is part of. `Nothing` means the running application. |
-| `GoToLine(line As Long)` | method |  |  | Goes to the editor and selects a line, counted from 1. With 0 the cursor stays where it was. |
-| `Apply(steps As Array)` | method |  |  | Changes the text in several places as one step of undo. Each step is an array of objects with the members `from`, `to` and `insert`; positions count from 0 in the text that the step before left. |
-| `Undo()` | method |  |  | Takes back the last change. |
-| `Redo()` | method |  |  | Makes the change again that was taken back last. |
-| `Jumped(fromLine As Long, file As String, line As Long)` | event |  |  | The user went to a declaration. If it is in another file, the page has to show that file. |
-
-`Value` is the same as `Text`. `Apply`, `Undo` and `Redo` need the editor on screen; otherwise they are error 440.
-
-All languages have colours, line numbers, folding, and finding and replacing with Ctrl+F. For BASIC the editor also
-
-- lists what can come next, after a dot or while a name is typed, and at any time with Ctrl+Space. Tab takes the choice; Enter does too once you have used the arrow keys, and otherwise begins a new line
-- shows the parameters of the procedure being called, with the current one marked
-- underlines mistakes, writes the end of a block when you press Enter after its first line, and gives keywords and names their usual capitals when you leave a line
-- tells what a name is when the mouse rests on it, and goes to its declaration with F12 or Ctrl+click
-- has two lists above the text: objects, and the events and procedures of one. Choosing an event that has no procedure yet writes an empty one
-
-It describes your own procedures, classes and properties with the comment directly above them. It offers nothing where the type of a variable is not declared.
-
-Escape and then Tab leaves the editor with the keyboard.
-
-```vb app file=Main.bas
-Option Explicit
-
-Page Home
-    CodeEditor codMacro
-        Text = "MsgBox 1"
-    End CodeEditor
-
-    Private Sub codMacro_Change()
-        Debug.Print Len(codMacro.Text)
-    End Sub
-End Page
-```
-```text
-[open Page.Home]
-? Page.Home.codMacro.Language; " "; Page.Home.codMacro.Modified
-Basic False
-> Page.Home.codMacro.Text = "MsgBox 2"
-? Page.Home.codMacro.Modified
-True
-> Page.Home.codMacro.Language = "Cobol"
-(error 440: codMacro.Language must be one of Basic, HTML, CSS, JavaScript, Plain (got "Cobol").)
-```
-
-#### PropertyGrid
-
-Names and values in a list, each with the editor that fits it: a list for fixed choices, a check box for `True` and `False`, several lines for long texts. Provided by the `page.properties` plugin.
-
-| `PropertyGrid` | Kind | Type | Default | Notes |
-|---|---|---|---|---|
-| `Target` | property | Object | `Nothing` | The control whose properties are shown and changed. |
-| `Properties` | property | Array | empty | What to show when there is no `Target`, from a plugin. |
-| `PropertyChanged(name As String, value)` | event |  |  | The user gave a property another value. The `Target`, if there is one, already has it. |
-| `PropertyReset(name As String)` | event |  |  | The user set a property back to its usual value. |
-| `PropertyOpened(name As String)` | event |  |  | The user clicked a value that cannot be changed here. |
-
-- A value is taken when the user leaves the box or presses Enter, in a text of several lines Ctrl+Enter. Escape brings back what was there.
-- A property that is not at its usual value is shown in bold, with a button that sets it back.
-- If the `Target` refuses a value, the reason is shown below it.
-- `Properties` is for plugins written in JavaScript that keep the values elsewhere, as the form designer does. The members of its objects are listed in `plugins/page.properties.js`. A script uses `Target`.
-
-```vb app file=Main.bas
-Option Explicit
-
-Page Home
-    Button btnSample
-        Caption = "Sample"
-    End Button
-    PropertyGrid prgSample
-    End PropertyGrid
-
-    Private Sub Page_Load()
-        Set prgSample.Target = btnSample
-    End Sub
-
-    Private Sub prgSample_PropertyChanged(ByVal name As String, ByVal value)
-        Debug.Print name; " = "; value
-    End Sub
-End Page
-```
-```text
-[open Page.Home]
-? Page.Home.prgSample.Target.Caption; " "; Page.Home.prgSample.InDesignTime
-Sample False
-> Page.Home.prgSample.Target = 5
-(error 440: prgSample.Target must be a control (got 5).)
-```
-
-#### Alert
-
-A message in a coloured box. Hide it with `Visible = False` until there is something to say.
-
-| `Alert` | Kind | Type | Default | Notes |
-|---|---|---|---|---|
-| `Text` | property | String | `""` | The message. |
-| `Style` | property | String | `"info"` | The colour: `"primary"`, `"secondary"`, `"success"`, `"danger"`, `"warning"`, `"info"`, `"light"`, `"dark"`. |
-
-#### Element
-
-An element of an HTML page or fragment that is marked `ws-name`. Not used in child blocks.
-
-| `Element` | Kind | Type | Default | Notes |
-|---|---|---|---|---|
-| `Text` | property | Variant | `Nothing` | Text to show in the element. `Nothing` until code assigns it; the element then keeps what the HTML gave it. |
-| `Value` | property | Variant | `Nothing` | The value of an `input`, `select` or `textarea`; `True` or `False` for a check box. `Nothing` until the element has been on screen. |
-| `Change()` | event |  |  | The user changed the value of the element. |
-
-## What scripts see of the application
-
-### The names
-
-Besides what the scripts declare themselves and the built-in functions, a script sees these names. They ignore case, like everything else.
-
-| Name | What it is | Example |
-|---|---|---|
-| `Storage`, `Page`, `Script` | The *instances* of a facility, by name. | `Storage.Disk1.Read("a.txt")`, `Page.Home.Show` |
-| `Storages`, `Pages`, `Scripts` | The *plugins* of a facility, by name: the makers of instances. | `Storages.Virtual.Create("Disk2")` |
-| `Setting` | The application's settings. | `Setting.App("notesFolder")`, `Setting.User("showTips")` |
-| `App` | The application itself. | `App.Title` |
-| `MsgBox`, `InputBox` | Dialogs. | `If MsgBox("Sure?", vbYesNo) = vbYes Then` |
-| `Debug.Print` | Output to the System view. | `Debug.Print total` |
-
-A facility is a kind of thing the application is built from. Which facilities exist depends on the application definition (`facilities` in `app.settings.js`); the three above are the standard ones. A facility a plugin author adds appears the same way, under its singular and plural names. The System view (`#!/system`) shows every facility, plugin and instance of the running application.
-
-Under `Option Explicit` these names count as declared.
-
-### Instances and plugins
-
-```vb app file=Main.bas
-Option Explicit
-
-Sub Main()
-    Dim disk, names As String
-
-    ' Singular: an instance by name.
-    Storage.Disk1.Write "hello.txt", "Hello"
-    Debug.Print Storage.Disk1.Read("hello.txt"); " from "; Storage.Disk1.Name
-
-    ' Plural: a plugin by name. Set registers what it makes as a new instance.
-    Set Storage.Scratch = Storages.Memory.Create("Scratch")
-    Storage.Scratch.Write "temp.txt", "kept in memory only"
-
-    ' For Each walks the instances of a facility ...
-    For Each disk In Storage
-        names = names & disk.Name & " "
-    Next
-    Debug.Print "Disks: "; names
-
-    ' ... and the plugins.
-    names = ""
-    For Each disk In Storages
-        names = names & disk.Name & " " & disk.Version & "; "
-    Next
-    Debug.Print "Storage plugins: "; names
-End Sub
-```
-```text
-Hello from Disk1
-Disks: Disk1 Scratch 
-Storage plugins: Memory 1.0.0; Virtual 1.0.0; 
-? Storage.Scratch.Read("temp.txt")
-kept in memory only
-> Set Storage.Scratch = Nothing
-? Storage.Scratch.Read("temp.txt")
-(error 440: There is no Storage instance named "Scratch". Registered: Storage.Disk1.)
-```
-
-- `Facility.Name` is the instance registered under that name. A name that is not registered is error 440; the message lists the names that are.
-- `Set Facility.Name = object` registers an instance, replacing one of the same name. The object must be what the facility requires (a storage for `Storage`, a page for `Page`); otherwise the statement fails with a message listing what is missing. `Set Facility.Name = Nothing` removes the instance.
-- `Facilities.Name` is a plugin. Its members are the functions the plugin offers, plus `Name` and `Version`.
-- The instances listed under `resources` in the application definition exist before any script runs, and so do the pages the application supplies itself, `Page.Error` and `Page.Settings`. The pages of `Page` blocks exist before module-level code runs.
-
-### Storage
-
-A storage is a small file system: text files in folders.
-
-| `Storage` | Kind | Type | Default | Notes |
-|---|---|---|---|---|
-| `Name` | property | String | read-only | The name of the disk. |
-| `Read(path As String) As String` | method | String |  | The text of a file. Fails if there is no such file. |
-| `Write(path As String, value As String)` | method |  |  | Creates or replaces a file, creating its folders as needed. The value must be text. |
-| `Delete(path As String) As Boolean` | method | Boolean |  | Removes a file, or a folder with everything in it. `True` if something was removed. |
-| `Exists(path As String) As Boolean` | method | Boolean |  | `True` for a file or a folder. |
-| `List(Optional folder As String) As Array` | method | Array |  | The names directly inside a folder (the root when left out), sorted, as an array starting at 0. Folder names end with `/`. Fails if there is no such folder. |
-| `MakeFolder(path As String)` | method |  |  | Creates a folder and its parents. Not an error if it exists. |
-| `Changed(path As String)` | event |  |  | Raised after `Write`, `Delete` and `MakeFolder`, with the path. |
-
-- Paths use `/` between folders (`\` means the same). A leading `/` is optional; `""` is the root folder. `.` and `..` are not allowed. Names are case-sensitive.
-- Files hold text. To store anything else, convert it (`CStr`, `Join`, `Format`) and convert back when reading (`CLng`, `Split`, `CDate`).
-- Every method takes a moment; the script waits for it (see [Calls that take time](#calls-that-take-time)).
-- Failures are error 440 with a message saying what is wrong.
-
-| Plugin | Makes | Functions |
-|---|---|---|
-| `Storages.Virtual` | Disks kept in the browser's local storage: they survive reloads, belong to this user on this browser, and hold about 5 MB in all. | `Create(name)` opens the disk of that name, creating it if needed. `Exists(name)`. `List()` gives the names of the application's disks. `Remove(name)` deletes a disk with everything on it. |
-| `Storages.Memory` | Disks kept in memory: gone when the page is reloaded. | `Create(name)` |
-
-```vb app file=Main.bas
-Option Explicit
-
-Dim WithEvents disk As Storage          ' any storage; its Changed event is handled below
-
-Sub Main()
-    Dim name
-    Set disk = Storage.Disk1
-    disk.Write "notes/today.txt", "Buy milk"
-    disk.Write "notes/old/monday.txt", "Call Ann"
-    disk.MakeFolder "drafts"
-
-    For Each name In disk.List()                    ' the root folder
-        Debug.Print "/"; name
-    Next
-    For Each name In disk.List("notes")
-        Debug.Print "/notes/"; name
-    Next
-
-    Debug.Print disk.Read("notes/today.txt")
-    Debug.Print disk.Exists("notes/old"); " "; disk.Exists("notes/tomorrow.txt")
-    Debug.Print disk.Delete("notes/old"); " "; disk.Delete("notes/old")
-
-    On Error Resume Next
-    Debug.Print disk.Read("notes/tomorrow.txt")
-    Debug.Print Err.Number; ": "; Err.Description
-    Err.Clear
-    disk.Write "count.txt", 42                      ' not text
-    Debug.Print Err.Number; ": "; Err.Description
-End Sub
-
-Private Sub disk_Changed(ByVal path As String)
-    Debug.Print "Changed: "; path
-End Sub
-```
-```text
-Changed: notes/today.txt
-Changed: notes/old/monday.txt
-Changed: drafts
-/drafts/
-/notes/
-/notes/old/
-/notes/today.txt
-Buy milk
-True False
-Changed: notes/old
-True False
-440: Disk1: there is no file "notes/tomorrow.txt".
-440: Disk1: Write expects text as its value (got number).
-```
-
-### Script
-
-Each script file of the application is registered as `Script.<Name>`, the name being the file name without its extension: `Main.bas` is `Script.Main`. There is seldom a reason to use these, because every public procedure can be called directly. They matter for code that is loaded while the application runs:
-
-| `Script` | Kind | Type | Default | Notes |
-|---|---|---|---|---|
-| `Name` | property | String | read-only | The file name. |
-| `Language` | property | String | read-only | `"Basic"`. |
-| `Source` | property | String | read-only | The source text. |
-| `Run()` | method |  |  | Runs the module-level code of the module, once. |
-| `Invoke(name As String, Optional arguments)` | method |  |  | Calls a public procedure by name, with the arguments that follow, and returns its result. |
-| `Has(name As String) As Boolean` | method | Boolean |  | `True` if there is a public procedure of that name. |
-
-`Scripts.Basic.CreateFromText(source [, name])` compiles source text into a module. `Set Script.Name = ...` registers it, and `Run` runs its module-level code. From then on its public procedures, classes and variables are part of the program like those of any script file. Source that does not compile is error 440, with the compiler's messages as the description.
-
-```vb app file=Main.bas
-Option Explicit
-
-Sub Main()
-    Dim source As String
-    source = "Public Rate" & vbLf & _
-             "Rate = 0.25" & vbLf & _
-             "Function WithTax(ByVal amount)" & vbLf & _
-             "    WithTax = amount * (1 + Rate)" & vbLf & _
-             "End Function"
-    Set Script.Tax = Scripts.Basic.CreateFromText(source, "Tax")
-    Script.Tax.Run
-    Debug.Print Script.Tax.Invoke("WithTax", 100); " "; Script.Tax.Has("WithTax"); " "; Script.Main.Name
-End Sub
-```
-```text
-125 True Main.bas
-? WithTax(200)
-250
-> Set Script.Bad = Scripts.Basic.CreateFromText("x = = 1", "Bad")
-(error 440: Bad, line 1: Expected an expression but found '=')
-```
-
-### Setting
-
-`Setting.App` holds the values fixed in the application definition (`settings`). `Setting.User` holds the values each user can change (`userSettings`); they are kept in that user's browser.
-
-| Expression | Does |
-|---|---|
-| `Setting.App("key")` | The value. A nested value is reached with a dotted key: `Setting.App("limits.title")`. An unknown key is error 440. |
-| `Setting.App.Get("key", fallback)` | The value, or `fallback` if there is no such setting. |
-| `Setting.App.Has("key")` | `True` if the setting exists. |
-| `Setting.User("key")` | The user's value, or the declared default if the user has not set one. An undeclared key is error 440. |
-| `Setting.User("key") = value` | Stores the user's value, at once. A value of the wrong kind is error 440. |
-| `Setting.User.Get("key")`, `Setting.User.Set "key", value` | The same as the two lines above. |
-| `Setting.User.Has("key")` | `True` if the setting is declared. |
-| `Setting.User.IsSet("key")` | `True` if the user has a value of their own. |
-| `Setting.User.Reset "key"`, `Setting.User.ResetAll` | Back to the default: one setting, or all. |
-
-Keys ignore case. Application settings cannot be assigned. A user setting has the type of its declared default: true or false, a number, text, or one of a list of choices.
-
-```vb app file=Main.bas
-Option Explicit
-
-Sub Main()
-    Debug.Print Setting.App("notesFolder"); " "; Setting.App("limits.title"); " "; Setting.App.Get("colour", "blue")
-    Debug.Print Setting.User("pageSize"); " "; Setting.User("sortOrder"); " "; Setting.User.IsSet("pageSize")
-
-    Setting.User("pageSize") = 25
-    Debug.Print Setting.User("pageSize"); " "; Setting.User.IsSet("pageSize")
-    Setting.User.Reset "pageSize"
-    Debug.Print Setting.User("pageSize")
-
-    On Error Resume Next
-    Setting.User("sortOrder") = "random"
-    Debug.Print Err.Description
-    Err.Clear
-    Setting.App("notesFolder") = "elsewhere"
-    Debug.Print Err.Description
-End Sub
-```
-```text
-notes 60 blue
-10 A to Z False
-25 True
-10
-User setting "sortOrder" expects one of "A to Z", "Z to A" (got "random").
-Application settings are fixed; only user settings can be changed (Setting.User).
-```
-
-### App
-
-| Member | Value |
-|---|---|
-| `App.Id` | The `id` of the application definition. |
-| `App.Title` | Its `title`. |
-| `App.Version` | Its `version`. |
-| `App.Description` | Its `description`. |
-
-All are read-only. Visual Basic's `App.Path`, `App.EXEName` and the rest do not exist.
-
-### MsgBox and InputBox
-
-```vb syntax
-MsgBox prompt [, buttons] [, title]
-answer = MsgBox(prompt [, buttons] [, title])
-text = InputBox(prompt [, title] [, default])
-```
-
-`MsgBox` shows a message and waits until the user presses a button; its result says which. `InputBox` asks for a line of text; it returns the text, or `""` if the user cancels. Without a title both show the application's title. The script waits for the answer, and the user cannot use the page behind the dialog meanwhile.
-
-`buttons` is a sum of one constant from each group:
-
-| Group | Constants |
-|---|---|
-| Buttons | `vbOKOnly` (the default), `vbOKCancel`, `vbAbortRetryIgnore`, `vbYesNoCancel`, `vbYesNo`, `vbRetryCancel` |
-| Icon | `vbCritical`, `vbQuestion`, `vbExclamation`, `vbInformation` |
-| Which button Enter presses | `vbDefaultButton1` (the default), `vbDefaultButton2`, `vbDefaultButton3` |
-
-The result is one of `vbOK`, `vbCancel`, `vbAbort`, `vbRetry`, `vbIgnore`, `vbYes`, `vbNo`. Pressing Esc answers Cancel when there is a Cancel button. The values of all these constants are under [Constants](#constants).
-
-```vb app file=Main.bas
-Option Explicit
-
-Page Home
-    Button btnDelete
-        Caption = "Delete"
-    End Button
-    Button btnRename
-        Caption = "Rename"
-    End Button
-    Label lblName
-        Caption = "report.txt"
-    End Label
-
-    Private Sub btnDelete_Click()
-        If MsgBox("Delete " & lblName.Caption & "?", vbYesNo + vbQuestion + vbDefaultButton2, "Confirm") <> vbYes Then
-            Debug.Print "Kept"
-            Exit Sub
-        End If
-        Debug.Print "Deleted"
-    End Sub
-
-    Private Sub btnRename_Click()
-        Dim newName As String
-        newName = InputBox("New name:", , lblName.Caption)
-        If newName = "" Then Exit Sub               ' cancelled, or nothing typed
-        lblName.Caption = newName
-        MsgBox "Renamed to " & newName, vbInformation
-    End Sub
-End Page
-```
-```text
-[open Page.Home]
-[click btnDelete]
-(MsgBox "Confirm" question: Delete report.txt? [Yes] [No] -> No)
-Kept
-[answer Yes]
-[click btnDelete]
-(MsgBox "Confirm" question: Delete report.txt? [Yes] [No] -> Yes)
-Deleted
-[answer "summary.txt"]
-[click btnRename]
-(InputBox "Reference": New name: [report.txt] -> summary.txt)
-(MsgBox "Reference" information: Renamed to summary.txt [OK] -> OK)
-[answer Cancel]
-[click btnRename]
-(InputBox "Reference": New name: [summary.txt] -> Cancel)
-? Page.Home.lblName.Caption
-summary.txt
-```
-
-- Both accept named arguments: `MsgBox prompt:="Done", title:="Backup"`.
-- Visual Basic's further arguments (help file, context, screen position) are accepted and ignored. There are no modal-level constants (`vbApplicationModal`, `vbSystemModal`) and no fourth default button.
-- Run from the command line (`bin/basic.js`), `MsgBox` prints its prompt and answers `vbOK`, and `InputBox` returns its default text.
-
-### Types for declarations
-
-After `As`, and in `TypeOf ... Is`, a script can name:
-
-| Kind | Names |
-|---|---|
-| Built-in | `Byte` `Integer` `Long` `Single` `Double` `Currency` `Boolean` `String` `Date` `Object` `Variant` `Collection` `Dictionary` |
-| Declared in scripts | every `Class`, `Interface` and `Enum`; every `Page` and `Control` block |
-| Control types | `Button`, `TextBox`, `ListBox`, `FormPage` and every other control type that is loaded |
-| Kinds of object | `Control`, `Container`, `Page`, and every facility: `Storage`, `Script` |
-
-A variable of a control type or a kind of object starts as `Nothing` and accepts only objects of that kind; `Set` with another object is error 13. An unknown type name is a compile error. The members of application objects are not checked by the compiler, even through a typed variable: a member that does not exist is error 438 when the statement runs.
-
-```vb app file=Main.bas
-Option Explicit
-
-Page Home
-    Button btnGo
-    End Button
-    TextBox txtName
-    End TextBox
-End Page
-
-Sub Main()
-    Dim b As Button, c As Control, p As Page, d As Storage
-    Set b = Page.Home.btnGo
-    Set c = Page.Home.txtName           ' any control fits
-    Set p = Page.Home
-    Set d = Storage.Disk1
-    Debug.Print TypeName(b); " "; TypeName(c); " "; TypeName(p); " "; TypeOf c Is TextBox; " "; TypeOf p Is Container
-End Sub
-```
-```text
-Button TextBox Home True True
-> Dim b As Button: Set b = Page.Home.txtName
-(error 13: Type mismatch)
-> Dim t As TextBox: Set t = Page.Home.txtName: t.Colour = "red"
-(error 438: Object doesn't support this property or method: Colour)
-```
-
-`TypeName` of a control is its control type; of a page or control made by a block, the name of the block.
-
-### Events of application objects
-
-Inside a `Page` or `Control` block, the events of its controls are handled by name, with nothing to declare ([Event procedures](#event-procedures)). Anywhere else, put the object in a `WithEvents` variable, as for [events of classes](#events): the `Storage` example above listens to a disk that way, and [Pages and controls made in code](#pages-and-controls-made-in-code) listens to controls.
-
-An event procedure for an application object runs as an activity of its own. It starts when the object raises the event, but, unlike with `RaiseEvent` in a class, the code that caused the event does not wait for the procedure to finish, and an error in it does not come back to that code: it goes to the error page.
-
-### Calls that take time
-
-Reading storage, showing a dialog and loading a file take time in a browser. In a script they are ordinary calls: the statement finishes when the answer is there.
-
-- While a procedure waits for storage or a file, the page stays usable. The user can click another button, and that event procedure runs meanwhile. Disable a button while its work is under way if a second click would do harm. (A dialog covers the page, so the user cannot click behind it.)
-- Module-level variables and the page's controls are shared by everything that runs. A procedure that waits may find them changed when it continues.
-- A loop that runs for long does not freeze the page either: the engine pauses it every few milliseconds to let the browser work.
-
-### How application objects behave
-
-Pages, controls, storages and the other objects of the application are not written in BASIC. A few rules apply to all of them:
-
-- Member names ignore case. A member that does not exist is error 438.
-- A method without arguments can be written without parentheses: `disk.List` is `disk.List()`.
-- Named arguments cannot be used with them (error 446). `MsgBox` and `InputBox` are the exception.
-- A list comes back as an array starting at 0, and it is a copy: changing an element does not change the object. Assign the whole list, or use the object's methods.
-- Numbers, text, `True` and `False`, and dates pass both ways unchanged. "No object" arrives as `Nothing`.
-- An error inside such an object is error 440, with the object's message as `Err.Description`.
+Two things cannot be caught: a script that is stopped from outside, and the step limit a host sets (error 1001).
 
 ## Built-in functions
 
@@ -4139,7 +2156,7 @@ Differs from Visual Basic: formats do not follow the regional settings of the co
 | `Rnd([n])` | A random number from 0 up to, but not including, 1. `Rnd(0)` repeats the last one; a negative `n` starts a sequence that depends on `n`. | `Rnd < 1`<br>`Int(Rnd * 6) + 1` | `True`<br>`5` |
 | `Randomize [seed]` | A statement: starts a new sequence for `Rnd`, from the seed or, without one, from the clock. | | |
 
-`Rnd` gives the same sequence every time the application starts, as in Visual Basic. Call `Randomize` once, in `Sub Main`, for numbers that differ from run to run. After `Randomize` with the same seed the sequence repeats:
+`Rnd` gives the same sequence every time the program starts, as in Visual Basic. Call `Randomize` once, in `Sub Main`, for numbers that differ from run to run. After `Randomize` with the same seed the sequence repeats:
 
 ```vb run
 Dim first, second
@@ -4186,7 +2203,7 @@ There is no `CDec`, `CVErr` or `CVDate`.
 | `TypeName(v)` | The name of the kind of value. | `TypeName(1)`<br>`TypeName(70000)`<br>`TypeName(1.5)`<br>`TypeName("a")`<br>`TypeName(True)`<br>`TypeName(Now)`<br>`TypeName(Empty)`<br>`TypeName(Null)`<br>`TypeName(Nothing)`<br>`TypeName(New Collection)`<br>`TypeName(Array(1))` | `Integer`<br>`Long`<br>`Double`<br>`String`<br>`Boolean`<br>`Date`<br>`Empty`<br>`Null`<br>`Nothing`<br>`Collection`<br>`Variant()` |
 | `VarType(v)` | The same as a number; see the [`VarType` constants](#constants). | `VarType(1)`<br>`VarType("a")`<br>`VarType(Array(1)) = vbArray + vbVariant` | `2`<br>`8`<br>`True` |
 
-For numbers, `TypeName` and `VarType` answer `Integer`, `Long` or `Double` according to the value, whatever the declared type of the variable; see [The types](#the-types). For objects, `TypeName` gives the name of the class, the control type, or the `Page` or `Control` block. `IsNumeric` accepts exactly what converts by itself, so not `"1,000"` or `"$5"`. There is no `IsError`.
+For numbers, `TypeName` and `VarType` answer `Integer`, `Long` or `Double` according to the value, whatever the declared type of the variable; see [The types](#the-types). For objects, `TypeName` gives the name of the class, of the host's type, or of the `Page` or `Control` block. `IsNumeric` accepts exactly what converts by itself, so not `"1,000"` or `"$5"`. There is no `IsError`.
 
 ### Dates and times
 
@@ -4225,7 +2242,7 @@ The intervals of `DateAdd`, `DateDiff` and `DatePart`:
 | `"y"` | day of the year (for `DateAdd` and `DateDiff`: a day) | `"n"` | minute |
 | `"d"` | day | `"s"` | second |
 
-`Date` and `Time` are functions only: the clock cannot be set (`Date = ...` is not a statement). Dates are in the local time of the browser.
+`Date` and `Time` are functions only: the clock cannot be set (`Date = ...` is not a statement). Dates are in the local time of the computer.
 
 ### Choosing, arrays and the rest
 
@@ -4238,9 +2255,9 @@ The intervals of `DateAdd`, `DateDiff` and `DatePart`:
 | `LBound(array [, dimension])` | The lowest index. | `LBound(Array(1, 2, 3))` | `0` |
 | `UBound(array [, dimension])` | The highest index. An array that has no size yet is error 9. | `UBound(Array(1, 2, 3))` | `2` |
 | `RGB(red, green, blue)` | A colour number from three parts, each 0 to 255. | `RGB(255, 128, 0)` | `33023` |
-| `MsgBox(prompt [, buttons [, title]])` | Shows a message; the result is the button pressed. See [MsgBox and InputBox](#msgbox-and-inputbox). | | |
-| `InputBox(prompt [, title [, default]])` | Asks for a line of text. | | |
-| `DoEvents` | A statement: gives the browser a turn at once. Rarely needed. | | |
+| `MsgBox(prompt [, buttons [, title]])` | Shows a message; the result is the button pressed. The dialog is the host's. A host without dialogs prints the prompt and answers `vbOK`. | | |
+| `InputBox(prompt [, title [, default]])` | Asks for a line of text. A host without dialogs answers the default. | | |
+| `DoEvents` | A statement: gives the host a turn at once. Rarely needed. | | |
 
 Because `IIf` evaluates both values, `IIf(n = 0, 0, total / n)` still divides by zero. Use `If ... Then ... Else` when one branch must not run.
 
@@ -4278,7 +2295,7 @@ Ann
 | `vbFormFeed` | `Chr(12)` | form feed |
 | `vbVerticalTab` | `Chr(11)` | vertical tab |
 
-In a browser a line break is a single line feed. Use `vbLf` when writing text to storage, and `Split(text, vbLf)` to read lines back; `vbCrLf` leaves a carriage return at the end of each line you split that way.
+Text from a browser breaks its lines with a single line feed. Split such text with `vbLf`. Splitting text that has both characters with `vbLf` leaves a carriage return at the end of each line.
 
 **MsgBox**
 
@@ -4371,8 +2388,8 @@ The rule of the language is: Visual Basic 5 for statements and procedures, VB.NE
 
 **Program structure**
 
-- There is no project file and there are no `.frm` or `.cls` files. Script files are plain text, listed in the application definition. Classes are written `Class ... End Class` in any file; forms are `Page` blocks.
-- Statements are allowed outside procedures and run when the application starts.
+- There is no project file and there are no `.frm` or `.cls` files. Script files are plain text, and the host says which files make the program. Classes are written `Class ... End Class` in any file; forms are `Page` blocks, for hosts that draw them.
+- Statements are allowed outside procedures and run when the program is loaded.
 - All files are compiled before anything runs. `Option Explicit` errors, unknown types and misused members of typed objects are reported then, for every file.
 - There is no `ModuleName.Procedure` qualifier. Public names are simply visible everywhere.
 
@@ -4406,14 +2423,11 @@ The rule of the language is: Visual Basic 5 for statements and procedures, VB.NE
 - `Dictionary` is built in; no reference or `CreateObject` is needed. There is no `CreateObject` or `GetObject` at all.
 - `For Each` does not work over objects of your own classes.
 
-**Forms and controls**
+**Forms, dialogs and files**
 
-- A form is a `Page` block; `Form_Load` is `Page_Load`, and it runs every time the page is shown. The caption of the window is `Title`.
-- **Controls have no default property.** Write `txtName.Text = "Ann"` and `lblTotal.Caption = total`; `txtName = "Ann"` is an error.
-- There are no control arrays, no `Load` and `Unload` statements, no `Me.Hide`. Pages are shown with `Show` and left with `Close`.
-- Controls flow down the page, and `Row` and `Column` place them side by side. For places of your own choosing put them in a [`Layout`](#layout): there `X` and `Y` take the part of `Left` and `Top`, and `Width` and `Height` set the size, in pixels or percent.
-- `MsgBox` and `InputBox` behave as in Visual Basic: the procedure waits for the answer. Storage calls wait in the same way, but the page stays usable while they do, so another event procedure can start before the first has finished.
-- Files are reached through `Storage` objects, not `Open`, `Print #` and `Close`.
+- A form is a `Page` block, drawn by a host that has screens. There are no `.frm` files, no control arrays, and no `Load` and `Unload` statements.
+- `MsgBox` and `InputBox` behave as in Visual Basic: the procedure waits for the answer. Calls to the host's objects that take time wait in the same way, and the host stays usable while they do, so another event procedure can start before the first has finished.
+- Files are reached through objects the host provides, not `Open`, `Print #` and `Close`.
 
 ### If you know VB.NET
 
@@ -4437,7 +2451,7 @@ The rule of the language is: Visual Basic 5 for statements and procedures, VB.NE
 
 ### Not supported
 
-Each of these is refused when the file is compiled, with the message shown. The application then does not start.
+Each of these is refused when the file is compiled, with the message shown. Nothing of the program runs then.
 
 | Not supported | Example | Compile error | Use instead |
 |---|---|---|---|
@@ -4449,9 +2463,9 @@ Each of these is refused when the file is compiled, with the message shown. The 
 | `Return` with a value (VB.NET) | `Return 5` | Return (GoSub) is not supported yet | assigning to the function's name, then `Exit Function` |
 | `On ... GoTo`, `On ... GoSub` | `On n GoTo First, Second` | On ... GoTo / GoSub is not supported yet | `Select Case` |
 | `Stop` | `Stop` | Stop is not supported yet |  |
-| File statements | `Open "data.txt" For Input As #1` | Open is not supported yet (file statements) | `Storage`: `Storage.Disk1.Read(path)` |
+| File statements | `Open "data.txt" For Input As #1` | Open is not supported yet (file statements) | an object the host provides |
 |  | `Close #1` | Close is not supported yet (file statements) |  |
-|  | `Kill "data.txt"` | Kill is not supported yet (file statements) | `Storage.Disk1.Delete path` |
+|  | `Kill "data.txt"` | Kill is not supported yet (file statements) |  |
 | `Print` and `?` | `Print "x"` | Print is not supported; use Debug.Print | `Debug.Print` |
 |  | `? "x"` | '?' is not supported; use Debug.Print |  |
 | Other members of `Debug` | `Debug.Assert total > 0` | Debug.Assert is not supported; only Debug.Print is |  |
@@ -4500,23 +2514,16 @@ The numbers are Visual Basic's. *Description* is the text `Err.Description` star
 | 424 | Object required | A member of something that is not an object is used; `Set` is given a value that is not an object. |
 | 429 | Object cannot be created | A page or control could not be created for a `Page` or `Control` block. |
 | 438 | Object doesn't support this property or method | The object has no such member, or the member is not accessible from there; an object is used where a plain value is needed. |
-| 440 | Automation error | An object of the application (storage, page, control, setting) refused what was asked. `Err.Description` is the object's own message, not this text. |
-| 446 | Object doesn't support named arguments | Named arguments in a call to an object of the application. |
+| 440 | Automation error | An object of the host refused what was asked. `Err.Description` is the object's own message, not this text. |
+| 446 | Object doesn't support named arguments | Named arguments in a call to an object of the host. |
 | 448 | Named argument not found | A named argument the procedure does not have. |
 | 449 | Argument not optional | A required argument is missing; an event procedure declares more parameters than its event has. |
 | 450 | Wrong number of arguments | Too many arguments; an event procedure declares fewer parameters than its event has. |
 | 457 | This key is already associated with an element of this collection | A duplicate key in a `Collection` or `Dictionary`. |
 | 459 | Object or class does not support the set of events | A `WithEvents` variable with event procedures is given an object that raises no events. |
-| 1001 | Step limit exceeded | The command-line runner was given `--max-steps` and the script ran longer. Cannot be handled. |
+| 1001 | Step limit exceeded | The host set a limit of steps (the command-line runner: `--max-steps`) and the script ran longer. Cannot be handled. |
 | 32811 | Element not found | `Dictionary.Remove` of a key that is not there. |
 
 `Err.Raise` can raise any other number. Numbers that have a standard text in Visual Basic (53 "File not found", 70 "Permission denied" and so on) get that text; all others get "Application-defined or object-defined error" unless a description is given.
 
-How an error is shown when nothing handles it:
-
-| Where | What the user sees |
-|---|---|
-| In an event procedure | The error page, with the description, what was going on, the script file and line, and the number. |
-| In module-level code or `Sub Main` | The application does not start; the start-up screen shows the same details. |
-| In a file that does not compile | The application does not start; the errors of the file are listed with their lines. |
-| With the command-line runner | `file:line:column: runtime error N: description`, then the chain of calls. |
+How an error is shown when nothing handles it is the host's choice. The command-line runner prints `file:line:column: runtime error N: description`, then the chain of calls.

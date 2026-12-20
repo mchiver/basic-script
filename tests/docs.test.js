@@ -4,7 +4,6 @@
  * Proves the examples of docs/language.md that need only the engine. The document and this
  * test cannot drift apart: the programs, their expected output, the example tables and the
  * error table are all read from the document (tests/helpers/docs.js describes the conventions).
- * The examples that need the application are in tests/unit/docs.test.js.
  */
 
 const test = require('node:test');

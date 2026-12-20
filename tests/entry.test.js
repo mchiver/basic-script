@@ -31,10 +31,14 @@ test('package.json names index.js as the way in, and the runner as its command',
   assert.equal(PACKAGE.dependencies, undefined, 'the engine depends on nothing');
 });
 
-test('everything the package hands over is listed in files, and the tests are not', function () {
+const PROGRAMS_ENTRY = 'tests/conformance/**/*.bas';
+
+test('everything the package hands over is listed in files; of the tests, only the conformance programs', function () {
   PACKAGE.files.forEach(function (name) {
+    if (name === PROGRAMS_ENTRY) return;
     assert.ok(fs.existsSync(path.join(ROOT, name)), name + ' is listed in files but is not there');
   });
+  assert.deepEqual(PACKAGE.files.filter(function (name) { return name.indexOf('tests') === 0; }), [PROGRAMS_ENTRY]);
   assert.ok(PACKAGE.files.indexOf('index.js') >= 0);
   assert.ok(PACKAGE.files.indexOf('engine') >= 0);
   assert.ok(PACKAGE.files.indexOf(PACKAGE.bin['basic-script'].split('/')[0]) >= 0);
@@ -53,6 +57,19 @@ test('require gives the namespace, with the engine files and their folder', func
     assert.ok(fs.existsSync(path.join(engine.FOLDER, file)), file);
   });
   assert.deepEqual(fs.readdirSync(engine.FOLDER).sort(), engine.FILES.slice().sort(), 'the folder holds the engine files and nothing else');
+});
+
+test('the package says where the conformance programs are', function () {
+  const engine = require(ROOT);
+  assert.equal(engine.PROGRAMS, path.join(ROOT, 'tests', 'conformance'));
+  let programs = 0;
+  (function walk(folder) {
+    fs.readdirSync(folder, { withFileTypes: true }).forEach(function (entry) {
+      if (entry.isDirectory()) walk(path.join(folder, entry.name));
+      else if (entry.name.endsWith('.bas')) programs++;
+    });
+  })(engine.PROGRAMS);
+  assert.ok(programs > 1000, programs + ' programs found');
 });
 
 test('requiring the package adds nothing to the globals of the program', function () {

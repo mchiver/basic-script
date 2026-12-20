@@ -1,6 +1,6 @@
 {
   "name": "basic-script",
-  "version": "0.9.0",
+  "version": "0.10.0",
   "private": true,
   "description": "A Visual Basic 5 style scripting language that runs inside a JavaScript program, in a browser or under Node.",
   "main": "index.js",
@@ -11,7 +11,8 @@
     "index.js",
     "engine",
     "bin",
-    "docs"
+    "docs",
+    "tests/conformance/**/*.bas"
   ],
   "engines": {
     "node": ">=18"

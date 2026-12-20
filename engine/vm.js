@@ -100,6 +100,12 @@
       this.stack = [];
       this.sp = 0;
       this.steps = 0;
+      /** The limits of this run or call: statements, milliseconds, and the moment the milliseconds are used up. */
+      this.maxSteps = Infinity;
+      this.maxMs = Infinity;
+      this.deadline = Infinity;
+      /** The timer that ends a wait at the deadline. */
+      this.timer = null;
       this.awaiting = null;
       this.discard = false;
       this.raw = false;
@@ -134,6 +140,13 @@
 
   function isThenable(v) {
     return v !== null && typeof v === 'object' && typeof v.then === 'function';
+  }
+
+  /** The error that ends a thread at its limit of time. Like the step limit, it cannot be caught. */
+  function timeLimit(thread) {
+    var x = err(B.ERR_TIME_LIMIT, 'the script ran longer than ' + thread.maxMs + ' ms');
+    x.fatal = true;
+    return x;
   }
 
   /** What was thrown inside the instruction loop, as a RuntimeError that has no position yet. */
@@ -187,7 +200,7 @@
     var stack = thread.stack;
     var sp = thread.sp;
     var sliceEnd = now() + rt.sliceMs;
-    var chunk = Math.min(CHUNK, rt.maxSteps - thread.steps);
+    var chunk = Math.min(CHUNK, thread.maxSteps - thread.steps);
     var budget = chunk;
     var status = DONE;
     var x, y, r, n, i, k, args, callee, nl;
@@ -207,13 +220,14 @@
                 chunk = 0;
                 budget = 0;
                 if (thread.aborted) { pc--; status = ABORTED; break run; }
-                if (thread.steps >= rt.maxSteps) {
-                  x = err(B.ERR_STEP_LIMIT, 'the script ran more than ' + rt.maxSteps + ' statements');
+                if (thread.steps >= thread.maxSteps) {
+                  x = err(B.ERR_STEP_LIMIT, 'the script ran more than ' + thread.maxSteps + ' statements');
                   x.fatal = true;
                   throw x;
                 }
+                if (now() >= thread.deadline) throw timeLimit(thread);
                 if (now() >= sliceEnd) { pc--; status = YIELD; break run; }
-                chunk = Math.min(CHUNK, rt.maxSteps - thread.steps);
+                chunk = Math.min(CHUNK, thread.maxSteps - thread.steps);
                 budget = chunk - 1;
               }
               break;
@@ -919,8 +933,9 @@
         x = asRuntimeError(e);
         /*
          * On Error: the innermost frame that has error handling switched on and is not already
-         * inside its handler takes the error; the frames above it are dropped. The step limit
-         * cannot be caught (the error the engine raises for it, that is: a script may raise 1001 itself).
+         * inside its handler takes the error; the frames above it are dropped. The limits of steps
+         * and of time cannot be caught (the errors the engine raises for them, that is: a script may
+         * raise 1001 or 1002 itself).
          */
         if (x.fatal !== true) {
           for (i = frames.length - 1; i >= 0; i--) {
@@ -982,6 +997,7 @@
       this.host = o.host || {};
       this.sliceMs = o.sliceMs === undefined ? 12 : o.sliceMs;
       this.maxSteps = o.maxSteps === undefined ? Infinity : o.maxSteps;
+      this.maxMs = o.maxMs === undefined ? Infinity : o.maxMs;
       this.maxCallDepth = o.maxCallDepth === undefined ? 500 : o.maxCallDepth;
       this.resolveGlobal = typeof o.resolveGlobal === 'function' ? o.resolveGlobal : null;
       this.resolveType = typeof o.resolveType === 'function' ? o.resolveType : null;
@@ -1037,8 +1053,11 @@
       for (i = 0; i < linker.warnings.length; i++) this._warn(linker.warnings[i]);
     }
 
-    /** Links, then runs the module-level code of every module that has not run yet, in load order. */
-    run() {
+    /**
+     * Links, then runs the module-level code of every module that has not run yet, in load order.
+     * limits: { maxSteps, maxMs } for each module, in place of the Runtime's own.
+     */
+    run(limits) {
       var self = this;
       try {
         this.link();
@@ -1053,7 +1072,7 @@
         if (index >= units.length) return undefined;
         var unit = units[index++];
         unit.hasRun = true;
-        return self._start(unit.init, unit.init.localInit.slice()).then(next);
+        return self._start(unit.init, unit.init.localInit.slice(), false, limits).then(next);
       }
       /* The modules of one run() are one program: a print line left open by one module stays open for the next. */
       this._runs++;
@@ -1075,9 +1094,11 @@
     /**
      * Calls a public Sub or Function. Arguments and result cross the host boundary as
      * JavaScript values. The call starts at once and runs until it finishes or first has to wait.
+     * limits: { maxSteps, maxMs } for this call, in place of the Runtime's own. The time counts
+     * from now to the end of the call, waits on the host included.
      * @returns {Promise} of the function's result (undefined for a Sub)
      */
-    call(name, args) {
+    call(name, args, limits) {
       var proc;
       var locals;
       try {
@@ -1092,7 +1113,7 @@
         }
         return Promise.reject(e);
       }
-      return this._start(proc, locals).then(function (outcome) {
+      return this._start(proc, locals, false, limits).then(function (outcome) {
         return outcome === STOPPED ? undefined : outcome;
       });
     }
@@ -1518,10 +1539,12 @@
       this._printEnd();
     }
 
-    _start(proc, locals, raw) {
-      var self = this;
+    _start(proc, locals, raw, limits) {
       var thread = new Thread();
       thread.raw = raw === true;
+      thread.maxSteps = limits && limits.maxSteps !== undefined ? limits.maxSteps : this.maxSteps;
+      thread.maxMs = limits && limits.maxMs !== undefined ? limits.maxMs : this.maxMs;
+      thread.deadline = thread.maxMs === Infinity ? Infinity : now() + thread.maxMs;
       thread.frames.push(new Frame(proc, locals, 0));
       this._threads.add(thread);
       var promise = new Promise(function (resolve, reject) {
@@ -1540,6 +1563,7 @@
         this._finish(thread, ABORTED);
         return;
       }
+      if (thread.pendingError === null && now() >= thread.deadline) thread.pendingError = timeLimit(thread);
       thread.running = true;
       var status;
       try {
@@ -1556,8 +1580,18 @@
         var awaited = thread.awaiting;
         thread.awaiting = null;
         this._activity();
+        if (thread.deadline !== Infinity) {
+          /* A wait that outlasts the limit of time ends there; what the host was asked for is no longer waited for. */
+          thread.timer = setTimeout(function () {
+            thread.timer = null;
+            if (thread.finished) return;
+            thread.error = locate(thread, timeLimit(thread));
+            self._finish(thread, FAILED);
+          }, Math.max(0, thread.deadline - now()));
+        }
         awaited.then(function (value) {
           if (thread.finished) return;
+          if (thread.timer !== null) { clearTimeout(thread.timer); thread.timer = null; }
           try {
             if (!thread.discard) thread.stack[thread.sp++] = fromHost(value);
           } catch (e) {
@@ -1566,6 +1600,7 @@
           self._pump(thread);
         }, function (reason) {
           if (thread.finished) return;
+          if (thread.timer !== null) { clearTimeout(thread.timer); thread.timer = null; }
           thread.pendingError = H.hostError(reason);
           self._pump(thread);
         });
@@ -1577,6 +1612,7 @@
     _finish(thread, status) {
       if (thread.finished) return;
       thread.finished = true;
+      if (thread.timer !== null) { clearTimeout(thread.timer); thread.timer = null; }
       this._threads.delete(thread);
       if (status === ENDED) {
         /* End stops the whole program: everything else in flight ends normally too. */

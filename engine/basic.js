@@ -29,7 +29,7 @@
   'use strict';
 
   var B = root.BasicScript = root.BasicScript || {};
-  B.version = '0.9.0';
+  B.version = '0.10.0';
 
   /* ---- Errors --------------------------------------------------------- */
 
@@ -102,7 +102,8 @@
     459: 'Object or class does not support the set of events',
     461: 'Method or data member not found',
     32811: 'Element not found',
-    1001: 'Step limit exceeded'
+    1001: 'Step limit exceeded',
+    1002: 'Time limit exceeded'
   };
 
   /** Raised by BasicScript.compile for syntax errors and by linking for link-time errors. */
@@ -159,6 +160,7 @@
   B.AbortError = AbortError;
   B.errorMessages = MESSAGES;
   B.ERR_STEP_LIMIT = 1001;
+  B.ERR_TIME_LIMIT = 1002;
   B.err = err;
 
   /* ---- Value model ---------------------------------------------------- */

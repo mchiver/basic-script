@@ -34,7 +34,7 @@ Nothing is published on a registry. A codebase takes the package from the reposi
 
 ```json
 "dependencies": {
-  "basic-script": "github:mchiver/basic-script#v0.9.0"
+  "basic-script": "github:mchiver/basic-script#v0.10.0"
 }
 ```
 
@@ -48,6 +48,7 @@ const BasicScript = require('basic-script');
 async function main() {
   const runtime = new BasicScript.Runtime({
     maxSteps: 1000000,
+    maxMs: 10000,
     globals: { Plan: { Title: 'Plugins', Threads: 3 } },
     host: { print: function (line) { console.log(line); } }
   });
@@ -64,7 +65,9 @@ main();
 - `runtime.load(...)` adds a compiled file to the program. Several files form one program.
 - `runtime.run()` runs the code outside procedures. `runtime.call(name, args)` calls a public procedure. `runtime.has(name)` says whether there is one.
 - A script that fails throws a `BasicScript.RuntimeError` with `number`, `message`, `script`, `line` and `basicStack`.
-- `maxSteps` stops a script that runs too long, with error 1001, which a script cannot catch. `runtime.abort()` stops one from outside.
+- `maxSteps` stops a run or a call after so many statements, with error 1001. `maxMs` stops one after so many milliseconds, with error 1002, whether it computes or waits on the host. A script cannot catch either. Each call counts from its own start.
+- A call may bring limits of its own: `runtime.call(name, args, { maxSteps, maxMs })`, and `runtime.run({ maxSteps, maxMs })`.
+- `runtime.abort()` stops everything from outside.
 - `globals` are the objects the scripts see by name. Members named `constructor`, `prototype`, `__proto__`, or starting with `_`, are never visible to a script.
 
 Requiring the package adds nothing to the globals of the program.
@@ -87,6 +90,10 @@ Load the nine files with script tags, in this order. The namespace is then `glob
 
 A host under Node that serves these files to a browser finds their names and folder in `BasicScript.FILES` and `BasicScript.FOLDER`.
 
+## Scripts to test against
+
+The package brings its 1,275 conformance programs, in the folder `BasicScript.PROGRAMS`: small `.bas` files in subfolders, some of which are meant to fail. A formatter, an editor or anything else built on the language can run over them. What each must print stays in the repository, with the tests.
+
 ## The command line
 
 ```
@@ -101,7 +108,7 @@ A script cannot reach JavaScript by itself, but it can use everything the host h
 
 - A script can change a plain object it is handed. Freeze what must not change.
 - A function inside a handed object is called when a script reads or calls that member, and what it returns reaches the script. Hand over data, not objects that lead elsewhere.
-- `maxSteps` counts statements. Time a script spends waiting on the host is not limited.
+- Without `maxMs` a script that waits on the host waits for ever, and without `maxSteps` one that loops never ends. Set both. A single call into the host that does not return cannot be stopped by either.
 
 ## Tests
 

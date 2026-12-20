@@ -1985,7 +1985,7 @@ What happens to an error that no procedure handles is the host's choice. The com
 
 Errors raised by the host's objects are error 440, with the object's own message as the description.
 
-Two things cannot be caught: a script that is stopped from outside, and the step limit a host sets (error 1001).
+Three things cannot be caught: a script that is stopped from outside, and the limits of steps and of time a host sets (errors 1001 and 1002).
 
 ## Built-in functions
 
@@ -2522,6 +2522,7 @@ The numbers are Visual Basic's. *Description* is the text `Err.Description` star
 | 457 | This key is already associated with an element of this collection | A duplicate key in a `Collection` or `Dictionary`. |
 | 459 | Object or class does not support the set of events | A `WithEvents` variable with event procedures is given an object that raises no events. |
 | 1001 | Step limit exceeded | The host set a limit of steps (the command-line runner: `--max-steps`) and the script ran longer. Cannot be handled. |
+| 1002 | Time limit exceeded | The host set a limit of time and the script ran or waited longer. Cannot be handled. |
 | 32811 | Element not found | `Dictionary.Remove` of a key that is not there. |
 
 `Err.Raise` can raise any other number. Numbers that have a standard text in Visual Basic (53 "File not found", 70 "Permission denied" and so on) get that text; all others get "Application-defined or object-defined error" unless a description is given.

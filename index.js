@@ -12,10 +12,14 @@
  * host hands to scripts are read the way the engine's tests read them.
  *
  * What is exported is the namespace itself (compile, Runtime, CompileError, RuntimeError,
- * and the rest), with two additions for hosts that serve the files to a browser:
+ * and the rest), with three additions. Two are for hosts that serve the files to a browser:
  *
- *   FILES    the names of the engine files, in load order
- *   FOLDER   the folder they are in
+ *   FILES      the names of the engine files, in load order
+ *   FOLDER     the folder they are in
+ *
+ * and one is for what is built on the language and wants real scripts to test against:
+ *
+ *   PROGRAMS   the folder of the conformance programs (.bas files, in subfolders)
  */
 'use strict';
 
@@ -38,5 +42,6 @@ FILES.forEach(function (file) {
 const namespace = root.BasicScript;
 namespace.FILES = FILES.slice();
 namespace.FOLDER = FOLDER;
+namespace.PROGRAMS = path.join(__dirname, 'tests', 'conformance');
 
 module.exports = namespace;

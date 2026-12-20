@@ -482,6 +482,11 @@
     raise: { params: ['number', 'source', 'description', 'helpfile', 'helpcontext'], min: 1, fn: function (e, a) { return raise(a); } }
   };
 
+  /** The entry of a member table under a key, and never what every JavaScript object inherits (constructor). */
+  function ownEntry(table, key) {
+    return Object.prototype.hasOwnProperty.call(table, key) ? table[key] : undefined;
+  }
+
   function tableOf(object) {
     if (object instanceof Collection) return COLLECTION;
     if (object instanceof Dictionary) return DICTIONARY;
@@ -500,7 +505,7 @@
 
   /** object.name or object.name(args) for a built-in object. */
   function nativeGet(table, object, acc, args, thread) {
-    var m = table[acc.key];
+    var m = ownEntry(table, acc.key);
     if (!m) throw err(438, acc.name);
     var a = args === null ? [] : values(args);
     if (acc.names) a = arrange(m.params, m.params.length, a, acc.names, acc.name);
@@ -519,7 +524,7 @@
   }
 
   function nativeSet(table, object, acc, value, isSet, thread) {
-    var m = table[acc.key];
+    var m = ownEntry(table, acc.key);
     if (!m) throw err(438, acc.name);
     if (m.set && !isSet) {
       m.set(object, value, thread);
@@ -533,7 +538,7 @@
   }
 
   function nativeLet(table, object, acc, args, value, isSet) {
-    var m = table[acc.key];
+    var m = ownEntry(table, acc.key);
     if (!m || !m['let']) throw err(438, acc.name);
     var a = values(args);
     if (acc.names) a = arrange(m.params, m.params.length, a, acc.names, acc.name);

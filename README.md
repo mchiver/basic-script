@@ -34,7 +34,7 @@ Nothing is published on a registry. A codebase takes the package from the reposi
 
 ```json
 "dependencies": {
-  "basic-script": "github:mchiver/basic-script#v0.10.0"
+  "basic-script": "github:mchiver/basic-script#v1.0.0"
 }
 ```
 
@@ -49,7 +49,7 @@ async function main() {
   const runtime = new BasicScript.Runtime({
     maxSteps: 1000000,
     maxMs: 10000,
-    globals: { Plan: { Title: 'Plugins', Threads: 3 } },
+    globals: { Plan: BasicScript.data({ Title: 'Plugins', Threads: 3 }) },
     host: { print: function (line) { console.log(line); } }
   });
   const source = 'Function Summary()\n  Summary = Plan.Title & ": " & Plan.Threads & " threads"\nEnd Function';
@@ -104,10 +104,11 @@ Compiles the files as one program, runs the code outside procedures in the order
 
 ## What a host must know
 
-A script cannot reach JavaScript by itself, but it can use everything the host hands it. Three things follow, and none of them is guarded by the engine yet:
+A script cannot reach JavaScript by itself: not the constructors every object leads to, not the names of Node or of a browser, not what hangs on an error or a promise. `tests/walls.test.js` tries the ways out that could be thought of. But what a host hands a script is what the script has:
 
-- A script can change a plain object it is handed. Freeze what must not change.
-- A function inside a handed object is called when a script reads or calls that member, and what it returns reaches the script. Hand over data, not objects that lead elsewhere.
+- A script can change a plain object it is handed, and a function inside it is called when a script reads or calls that member; what the function returns reaches the script.
+- **Hand over data with `BasicScript.data(value)`.** It gives a copy that a script can read and can neither change nor call: objects and arrays are copied and frozen all the way down, functions are left out, and nothing in the copy leads back to the original. A script that writes to it gets error 440. Use it for every value a script is only meant to read, as a global or as an argument of `runtime.call`.
+- Hand over an object as it is only when the script is meant to act through it, and then every member of it, and everything those members return, is within the script's reach.
 - Without `maxMs` a script that waits on the host waits for ever, and without `maxSteps` one that loops never ends. Set both. A single call into the host that does not return cannot be stopped by either.
 
 ## Tests

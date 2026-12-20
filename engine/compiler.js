@@ -2033,7 +2033,7 @@
           else this.load(this.implicit(node.name, node));
           return;
         }
-        var fileProcedure = FILE_PROCEDURES[node.name.toLowerCase()];
+        var fileProcedure = Object.prototype.hasOwnProperty.call(FILE_PROCEDURES, node.name.toLowerCase()) ? FILE_PROCEDURES[node.name.toLowerCase()] : undefined;
         if (!this.linker.lenient) {
           if (fileProcedure) this.error(fileProcedure + ' is not supported yet (file statements)', node);
           else if (this.unit.options.explicit) this.error('Sub or Function not defined: ' + node.name, node);

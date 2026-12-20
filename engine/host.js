@@ -32,7 +32,14 @@
   /** Returned by hostGet and resolveGlobal to say "not mine". */
   B.noSuchMember = Object.freeze({ toString: function () { return 'BasicScript.noSuchMember'; } });
 
-  var HIDDEN = { constructor: true, prototype: true, '__proto__': true };
+  /* Made without a prototype, key by key: in an object literal, __proto__ names the prototype and adds no key. */
+  var HIDDEN = Object.create(null);
+  HIDDEN.constructor = true;
+  HIDDEN.prototype = true;
+  HIDDEN['__proto__'] = true;
+  var FUNCTION_HIDDEN = Object.create(null);
+  FUNCTION_HIDDEN.caller = true;
+  FUNCTION_HIDDEN.arguments = true;
 
   function isThenable(v) {
     return v !== null && (typeof v === 'object' || typeof v === 'function') && typeof v.then === 'function';
@@ -141,23 +148,39 @@
     return name === '' || name.charAt(0) === '_' || HIDDEN[name.toLowerCase()] === true;
   }
 
+  var hasOwn = Object.prototype.hasOwnProperty;
+
+  /**
+   * Is this where the members of a host object end: Object.prototype or Function.prototype,
+   * of this JavaScript realm or of another (a frame, a context of Node's vm)? Those of another
+   * realm are other objects than ours, so they are known by what they hold.
+   */
+  function isRoot(o) {
+    if (o === Object.prototype || o === Function.prototype) return true;
+    var parent = Object.getPrototypeOf(o);
+    if (parent === null) return hasOwn.call(o, 'hasOwnProperty') && hasOwn.call(o, 'isPrototypeOf');
+    return typeof o === 'function' && hasOwn.call(o, 'call') && hasOwn.call(o, 'apply') && hasOwn.call(o, 'bind');
+  }
+
   /**
    * The property key a BASIC member name stands for: an exact match first, then one that
    * differs only in case, along the prototype chain up to (not including) Object.prototype
-   * and Function.prototype. Names starting with '_' and constructor, prototype, __proto__
-   * are never found. Returns undefined when there is no such member.
+   * and Function.prototype, of any realm. Names starting with '_' and constructor, prototype,
+   * __proto__ are never found. Returns undefined when there is no such member.
    */
   function findMember(object, name) {
     if (hidden(name)) return undefined;
+    /* While a function runs, its caller and arguments lead to whoever called it. */
+    if (typeof object === 'function' && FUNCTION_HIDDEN[name.toLowerCase()] === true) return undefined;
     var o;
-    for (o = object; o && o !== Object.prototype && o !== Function.prototype; o = Object.getPrototypeOf(o)) {
-      if (Object.prototype.hasOwnProperty.call(o, name)) return name;
+    for (o = object; o && !isRoot(o); o = Object.getPrototypeOf(o)) {
+      if (hasOwn.call(o, name)) return name;
     }
     var lower = name.toLowerCase();
-    for (o = object; o && o !== Object.prototype && o !== Function.prototype; o = Object.getPrototypeOf(o)) {
+    for (o = object; o && !isRoot(o); o = Object.getPrototypeOf(o)) {
       var keys = Object.getOwnPropertyNames(o);
       for (var i = 0; i < keys.length; i++) {
-        if (keys[i].toLowerCase() === lower && !hidden(keys[i])) return keys[i];
+        if (keys[i].toLowerCase() === lower && !hidden(keys[i])) return keys[i];      // lower is neither hidden nor, for a function, caller or arguments
       }
     }
     return undefined;
@@ -310,6 +333,61 @@
     if (!B.isObjectRef(value)) throw err(13);
     return letValue(value, toHostArgs(args), assignable(x, isSet));
   }
+
+  /* ---- Data ----------------------------------------------------------- */
+
+  function copyData(value, above) {
+    if (value === null || (typeof value !== 'object' && typeof value !== 'function')) {
+      return typeof value === 'symbol' ? undefined : value;
+    }
+    if (typeof value === 'function') return undefined;
+    if (isDate(value)) return new Date(value.getTime());
+    if (above.indexOf(value) >= 0) throw new TypeError('BasicScript.data: the value contains itself');
+    above.push(value);
+    var out;
+    var i;
+    if (Array.isArray(value)) {
+      out = new Array(value.length);
+      for (i = 0; i < value.length; i++) out[i] = copyData(value[i], above);
+    } else if (Object.prototype.toString.call(value) === '[object Set]') {
+      out = [];
+      value.forEach(function (item) { out.push(copyData(item, above)); });
+    } else {
+      out = Object.create(null);
+      if (Object.prototype.toString.call(value) === '[object Map]') {
+        value.forEach(function (item, key) {
+          if (typeof item !== 'function' && typeof item !== 'symbol') out[String(key)] = copyData(item, above);
+        });
+      } else {
+        var keys = Object.keys(value);
+        for (i = 0; i < keys.length; i++) {
+          var item = value[keys[i]];
+          if (typeof item !== 'function' && typeof item !== 'symbol') out[keys[i]] = copyData(item, above);
+        }
+      }
+    }
+    above.pop();
+    return Object.freeze(out);
+  }
+
+  /**
+   * A value as data, for a host to hand to scripts: a copy that a script can read and can
+   * neither change nor call, and that leads nowhere else.
+   *
+   *   plain values and dates   are copied
+   *   arrays and Sets          become frozen arrays of copies
+   *   objects and Maps         become frozen objects without a prototype, holding copies of
+   *                            their own enumerable properties (a getter is read once, now)
+   *   functions and symbols    are left out
+   *
+   * A value that contains itself is a TypeError. What the host changes afterwards in the
+   * original does not show in the copy.
+   */
+  function data(value) {
+    return copyData(value, []);
+  }
+
+  B.data = data;
 
   /* ---- For Each ------------------------------------------------------- */
 

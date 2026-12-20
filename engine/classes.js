@@ -1,5 +1,5 @@
 /*
- * WebStarter BASIC: classes, interfaces and enums at link time.
+ * BasicScript: classes, interfaces and enums at link time.
  *
  * The linker (compiler.js) calls in here to turn the Class, Interface and Enum blocks of the
  * modules being linked into ClassDef, InterfaceDef and EnumDef objects: who inherits from
@@ -19,7 +19,7 @@
 (function (root) {
   'use strict';
 
-  var B = root.WSBasic;
+  var B = root.BasicScript;
   var T = B.T;
   var Instance = B.Instance;
 

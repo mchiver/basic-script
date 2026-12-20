@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /*
- * Command-line runner for WebStarter BASIC.
+ * Command-line runner for BasicScript.
  *
  *   node bin/basic.js [--call Name] [--max-steps N] file.bas [more.bas ...]
  *
@@ -13,7 +13,7 @@
 
 const fs = require('fs');
 const path = require('path');
-const WSBasic = require('../index.js');
+const BasicScript = require('../index.js');
 
 function usage() {
   process.stderr.write('Usage: node bin/basic.js [--call Name] [--max-steps N] file.bas [more.bas ...]\n');
@@ -25,9 +25,9 @@ function where(e) {
 }
 
 function report(error) {
-  if (error instanceof WSBasic.CompileError) {
+  if (error instanceof BasicScript.CompileError) {
     error.errors.forEach(function (e) { process.stderr.write(where(e) + ': ' + e.message + '\n'); });
-  } else if (error instanceof WSBasic.RuntimeError) {
+  } else if (error instanceof BasicScript.RuntimeError) {
     process.stderr.write(where(error) + ': runtime error ' + error.number + ': ' + error.message + '\n');
     error.basicStack.forEach(function (f) {
       process.stderr.write('    at ' + f.procedure + ' (' + f.script + ':' + f.line + ')\n');
@@ -49,13 +49,13 @@ async function main(argv) {
   }
   if (!files.length || (call !== null && !call) || !(maxSteps > 0)) usage();
 
-  const runtime = new WSBasic.Runtime({
+  const runtime = new BasicScript.Runtime({
     maxSteps: maxSteps,
     host: { print: function (line) { process.stdout.write(line + '\n'); } }
   });
   try {
     files.forEach(function (file) {
-      runtime.load(WSBasic.compile(fs.readFileSync(file, 'utf8'), { name: path.basename(file) }));
+      runtime.load(BasicScript.compile(fs.readFileSync(file, 'utf8'), { name: path.basename(file) }));
     });
     await runtime.run();
     if (call !== null) await runtime.call(call, []);

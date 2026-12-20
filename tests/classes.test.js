@@ -8,7 +8,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { WSBasic, run, lines, raises, refused, refusedAll, compileFailure } = require('./helpers/basic');
+const { BasicScript, run, lines, raises, refused, refusedAll, compileFailure } = require('./helpers/basic');
 
 const ACCOUNT = [
   'Class Account',
@@ -648,8 +648,8 @@ test('an unknown type name is a compile error at link time', async function () {
   await refused('Function F() As Widget\nEnd Function', 1, /Unknown type 'Widget'/);
   await refused('Set x = New Widget', 1, /Unknown class 'Widget'/);
   await refused('Class C\n  Public w As Widget\nEnd Class', 2, /Unknown type 'Widget'/);
-  /* WSBasic.compile alone cannot know what another module or the host defines. */
-  WSBasic.compile('Dim x As Widget\nSet x = New Widget');
+  /* BasicScript.compile alone cannot know what another module or the host defines. */
+  BasicScript.compile('Dim x As Widget\nSet x = New Widget');
 });
 
 /* ---- Not supported ---------------------------------------------------------- */

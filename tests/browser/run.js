@@ -6,6 +6,9 @@
  * drives headless Chromium through Playwright, and runs each scenario in a fresh browser
  * context. A scenario is registered with scenario(name, body) and gets (context, helpers),
  * where helpers holds base (the address of the server, ending in /) and assert.
+ *
+ * Playwright's own Chromium is used (npx playwright install chromium). To use a browser
+ * that is already installed instead, name it in BROWSER_CHANNEL: chrome or msedge.
  */
 'use strict';
 

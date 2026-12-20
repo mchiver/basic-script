@@ -10,7 +10,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const docs = require('./helpers/docs');
-const { WSBasic, runProgram, evaluate, errorText, refusal } = require('./helpers/docs-run');
+const { BasicScript, runProgram, evaluate, errorText, refusal } = require('./helpers/docs-run');
 
 const text = docs.read();
 
@@ -79,7 +79,7 @@ test('docs/language.md: the built-in function tables cover every built-in functi
   });
   // Statements rather than functions with a value to show; each has a runnable example instead.
   const noTableExample = ['randomize', 'doevents', 'msgbox', 'inputbox'];
-  const names = Array.from(WSBasic.builtins.functions.values(), function (f) { return f.name; });
+  const names = Array.from(BasicScript.builtins.functions.values(), function (f) { return f.name; });
   assert.deepEqual(names.filter(function (n) { return !listed.has(n.toLowerCase()); }), [], 'built-in functions missing from the tables');
   assert.deepEqual(names.filter(function (n) { return !shown.has(n.toLowerCase()) && noTableExample.indexOf(n.toLowerCase()) < 0; }), [], 'built-in functions without an example');
   const inPrograms = programs.map(function (p) { return p.order.map(function (n) { return p.files[n]; }).join('\n'); }).join('\n').toLowerCase();
@@ -102,7 +102,7 @@ test('docs/language.md: every built-in constant is listed with its value', async
       listed.set(name.toLowerCase(), { line: row.line, name: name, value: row.cells[v] });
     });
   });
-  for (const constant of WSBasic.builtins.constants.values()) {
+  for (const constant of BasicScript.builtins.constants.values()) {
     const entry = listed.get(constant.name.toLowerCase());
     if (!entry) {
       wrong.push(constant.name + ' is not listed');
@@ -148,7 +148,7 @@ test('docs/language.md: what the "not supported" tables show is refused, with th
 
 test('docs/language.md: the list of reserved words is the engine\'s', function () {
   const listed = docs.spans(docs.section('Reserved words', text).split('\n').find(function (line) { return /^`And`|^`AddressOf`/.test(line); }) || '');
-  assert.deepEqual(listed, WSBasic.keywords.slice());
+  assert.deepEqual(listed, BasicScript.keywords.slice());
 });
 
 test('docs/language.md: the links of the table of contents lead somewhere', function () {

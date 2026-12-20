@@ -8,7 +8,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { WSBasic, FIXED_NOW, refused, refusedAll, lines } = require('./helpers/basic');
+const { BasicScript, FIXED_NOW, refused, refusedAll, lines } = require('./helpers/basic');
 
 function rejection(promise) {
   return promise.then(function (value) { throw new Error('expected a rejection, got ' + JSON.stringify(value)); }, function (e) { return e; });
@@ -37,12 +37,12 @@ class Control {
   count(event) {
     return (this._listeners[event] || []).length;
   }
-  [WSBasic.hostListen](event, callback) {
+  [BasicScript.hostListen](event, callback) {
     const canonical = event.charAt(0).toUpperCase() + event.slice(1).toLowerCase();
-    if (this._known && this._known.indexOf(canonical) < 0) return WSBasic.noSuchMember;
+    if (this._known && this._known.indexOf(canonical) < 0) return BasicScript.noSuchMember;
     return this.on(canonical, callback);
   }
-  [WSBasic.hostSet](name, value) {
+  [BasicScript.hostSet](name, value) {
     if (!/^[A-Za-z]/.test(name) || name === 'Locked') return false;
     this[name] = value;
     return true;
@@ -92,9 +92,9 @@ function host(source, extra) {
     hostClasses: { FormPage: hostClass('FormPage', 'Page'), Composite: hostClass('Composite', 'Control'), Bare: { create: function (className) { const c = new Control('Bare', className); made.push(c); return c; } } }
   }, extra);
   options.host = Object.assign({ print: function (line) { printed.push(line); }, now: function () { return FIXED_NOW; } }, options.host);
-  const runtime = new WSBasic.Runtime(options);
+  const runtime = new BasicScript.Runtime(options);
   const sources = typeof source === 'string' ? { 'Test.bas': source } : source;
-  Object.keys(sources).forEach(function (name) { runtime.load(WSBasic.compile(sources[name], { name: name })); });
+  Object.keys(sources).forEach(function (name) { runtime.load(BasicScript.compile(sources[name], { name: name })); });
   return { runtime: runtime, printed: printed, made: made, log: log, classes: options.hostClasses };
 }
 
@@ -243,7 +243,7 @@ test('designer blocks: what linking refuses', async function () {
   const link = async function (source, options) { return host(source, options).runtime.run(); };
   const errors = async function (source, options) {
     const e = await rejection(link(source, options));
-    assert.ok(e instanceof WSBasic.CompileError, String(e));
+    assert.ok(e instanceof BasicScript.CompileError, String(e));
     return e.errors.map(function (x) { return x.line + ': ' + x.message; });
   };
   /* A block without Inherits in a runtime that names no base for it. */
@@ -261,8 +261,8 @@ test('designer blocks: what linking refuses', async function () {
   assert.deepEqual(await errors('Class Plain\n  Public Title\nEnd Class\nPage Home\n  Inherits Plain\n  Title = "fine"\n  Button btnGo\n  End Button\nEnd Page'), ['7: Child blocks need a host base class; \'Home\' has none']);
   /* A property line is Me.Name = value: for a class with no host base the member must exist. */
   assert.deepEqual(await errors('Class Plain\n  Public Title\nEnd Class\nPage Home\n  Inherits Plain\n  Title = "fine"\n  Caption = "no such member"\nEnd Page'), ['7: The class \'Home\' has no member \'Caption\'']);
-  /* WSBasic.compile alone knows neither the designers option nor the host classes. */
-  WSBasic.compile('Page Home\n  Button b\n  End Button\nEnd Page\nControl Box\n  Inherits Elsewhere\n  Label l\n  End Label\nEnd Control');
+  /* BasicScript.compile alone knows neither the designers option nor the host classes. */
+  BasicScript.compile('Page Home\n  Button b\n  End Button\nEnd Page\nControl Box\n  Inherits Elsewhere\n  Label l\n  End Label\nEnd Control');
 });
 
 /* ---- Creation ------------------------------------------------------------------------------ */
@@ -303,11 +303,11 @@ test('creation order: fields, host base object, designer content, Class_Initiali
   ].join('\n');
   const order = [];
   const t = host(source, { globals: { Note: function (text) { order.push(text); } } });
-  const listen = Control.prototype[WSBasic.hostListen];
+  const listen = Control.prototype[BasicScript.hostListen];
   const create = t.classes.FormPage.create;
   const add = t.classes.FormPage.addChild;
   function watch(control) {
-    control[WSBasic.hostListen] = function (event, callback) {
+    control[BasicScript.hostListen] = function (event, callback) {
       order.push('listen ' + control.Name + '.' + event);
       return listen.call(control, event, callback);
     };
@@ -357,7 +357,7 @@ test('property lines reach host members, fields and properties of the class; Set
   assert.deepEqual(t.printed, ['host member12[!]CollectionTrue1024']);
   assert.equal(t.made[0].Title, 'host member');
   assert.equal(t.made[0].Limit, 1024);
-  assert.ok(t.made[0].Owner instanceof WSBasic.Collection);
+  assert.ok(t.made[0].Owner instanceof BasicScript.Collection);
 });
 
 test('child blocks nest; lines and blocks are applied in the order written, depth first', async function () {
@@ -667,7 +667,7 @@ test('adopt: the instance takes a host object that exists already; everything el
   const t = host(source);
   const existing = new Control('Composite', 'addrHome');
   const instance = await t.runtime.adopt('AddressBox', existing, ['Paris']);
-  assert.ok(instance instanceof WSBasic.Instance);
+  assert.ok(instance instanceof BasicScript.Instance);
   assert.equal(t.runtime.hostObjectOf(instance), existing);
   assert.equal(t.runtime.scriptObjectOf(existing), instance);
   assert.deepEqual(t.log, ['addChild TextBox txtStreet in addrHome'], 'the host class is not asked to create anything');
@@ -724,7 +724,7 @@ test('fieldNames, peek and poke: synchronous access to public fields, with the c
   assert.equal(await rt.get(instance, 'Visits'), 8);
   /* Errors are thrown, as RuntimeErrors. */
   const thrown = function (fn) {
-    try { fn(); } catch (e) { assert.ok(e instanceof WSBasic.RuntimeError, String(e)); return e.number; }
+    try { fn(); } catch (e) { assert.ok(e instanceof BasicScript.RuntimeError, String(e)); return e.number; }
     return 'nothing thrown';
   };
   assert.equal(thrown(function () { rt.peek(instance, 'secret'); }), 438);
@@ -763,7 +763,7 @@ test('poke on a WithEvents field attaches its handlers; peekVariable and pokeVar
   rt.pokeVariable('Total', '41');
   rt.pokeVariable('names', ['x']);
   assert.deepEqual([rt.peekVariable('TOTAL'), rt.peekVariable('Names')], [41, ['x']]);
-  assert.throws(function () { rt.peekVariable('Nope'); }, function (e) { return e instanceof WSBasic.RuntimeError && e.number === 438; });
+  assert.throws(function () { rt.peekVariable('Nope'); }, function (e) { return e instanceof BasicScript.RuntimeError && e.number === 438; });
   assert.throws(function () { rt.pokeVariable('Total', 'x'); }, function (e) { return e.number === 13; });
 });
 
@@ -800,7 +800,7 @@ test('link resolves or throws without running anything, so that designerClasses 
   await t.runtime.run();
   assert.deepEqual(t.printed, ['A runs']);
   const bad = host('Page One\n  Inherits Nowhere\nEnd Page');
-  assert.throws(function () { bad.runtime.link(); }, WSBasic.CompileError);
+  assert.throws(function () { bad.runtime.link(); }, BasicScript.CompileError);
   assert.deepEqual(bad.runtime.designerClasses(), []);
 });
 

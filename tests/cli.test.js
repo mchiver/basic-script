@@ -11,7 +11,7 @@ const { ROOT } = require('./helpers/basic');
 const TOOL = path.join(ROOT, 'bin', 'basic.js');
 
 function runTool(args, files) {
-  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'wsbasic-'));
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'basic-script-'));
   try {
     Object.keys(files || {}).forEach(function (name) { fs.writeFileSync(path.join(folder, name), files[name]); });
     const result = spawnSync(process.execPath, [TOOL].concat(args), { cwd: folder, encoding: 'utf8' });

@@ -2,7 +2,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { WSBasic, run, lines, failure, raises } = require('./helpers/basic');
+const { BasicScript, run, lines, failure, raises } = require('./helpers/basic');
 
 function delay(ms, value) {
   return new Promise(function (resolve) { setTimeout(function () { resolve(value); }, ms); });
@@ -99,7 +99,7 @@ test('names starting with _, and constructor, prototype, __proto__, are never vi
   await raises('x = H.f.call', 424, { globals: { H: host } });
   await raises('H.Nope = 1', 438, { globals: { H: host } });
   await raises('H.Constructor = 1', 438, { globals: { H: host } });
-  const find = WSBasic.host.findMember;
+  const find = BasicScript.host.findMember;
   assert.equal(find(host, '_secret'), undefined);
   assert.equal(find(host, '__proto__'), undefined);
   assert.equal(find(host, 'visible'), 'Visible');
@@ -124,7 +124,7 @@ test('obj.Member(args) on a member that is not a function: array index, call hoo
   const host = {
     Items: ['a', 'b', 'c'],
     Grid: [[1, 2], [3, 4]],
-    Lookup: { [WSBasic.hostCall]: function (args) { return 'looked up ' + args.join('+'); } },
+    Lookup: { [BasicScript.hostCall]: function (args) { return 'looked up ' + args.join('+'); } },
     Plain: { x: 1 },
     Num: 5
   };
@@ -219,7 +219,7 @@ test('a global that is a function can be called like a procedure', async functio
 test('globals that are plain values, arrays and objects with the call hook', async function () {
   const globals = {
     Limit: 10, Title: 'App', Primes: [2, 3, 5],
-    Registry: { [WSBasic.hostCall]: function (args) { return 'item ' + args[0]; }, [WSBasic.hostLet]: function (args, v) { this.last = [args, v]; } }
+    Registry: { [BasicScript.hostCall]: function (args) { return 'item ' + args[0]; }, [BasicScript.hostLet]: function (args, v) { this.last = [args, v]; } }
   };
   const out = await lines('Debug.Print Limit * 2; Title; Primes(2); UBound(Primes); Registry("k")\nRegistry("k", 2) = "v"\nPrimes(0) = 7', { globals: globals });
   assert.deepEqual(out, ['20App52item k']);
@@ -235,18 +235,18 @@ test('resolveGlobal is the fallback for names not in globals', async function ()
       asked.push(name);
       if (name.toLowerCase() === 'dynamic') return { Value: 5 };
       if (name.toLowerCase() === 'compute') return function (n) { return n + 1; };
-      return WSBasic.noSuchMember;
+      return BasicScript.noSuchMember;
     }
   };
   assert.deepEqual(await lines('Option Explicit\nDebug.Print Known; Dynamic.Value; dynamic.value; Compute(1)', options), ['1552']);
   assert.ok(asked.indexOf('Dynamic') >= 0);
   const e = await failure('Option Explicit\nDebug.Print Unknown', options);
-  assert.ok(e instanceof WSBasic.CompileError);
+  assert.ok(e instanceof BasicScript.CompileError);
 });
 
 test('setGlobal adds and replaces globals, also after linking', async function () {
-  const runtime = new WSBasic.Runtime({ globals: { Level: 1 } });
-  runtime.load(WSBasic.compile('Function Read()\n  Read = Level\nEnd Function\nFunction Late()\n  Late = LateBound(2)\nEnd Function'));
+  const runtime = new BasicScript.Runtime({ globals: { Level: 1 } });
+  runtime.load(BasicScript.compile('Function Read()\n  Read = Level\nEnd Function\nFunction Late()\n  Late = LateBound(2)\nEnd Function'));
   await runtime.run();
   assert.equal(await runtime.call('Read'), 1);
   runtime.setGlobal('level', 2);
@@ -258,7 +258,7 @@ test('setGlobal adds and replaces globals, also after linking', async function (
 
 test('a host global cannot be assigned to', async function () {
   const e = await failure('Storage = 5', { globals: { Storage: {} } });
-  assert.ok(e instanceof WSBasic.CompileError);
+  assert.ok(e instanceof BasicScript.CompileError);
   assert.match(e.message, /Cannot assign to 'Storage': it is a host object/);
 });
 
@@ -269,8 +269,8 @@ test('For Each over arrays, iterables and the enumerate hook', async function ()
     List: ['a', 'b'],
     Bag: new Set([1, 2, 3]),
     Dict: new Map([['k', 'v']]),
-    Custom: { [WSBasic.hostEnumerate]: function () { return ['x', 'y', 'z']; } },
-    Gen: { [WSBasic.hostEnumerate]: function* () { yield 10; yield 20; } },
+    Custom: { [BasicScript.hostEnumerate]: function () { return ['x', 'y', 'z']; } },
+    Gen: { [BasicScript.hostEnumerate]: function* () { yield 10; yield 20; } },
     Objects: [{ Name: 'first' }, { Name: 'second' }],
     Text: { [Symbol.iterator]: function () { return 'hi'[Symbol.iterator](); } }
   };
@@ -352,10 +352,10 @@ test('hostGet sees obj.Name and obj.Name(args); noSuchMember falls back to norma
   const calls = [];
   const host = {
     Normal: 'normal member',
-    [WSBasic.hostGet]: function (name, args) {
+    [BasicScript.hostGet]: function (name, args) {
       calls.push([name, args]);
       if (/^dyn/i.test(name)) return name + (args ? '(' + args.join(',') + ')' : '');
-      return WSBasic.noSuchMember;
+      return BasicScript.noSuchMember;
     }
   };
   const out = await lines('Debug.Print H.Dynamic; "|"; H.dynCall(1, "a"); "|"; H.DynEmpty(); "|"; H.Normal', { globals: { H: host } });
@@ -369,7 +369,7 @@ test('hostSet sees obj.Name = v and Set obj.Name = v; anything but true falls ba
   const other = {};
   const host = {
     Real: 0,
-    [WSBasic.hostSet]: function (name, value) {
+    [BasicScript.hostSet]: function (name, value) {
       if (name === 'Real') return false;
       if (name === 'Refused') return undefined;
       store[name] = value;
@@ -386,7 +386,7 @@ test('hostSet sees obj.Name = v and Set obj.Name = v; anything but true falls ba
 });
 
 test('hostCall serves obj(args), the default member', async function () {
-  const host = { [WSBasic.hostCall]: function (args) { return args.length + ':' + args.join(','); }, Child: { [WSBasic.hostCall]: function (args) { return { Name: 'child ' + args[0] }; } } };
+  const host = { [BasicScript.hostCall]: function (args) { return args.length + ':' + args.join(','); }, Child: { [BasicScript.hostCall]: function (args) { return { Name: 'child ' + args[0] }; } } };
   const out = await lines('Dim o\nSet o = H\nDebug.Print H(1, "a"); " "; o(2); " "; H(); " "; H.Child(5).Name', { globals: { H: host } });
   assert.deepEqual(out, ['2:1,a 1:2 0: child 5']);
   await raises('x = P(1)', 438, { globals: { P: { a: 1 } } });
@@ -394,7 +394,7 @@ test('hostCall serves obj(args), the default member', async function () {
 
 test('hostLet serves obj(args) = v', async function () {
   const log = [];
-  const host = { [WSBasic.hostLet]: function (args, value) { log.push([args, value]); }, Child: { [WSBasic.hostLet]: function (args, value) { log.push(['child', args, value]); } } };
+  const host = { [BasicScript.hostLet]: function (args, value) { log.push([args, value]); }, Child: { [BasicScript.hostLet]: function (args, value) { log.push(['child', args, value]); } } };
   await lines('Dim o\nSet o = H\nH("k") = 1\no(1, 2) = "v"\nH.Child("c") = True\nSet H("obj") = H', { globals: { H: host } });
   assert.deepEqual(log.slice(0, 3), [[['k'], 1], [[1, 2], 'v'], ['child', ['c'], true]]);
   assert.equal(log[3][1], host);
@@ -405,11 +405,11 @@ test('hostLet serves obj(args) = v', async function () {
 test('any hook may return a promise', async function () {
   const log = [];
   const host = {
-    [WSBasic.hostGet]: function (name, args) { return delay(1, name === 'Fallback' ? WSBasic.noSuchMember : 'got ' + name + (args ? args.length : '')); },
-    [WSBasic.hostSet]: function (name, value) { return delay(1).then(function () { log.push(['set', name, value]); return name !== 'Real'; }); },
-    [WSBasic.hostCall]: function (args) { return delay(1, 'called ' + args[0]); },
-    [WSBasic.hostLet]: function (args, value) { return delay(1).then(function () { log.push(['let', args, value]); }); },
-    [WSBasic.hostEnumerate]: function () { return delay(1, ['e1', 'e2']); },
+    [BasicScript.hostGet]: function (name, args) { return delay(1, name === 'Fallback' ? BasicScript.noSuchMember : 'got ' + name + (args ? args.length : '')); },
+    [BasicScript.hostSet]: function (name, value) { return delay(1).then(function () { log.push(['set', name, value]); return name !== 'Real'; }); },
+    [BasicScript.hostCall]: function (args) { return delay(1, 'called ' + args[0]); },
+    [BasicScript.hostLet]: function (args, value) { return delay(1).then(function () { log.push(['let', args, value]); }); },
+    [BasicScript.hostEnumerate]: function () { return delay(1, ['e1', 'e2']); },
     Fallback: 'plain',
     Real: 1
   };
@@ -429,10 +429,10 @@ test('any hook may return a promise', async function () {
 
 test('exceptions in hooks are error 440', async function () {
   const host = {
-    [WSBasic.hostGet]: function () { throw new Error('get hook'); },
-    [WSBasic.hostSet]: function () { throw new Error('set hook'); },
-    [WSBasic.hostCall]: function () { return Promise.reject(new Error('call hook')); },
-    [WSBasic.hostEnumerate]: function () { throw new Error('enumerate hook'); }
+    [BasicScript.hostGet]: function () { throw new Error('get hook'); },
+    [BasicScript.hostSet]: function () { throw new Error('set hook'); },
+    [BasicScript.hostCall]: function () { return Promise.reject(new Error('call hook')); },
+    [BasicScript.hostEnumerate]: function () { throw new Error('enumerate hook'); }
   };
   assert.equal((await raises('x = H.A', 440, { globals: { H: host } })).message, 'get hook');
   assert.equal((await raises('H.A = 1', 440, { globals: { H: host } })).message, 'set hook');
@@ -471,8 +471,8 @@ test('a host array that contains itself is an error, not a hang', async function
   assert.equal(e.line, 2);
   e = await raises('x = H.Later', 28, { globals: { H: { Later: function () { return Promise.resolve(cyclic); } } } });
   assert.equal(e.line, 1);
-  const runtime = new WSBasic.Runtime();
-  runtime.load(WSBasic.compile('Function F(a)\n  F = 1\nEnd Function'));
+  const runtime = new BasicScript.Runtime();
+  runtime.load(BasicScript.compile('Function F(a)\n  F = 1\nEnd Function'));
   await assert.rejects(runtime.call('F', [cyclic]), RangeError);
 });
 

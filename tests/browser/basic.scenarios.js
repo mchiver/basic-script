@@ -26,7 +26,7 @@ async function openEngine(context, t) {
   page.on('pageerror', function (error) { page.problems.push('page error: ' + error.message); });
   page.on('console', function (message) { if (message.type() === 'error') page.problems.push('console error: ' + message.text()); });
   await page.goto(t.base + 'tests/browser/basic.html');
-  await page.waitForFunction(function () { return window.WSBasic && WSBasic.Runtime; });
+  await page.waitForFunction(function () { return window.BasicScript && BasicScript.Runtime; });
   return page;
 }
 
@@ -56,15 +56,15 @@ scenario('basic: every conformance program gives the same result in the browser 
         const lines = [];
         let failure = null;
         try {
-          const runtime = new WSBasic.Runtime({
+          const runtime = new BasicScript.Runtime({
             maxSteps: 20000000,
             host: { print: function (line) { lines.push(line); }, now: function () { return fixedNow; } }
           });
-          runtime.load(WSBasic.compile(item.source, { name: item.name }));
+          runtime.load(BasicScript.compile(item.source, { name: item.name }));
           await runtime.run();
         } catch (error) {
-          if (error instanceof WSBasic.CompileError) failure = 'compile line ' + error.line;
-          else if (error instanceof WSBasic.RuntimeError) failure = 'runtime ' + error.number + ' line ' + error.line;
+          if (error instanceof BasicScript.CompileError) failure = 'compile line ' + error.line;
+          else if (error instanceof BasicScript.RuntimeError) failure = 'runtime ' + error.number + ' line ' + error.line;
           else failure = 'unexpected ' + error.name + ': ' + error.message;
         }
         answers.push({ output: lines.map(function (line) { return line + '\n'; }).join(''), failure: failure });
@@ -97,7 +97,7 @@ scenario('basic: a long-running script leaves the page responsive, waits on prom
   const result = await page.evaluate(async function () {
     const lines = [];
     const waits = [];
-    const runtime = new WSBasic.Runtime({
+    const runtime = new BasicScript.Runtime({
       globals: {
         Slow: { Double: function (n) { return new Promise(function (resolve) { setTimeout(function () { resolve(n * 2); }, 30); }); } },
         Doc: document
@@ -107,7 +107,7 @@ scenario('basic: a long-running script leaves the page responsive, waits on prom
         msgBox: function (prompt) { waits.push(prompt); return new Promise(function (resolve) { setTimeout(function () { resolve(6); }, 30); }); }
       }
     });
-    runtime.load(WSBasic.compile([
+    runtime.load(BasicScript.compile([
       'Function Busy(n)',
       '  Dim i, total',
       '  For i = 1 To n : total = total + i Mod 7 : Next',
@@ -137,7 +137,7 @@ scenario('basic: a long-running script leaves the page responsive, waits on prom
     clearInterval(timer);
     return { lines: lines, waits: waits, total: total, busyMs: busyMs, ticksDuringLoop: ticksDuringLoop, stopped: stopped };
   });
-  assert.deepEqual(result.lines, ['28', 'yes', 'WebStarter BASIC in the browser']);
+  assert.deepEqual(result.lines, ['28', 'yes', 'BasicScript in the browser']);
   assert.deepEqual(result.waits, ['Go on?']);
   assert.equal(result.total, 8999997);
   assert.ok(result.ticksDuringLoop >= 3, 'the page\'s timer fired ' + result.ticksDuringLoop + ' times during a loop of ' + Math.round(result.busyMs) + ' ms');

@@ -2,7 +2,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { WSBasic, lines, table, raises, raisesAll } = require('./helpers/basic');
+const { BasicScript, lines, table, raises, raisesAll } = require('./helpers/basic');
 
 test('number to string', async function () {
   await table([
@@ -167,19 +167,19 @@ test('using an object or array where a plain value is needed', async function ()
 });
 
 test('the conversion helpers of the library agree with the language', function () {
-  assert.equal(WSBasic.numberToString(0.1 + 0.2), '0.3');
-  assert.equal(WSBasic.roundEven(2.5), 2);
-  assert.equal(WSBasic.roundEven(-0.5), 0);
-  assert.equal(Object.is(WSBasic.roundEven(-0.4), 0), true, 'never negative zero');
-  assert.equal(WSBasic.roundDecimals(2.675, 2), 2.68);
-  assert.equal(WSBasic.roundDecimals(2.665, 2), 2.66);
-  assert.equal(WSBasic.parseNumber(' 1e3 '), 1000);
-  assert.equal(WSBasic.parseNumber('x'), undefined);
-  assert.equal(WSBasic.parseDate('nonsense'), null);
-  assert.equal(WSBasic.toStr(new WSBasic.DateValue(46370)), '12/14/2026');
-  assert.equal(WSBasic.typeName(WSBasic.BArray.from([1, 2])), 'Variant()');
+  assert.equal(BasicScript.numberToString(0.1 + 0.2), '0.3');
+  assert.equal(BasicScript.roundEven(2.5), 2);
+  assert.equal(BasicScript.roundEven(-0.5), 0);
+  assert.equal(Object.is(BasicScript.roundEven(-0.4), 0), true, 'never negative zero');
+  assert.equal(BasicScript.roundDecimals(2.675, 2), 2.68);
+  assert.equal(BasicScript.roundDecimals(2.665, 2), 2.66);
+  assert.equal(BasicScript.parseNumber(' 1e3 '), 1000);
+  assert.equal(BasicScript.parseNumber('x'), undefined);
+  assert.equal(BasicScript.parseDate('nonsense'), null);
+  assert.equal(BasicScript.toStr(new BasicScript.DateValue(46370)), '12/14/2026');
+  assert.equal(BasicScript.typeName(BasicScript.BArray.from([1, 2])), 'Variant()');
   const there = new Date(2026, 11, 14, 15, 30, 45, 500);
-  assert.equal(WSBasic.toJsDate(WSBasic.fromJsDate(there)).getTime(), there.getTime());
+  assert.equal(BasicScript.toJsDate(BasicScript.fromJsDate(there)).getTime(), there.getTime());
   const old = new Date(1850, 5, 15, 6, 0, 0);
-  assert.equal(WSBasic.toJsDate(WSBasic.fromJsDate(old)).getTime(), old.getTime());
+  assert.equal(BasicScript.toJsDate(BasicScript.fromJsDate(old)).getTime(), old.getTime());
 });

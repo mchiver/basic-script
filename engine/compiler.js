@@ -1,7 +1,7 @@
 /*
- * WebStarter BASIC: compiler and linker. Turns syntax trees into instructions.
+ * BasicScript: compiler and linker. Turns syntax trees into instructions.
  *
- * WSBasic.compile(source, { name }) parses a module and checks everything that can be
+ * BasicScript.compile(source, { name }) parses a module and checks everything that can be
  * checked without knowing the other modules or the host. The instructions themselves are
  * generated when a Runtime links its modules, because only then is it known whether a
  * name is a variable, a procedure of another module, a class, a built-in or a host global.
@@ -24,7 +24,7 @@
 (function (root) {
   'use strict';
 
-  var B = root.WSBasic;
+  var B = root.BasicScript;
   var T = B.T;
   var Missing = B.Missing;
   var BArray = B.BArray;
@@ -73,7 +73,7 @@
   /** What the name Err stands for when nothing in the program is called that. */
   var ERR_SYMBOL = Object.freeze({ kind: 'err' });
 
-  /** The result of WSBasic.compile: a parsed and checked module, ready for Runtime.load. */
+  /** The result of BasicScript.compile: a parsed and checked module, ready for Runtime.load. */
   class Program {
     constructor(name, module) {
       this.name = name;
@@ -183,7 +183,7 @@
 
   /**
    * Compiles a set of modules against each other and against what a Runtime already holds.
-   * Without a Runtime (WSBasic.compile's trial run) names that cannot be resolved are assumed
+   * Without a Runtime (BasicScript.compile's trial run) names that cannot be resolved are assumed
    * to be host globals, host types or classes of other modules, so only the errors that are
    * certain are reported.
    */
@@ -2250,7 +2250,7 @@
    * @param {string} source
    * @param {{ name?: string }} [options] name is the script name used in error positions
    * @returns {Program}
-   * @throws {WSBasic.CompileError} listing every problem found
+   * @throws {BasicScript.CompileError} listing every problem found
    */
   function compile(source, options) {
     var name = (options && options.name) || 'Script';

@@ -8,16 +8,16 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { WSBasic, FIXED_NOW } = require('./helpers/basic');
+const { BasicScript, FIXED_NOW } = require('./helpers/basic');
 
 /** A Runtime over the given sources that collects what is printed. */
 function make(sources, options) {
   const printed = [];
   const o = Object.assign({}, options);
   o.host = Object.assign({ print: function (line) { printed.push(line); }, now: function () { return FIXED_NOW; } }, o.host);
-  const runtime = new WSBasic.Runtime(o);
+  const runtime = new BasicScript.Runtime(o);
   const all = typeof sources === 'string' ? { 'Test.bas': sources } : sources;
-  Object.keys(all).forEach(function (name) { runtime.load(WSBasic.compile(all[name], { name: name })); });
+  Object.keys(all).forEach(function (name) { runtime.load(BasicScript.compile(all[name], { name: name })); });
   return { runtime: runtime, printed: printed };
 }
 
@@ -53,9 +53,9 @@ class Emitter {
   count(event) {
     return (this._listeners[event] || []).length;
   }
-  [WSBasic.hostListen](event, callback) {
+  [BasicScript.hostListen](event, callback) {
     const known = this._events.find(function (e) { return e.toLowerCase() === event.toLowerCase(); });
-    if (!known) return WSBasic.noSuchMember;
+    if (!known) return BasicScript.noSuchMember;
     this.log.push('listen ' + known);
     return this.on(known, callback);
   }
@@ -175,7 +175,7 @@ test('an instance is an opaque object, and the same object comes back as the sam
   const t = await started(ACCOUNT);
   const rt = t.runtime;
   const a = await rt.call('Make', ['Zed']);
-  assert.ok(a instanceof WSBasic.Instance);
+  assert.ok(a instanceof BasicScript.Instance);
   assert.equal(await rt.call('Who', [a]), 'Account Zed');
   assert.equal(await rt.call('Same', [a, a]), true);
   assert.equal(await rt.call('Same', [a, await rt.call('Make', ['Zed'])]), false);
@@ -184,7 +184,7 @@ test('an instance is an opaque object, and the same object comes back as the sam
   /* Through a host object and back. */
   const shelf = { item: null };
   rt.setGlobal('Shelf', shelf);
-  rt.load(WSBasic.compile('Sub Put(a)\n  Set Shelf.item = a\nEnd Sub\nFunction Take()\n  Set Take = Shelf.item\nEnd Function', { name: 'Shelf.bas' }));
+  rt.load(BasicScript.compile('Sub Put(a)\n  Set Shelf.item = a\nEnd Sub\nFunction Take()\n  Set Take = Shelf.item\nEnd Function', { name: 'Shelf.bas' }));
   await rt.call('Put', [a]);
   assert.equal(shelf.item, a);
   assert.equal(await rt.call('Take', []), a);
@@ -197,7 +197,7 @@ test('create: constructor arguments, derived classes, and what cannot be created
   assert.equal(await rt.invoke(s, 'Describe', []), 'Savings of saver: 100');
   assert.deepEqual([rt.typeName(s), rt.isInstance(s, 'Account'), rt.isInstance(s, 'IDescribed'), rt.isInstance(s, 'Shape'), rt.isInstance(s, 'Object')], ['Savings', true, true, false, true]);
   let e = await rejection(rt.create('Account', []));
-  assert.ok(e instanceof WSBasic.RuntimeError);
+  assert.ok(e instanceof BasicScript.RuntimeError);
   assert.equal(e.number, 449);
   assert.equal((await rejection(rt.create('Account', ['a', 1, 2]))).number, 450);
   assert.equal((await rejection(rt.create('Account', ['a', 'not a number']))).number, 13);
@@ -265,7 +265,7 @@ test('hasMember, typeName and isInstance are synchronous inspection', async func
 test('Collection and Dictionary cross as themselves; toArray gives their items or keys', async function () {
   const rt = (await started(ACCOUNT)).runtime;
   const bag = await rt.call('Bag', []);
-  assert.ok(bag instanceof WSBasic.Collection);
+  assert.ok(bag instanceof BasicScript.Collection);
   const items = rt.toArray(bag);
   assert.deepEqual(items.slice(0, 2), ['x', 2]);
   assert.equal(rt.typeName(items[2]), 'Account');
@@ -273,14 +273,14 @@ test('Collection and Dictionary cross as themselves; toArray gives their items o
   await rt.invoke(bag, 'Add', ['more']);
   assert.equal(await rt.invoke(bag, 'Item', [4]), 'more');
   const table = await rt.call('Table', []);
-  assert.ok(table instanceof WSBasic.Dictionary);
+  assert.ok(table instanceof BasicScript.Dictionary);
   assert.deepEqual(rt.toArray(table), ['one', 2]);
   assert.equal(await rt.get(table, 'Item', ['one']), 1);
   await rt.set(table, 'Item', 'uno', ['one']);
   assert.deepEqual(await rt.get(table, 'Items'), ['uno', 'two']);
-  assert.throws(function () { rt.toArray({}); }, function (e) { return e instanceof WSBasic.RuntimeError && e.number === 13; });
+  assert.throws(function () { rt.toArray({}); }, function (e) { return e instanceof BasicScript.RuntimeError && e.number === 13; });
   /* The same objects come back into scripts as what they are. */
-  rt.load(WSBasic.compile('Function CountOf(c As Collection)\n  CountOf = c.Count\nEnd Function', { name: 'More.bas' }));
+  rt.load(BasicScript.compile('Function CountOf(c As Collection)\n  CountOf = c.Count\nEnd Function', { name: 'More.bas' }));
   assert.equal(await rt.call('CountOf', [bag]), 4);
   assert.equal((await rejection(rt.call('CountOf', [table]))).number, 13);
 });
@@ -315,7 +315,7 @@ test('getVariable and setVariable: public module-level variables, with the conve
   assert.equal((await rejection(rt.getVariable('Nope'))).number, 438);
   assert.equal((await rejection(rt.getVariable('Make'))).number, 438);
   /* The script sees what the host stored. */
-  rt.load(WSBasic.compile('Function Report()\n  Report = Counter & "/" & Label & "/" & UBound(List)\nEnd Function', { name: 'More.bas' }));
+  rt.load(BasicScript.compile('Function Report()\n  Report = Counter & "/" & Label & "/" & UBound(List)\nEnd Function', { name: 'More.bas' }));
   assert.equal(await rt.call('Report', []), '6/12/1');
 });
 
@@ -343,17 +343,17 @@ test('the API links modules that are waiting, and reports link errors by rejecti
   const c = await t.runtime.create('C', []);
   assert.equal(t.runtime.typeName(c), 'C');
   const bad = make('Dim x As Nope');
-  assert.ok(await rejection(bad.runtime.create('C', [])) instanceof WSBasic.CompileError);
+  assert.ok(await rejection(bad.runtime.create('C', [])) instanceof BasicScript.CompileError);
 });
 
 test('a failed link drops the classes, interfaces and enums of the modules that were being linked', async function () {
   const t = make('x = 1');
   await t.runtime.run();
-  t.runtime.load(WSBasic.compile('Class Thing\n  Public n\nEnd Class\nInterface IThing\nEnd Interface\nEnum Kind\n  A\nEnd Enum\nDim w As Widget', { name: 'Bad.bas' }));
-  assert.throws(function () { t.runtime.link(); }, WSBasic.CompileError);
+  t.runtime.load(BasicScript.compile('Class Thing\n  Public n\nEnd Class\nInterface IThing\nEnd Interface\nEnum Kind\n  A\nEnd Enum\nDim w As Widget', { name: 'Bad.bas' }));
+  assert.throws(function () { t.runtime.link(); }, BasicScript.CompileError);
   assert.equal(t.runtime.hasClass('Thing'), false);
   assert.equal((await rejection(t.runtime.create('Thing', []))).number, 438);
-  t.runtime.load(WSBasic.compile('Class Thing\n  Public Function Who()\n    Who = "second"\n  End Function\nEnd Class\nInterface IThing\nEnd Interface\nEnum Kind\n  B = 5\nEnd Enum\nDebug.Print B', { name: 'Good.bas' }));
+  t.runtime.load(BasicScript.compile('Class Thing\n  Public Function Who()\n    Who = "second"\n  End Function\nEnd Class\nInterface IThing\nEnd Interface\nEnum Kind\n  B = 5\nEnd Enum\nDebug.Print B', { name: 'Good.bas' }));
   await t.runtime.run();
   assert.deepEqual(t.printed, ['5']);
   assert.equal(await t.runtime.invoke(await t.runtime.create('Thing', []), 'Who', []), 'second');
@@ -361,7 +361,7 @@ test('a failed link drops the classes, interfaces and enums of the modules that 
 
 test('a class of a module loaded later may inherit from, and be used by, what was linked before', async function () {
   const t = await started('Class Base\n  Public Overridable Function Who()\n    Who = "base"\n  End Function\nEnd Class\nFunction Ask(b As Base)\n  Ask = b.Who()\nEnd Function');
-  t.runtime.load(WSBasic.compile('Class Late\n  Inherits Base\n  Public Overrides Function Who()\n    Who = "late over " & MyBase.Who()\n  End Function\nEnd Class\nDebug.Print Ask(New Late)', { name: 'Late.bas' }));
+  t.runtime.load(BasicScript.compile('Class Late\n  Inherits Base\n  Public Overrides Function Who()\n    Who = "late over " & MyBase.Who()\n  End Function\nEnd Class\nDebug.Print Ask(New Late)', { name: 'Late.bas' }));
   await t.runtime.run();
   assert.deepEqual(t.printed, ['late over base']);
   assert.deepEqual(t.runtime.classNames(), ['Base', 'Late']);
@@ -424,7 +424,7 @@ test('a type name is resolved at link time: script classes first, then built-in 
   assert.deepEqual(r.printed, ['True']);
   assert.deepEqual(asked, ['Widget']);
   const e = await rejection(typedRuntime('Dim x As Gadget', { resolveType: function () { return undefined; } }));
-  assert.ok(e instanceof WSBasic.CompileError);
+  assert.ok(e instanceof BasicScript.CompileError);
   assert.match(e.message, /Unknown type 'Gadget'/);
   /* A host type cannot be created or inherited from. */
   assert.match((await rejection(typedRuntime('Set x = New Storage'))).message, /'Storage' is a host type and cannot be created with New/);
@@ -468,7 +468,7 @@ test('the callback resolves when the handler has finished and rejects with the R
   await waiting;
   assert.deepEqual(t.printed, ['done quick', 'waited for gate', 'done wait']);
   const e = await rejection(button.emit('Click', 'fail'));
-  assert.ok(e instanceof WSBasic.RuntimeError);
+  assert.ok(e instanceof BasicScript.RuntimeError);
   assert.deepEqual([e.number, e.message, e.source, e.line], [7, 'handler failed', 'btn', 3]);
   assert.deepEqual(e.basicStack, [{ procedure: 'btn_Click', script: 'Test.bas', line: 3 }]);
   /* Arguments follow the rules of runtime.call. */
@@ -633,8 +633,8 @@ test('construction order with a host base: field defaults, MyBase.New arguments,
     order.push('create ' + className);
     const page = create(className, args);
     page.Title = 'fresh';
-    const listen = page[WSBasic.hostListen];
-    page[WSBasic.hostListen] = function (event, callback) {
+    const listen = page[BasicScript.hostListen];
+    page[BasicScript.hostListen] = function (event, callback) {
       order.push('listen ' + event);
       return listen.call(page, event, callback);
     };
@@ -681,8 +681,8 @@ test('the two are one object to scripts: a linked host object that comes into a 
   await t.runtime.run();
   const page = t.pages[0];
   const instance = t.runtime.scriptObjectOf(page);
-  assert.ok(instance instanceof WSBasic.Instance);
-  assert.equal(page[WSBasic.scriptSelf], instance);
+  assert.ok(instance instanceof BasicScript.Instance);
+  assert.equal(page[BasicScript.scriptSelf], instance);
   assert.equal(t.runtime.hostObjectOf(instance), page);
   assert.equal(t.runtime.hostObjectOf(page), page);
   assert.equal(t.runtime.scriptObjectOf(instance), instance);
@@ -707,7 +707,7 @@ test('the two are one object to scripts: a linked host object that comes into a 
     ['Home', true, true, true, true, true, false]);
   /* create resolves to the instance. */
   const made = await t.runtime.create('Home', []);
-  assert.ok(made instanceof WSBasic.Instance);
+  assert.ok(made instanceof BasicScript.Instance);
   assert.equal(t.runtime.hostObjectOf(made), t.pages[1]);
 });
 
@@ -734,7 +734,7 @@ test('early binding does not refuse names the script chain does not have; what t
   /* Under Option Explicit such a name must be declared somewhere: the host class can list its members. */
   const strict = 'Option Explicit\nDim Caption\nClass Home\n  Inherits FormPage\n  Sub T()\n    Title = "listed"\n    Caption = "the module variable"\n    Debug.Print Title & " / " & Me.Title & " / " & Caption\n  End Sub\nEnd Class\nDim h As New Home\nh.T\nDebug.Print Caption';
   const e3 = await rejection(pageRuntime(strict).runtime.run());
-  assert.ok(e3 instanceof WSBasic.CompileError);
+  assert.ok(e3 instanceof BasicScript.CompileError);
   assert.deepEqual(e3.errors.map(function (x) { return x.line + ': ' + x.message; }), ['6: Variable not defined: Title']);
   const listed = pageRuntime(strict);
   listed.runtime._hostClass('FormPage').def.members = ['Title', 'Show'];
@@ -875,7 +875,7 @@ test('a host class: what is refused', async function () {
   const e4 = await rejection(make('Class Home\n  Inherits FormPage\nEnd Class').runtime.run());
   assert.match(e4.message, /Unknown class 'FormPage'/);
   /* For Each goes to the host object. */
-  const t = pageRuntime('Class Home\n  Inherits FormPage\nEnd Class\nDim h As New Home, v\nFor Each v In h\n  Debug.Print v\nNext', { hostClasses: { FormPage: { create: function () { return { [WSBasic.hostEnumerate]: function () { return ['a', 'b']; } }; } } } });
+  const t = pageRuntime('Class Home\n  Inherits FormPage\nEnd Class\nDim h As New Home, v\nFor Each v In h\n  Debug.Print v\nNext', { hostClasses: { FormPage: { create: function () { return { [BasicScript.hostEnumerate]: function () { return ['a', 'b']; } }; } } } });
   await t.runtime.run();
   assert.deepEqual(t.printed, ['a', 'b']);
 });
@@ -909,11 +909,11 @@ test('runtime.warnings collects the findings of linking and binding, once each; 
   assert.deepEqual(Object.keys(t.runtime.warnings[0]).sort(), ['column', 'line', 'message', 'script']);
   await t.runtime.run();
   assert.deepEqual(heard, ['A.bas:5']);
-  /* WSBasic.compile on its own keeps them to itself: the Runtime reports them when it links. */
-  WSBasic.compile('Class S\n  Public Event E()\nEnd Class\nDim WithEvents s As S\nSub s_Typo()\nEnd Sub');
+  /* BasicScript.compile on its own keeps them to itself: the Runtime reports them when it links. */
+  BasicScript.compile('Class S\n  Public Event E()\nEnd Class\nDim WithEvents s As S\nSub s_Typo()\nEnd Sub');
 });
 
 test('the symbols for the host are exported', function () {
-  assert.equal(typeof WSBasic.hostListen, 'symbol');
-  assert.equal(typeof WSBasic.scriptSelf, 'symbol');
+  assert.equal(typeof BasicScript.hostListen, 'symbol');
+  assert.equal(typeof BasicScript.scriptSelf, 'symbol');
 });

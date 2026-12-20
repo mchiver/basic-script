@@ -2,7 +2,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { WSBasic, lines, run, table, raises, raisesAll } = require('./helpers/basic');
+const { BasicScript, lines, run, table, raises, raisesAll } = require('./helpers/basic');
 
 test('Len, Left, Right, Mid', async function () {
   await table([
@@ -411,8 +411,8 @@ test('wrong numbers of arguments to a built-in', async function () {
   await raisesAll([['Len()', 449], ['Len("a", "b")', 450], ['Mid("a")', 449], ['Left("abc")', 449], ['Now(1)', 450], ['UCase(, "a")', 450], ['Left(, 2)', 449]]);
 });
 
-test('WSBasic.reservedNames lists every keyword and built-in name', function () {
-  const names = WSBasic.reservedNames;
+test('BasicScript.reservedNames lists every keyword and built-in name', function () {
+  const names = BasicScript.reservedNames;
   ['Dim', 'If', 'Class', 'New', 'Debug', 'Len', 'MsgBox', 'vbCrLf', 'DateAdd', 'Format', 'Nothing', 'String', 'Date'].forEach(function (name) {
     assert.ok(names.indexOf(name) >= 0, name);
   });

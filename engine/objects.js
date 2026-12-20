@@ -1,5 +1,5 @@
 /*
- * WebStarter BASIC: objects at run time.
+ * BasicScript: objects at run time.
  *
  * What the virtual machine needs to work with objects, kept out of its instruction loop:
  *   - Frame, and the binding of arguments to parameters (also for calls whose target is only
@@ -17,7 +17,7 @@
 (function (root) {
   'use strict';
 
-  var B = root.WSBasic;
+  var B = root.BasicScript;
   var H = B.host;
   var K = B.classes;
   var T = B.T;

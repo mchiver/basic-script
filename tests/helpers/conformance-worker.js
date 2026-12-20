@@ -12,16 +12,16 @@
 const fs = require('fs');
 const path = require('path');
 const { parentPort, workerData } = require('worker_threads');
-const { WSBasic, FIXED_NOW } = require('./basic');
+const { BasicScript, FIXED_NOW } = require('./basic');
 
 function describe(error) {
-  if (error instanceof WSBasic.CompileError) {
+  if (error instanceof BasicScript.CompileError) {
     return {
       kind: 'compile', number: null, line: error.line,
       text: 'compile error: ' + error.errors.map(function (e) { return 'line ' + e.line + ': ' + e.message; }).join('; ')
     };
   }
-  if (error instanceof WSBasic.RuntimeError) {
+  if (error instanceof BasicScript.RuntimeError) {
     return { kind: 'runtime', number: error.number, line: error.line, text: 'runtime error ' + error.number + ' at line ' + error.line + ': ' + error.message };
   }
   return { kind: 'other', number: null, line: null, text: String((error && error.stack) || error) };
@@ -29,7 +29,7 @@ function describe(error) {
 
 parentPort.on('message', async function (message) {
   const printed = [];
-  const runtime = new WSBasic.Runtime({
+  const runtime = new BasicScript.Runtime({
     maxSteps: workerData.maxSteps,
     host: {
       print: function (line) { printed.push(line + '\n'); },
@@ -38,7 +38,7 @@ parentPort.on('message', async function (message) {
   });
   let failure = null;
   try {
-    runtime.load(WSBasic.compile(fs.readFileSync(message.file, 'utf8'), { name: path.basename(message.file) }));
+    runtime.load(BasicScript.compile(fs.readFileSync(message.file, 'utf8'), { name: path.basename(message.file) }));
     await runtime.run();
   } catch (e) {
     failure = describe(e);

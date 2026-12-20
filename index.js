@@ -1,5 +1,5 @@
 /*
- * The way in under Node:  const WSBasic = require('basic-script');
+ * The way in under Node:  const BasicScript = require('basic-script');
  *
  * The engine is nine plain scripts that attach to one namespace object (see engine/basic.js
  * for what each file holds). A browser loads them with script tags, in the order of FILES,
@@ -35,7 +35,7 @@ FILES.forEach(function (file) {
   run.call(root, root);
 });
 
-const namespace = root.WSBasic;
+const namespace = root.BasicScript;
 namespace.FILES = FILES.slice();
 namespace.FOLDER = FOLDER;
 

@@ -1,6 +1,6 @@
-# WebStarter BASIC language reference
+# BasicScript language reference
 
-WebStarter BASIC is the language an application's scripts are written in. It is Visual Basic 5 for statements and procedures, with VB.NET's syntax for classes, inheritance and interfaces, and two blocks of its own, `Page` and `Control`, for building screens.
+BasicScript is the language an application's scripts are written in. It is Visual Basic 5 for statements and procedures, with VB.NET's syntax for classes, inheritance and interfaces, and two blocks of its own, `Page` and `Control`, for building screens.
 
 This reference is for people writing an application. It says what the language has, how it is written, where it differs from the Visual Basic you know, and what a script can see of the application. To start an application of your own, follow [Starting a new application](guide-application.md) first.
 
@@ -32,7 +32,7 @@ Compile error at line 2: Variable not defined: total
 
 The first is a run-time error that nothing handled: its number, the line, and its description. The second is what the compiler reports before anything runs. When a program has several files, the messages name the file.
 
-Programs are run the way the application runs its scripts: the code outside procedures first, then `Sub Main` if there is one. To try one yourself, save it as a `.bas` file and run `node tools/basic.js --call Main file.bas`.
+Programs are run the way the application runs its scripts: the code outside procedures first, then `Sub Main` if there is one. To try one yourself, save it as a `.bas` file and run `node bin/basic.js --call Main file.bas`.
 
 Examples that read the clock were run on Monday 14 December 2026 at 15:30:45.
 
@@ -54,7 +54,7 @@ Examples that read the clock were run on Monday 14 December 2026 at 15:30:45.
 | `(does not start: ...)` | The application refused to start. |
 | anything else | A line written with `Debug.Print`. |
 
-Sessions are tested too. Lines before the first action are what the application printed while starting. These examples need the application: `tools/basic.js` cannot run `Page` and `Control` blocks.
+Sessions are tested too. Lines before the first action are what the application printed while starting. These examples need the application: `bin/basic.js` cannot run `Page` and `Control` blocks.
 
 **Syntax patterns** use `[ ]` for optional parts and `|` between alternatives.
 
@@ -3901,7 +3901,7 @@ summary.txt
 
 - Both accept named arguments: `MsgBox prompt:="Done", title:="Backup"`.
 - Visual Basic's further arguments (help file, context, screen position) are accepted and ignored. There are no modal-level constants (`vbApplicationModal`, `vbSystemModal`) and no fourth default button.
-- Run from the command line (`tools/basic.js`), `MsgBox` prints its prompt and answers `vbOK`, and `InputBox` returns its default text.
+- Run from the command line (`bin/basic.js`), `MsgBox` prints its prompt and answers `vbOK`, and `InputBox` returns its default text.
 
 ### Types for declarations
 

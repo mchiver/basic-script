@@ -1,5 +1,5 @@
 /*
- * WebStarter BASIC: the virtual machine and WSBasic.Runtime.
+ * BasicScript: the virtual machine and BasicScript.Runtime.
  *
  * execute() is one instruction loop with an explicit frame stack per thread. A BASIC call
  * pushes a Frame; it never recurses in JavaScript. Because all state lives in the thread
@@ -13,7 +13,7 @@
 (function (root) {
   'use strict';
 
-  var B = root.WSBasic;
+  var B = root.BasicScript;
   var H = B.host;
   var O = B.objects;
   var K = B.classes;
@@ -54,9 +54,9 @@
     RETV: 83, CALLM: 84, NEWOBJ: 85, CTORPRE: 86, CTORROOT: 87, CTORINIT: 88,
     ENDNEW: 89, RAISEEV: 90, STWE: 91, SPREAD: 92, ADDCHILD: 93
   };
-  if (Object.keys(OPCODES).length !== B.opNames.length) throw new Error('lang/basic/vm.js and compiler.js disagree about the number of opcodes');
+  if (Object.keys(OPCODES).length !== B.opNames.length) throw new Error('engine/vm.js and compiler.js disagree about the number of opcodes');
   Object.keys(OPCODES).forEach(function (name) {
-    if (B.OP[name] !== OPCODES[name]) throw new Error('lang/basic/vm.js and compiler.js disagree about opcode ' + name);
+    if (B.OP[name] !== OPCODES[name]) throw new Error('engine/vm.js and compiler.js disagree about opcode ' + name);
   });
 
   /** Statements between looks at the clock. */
@@ -1017,7 +1017,7 @@
 
     /** Adds a compiled module. It is linked, and its module-level code run, by the next run(). */
     load(program) {
-      if (!(program instanceof B.Program)) throw new TypeError('Runtime.load expects the result of WSBasic.compile');
+      if (!(program instanceof B.Program)) throw new TypeError('Runtime.load expects the result of BasicScript.compile');
       this._pending.push(program);
       return this;
     }
@@ -1113,7 +1113,7 @@
     }
 
     /**
-     * Stops everything in flight: each pending run() and call() rejects with WSBasic.AbortError.
+     * Stops everything in flight: each pending run() and call() rejects with BasicScript.AbortError.
      * Code that is waiting stops now; code that is executing stops at its next look at the clock.
      */
     abort() {

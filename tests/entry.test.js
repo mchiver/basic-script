@@ -85,7 +85,11 @@ test('a program compiled and run through the package gives values of the program
   assert.ok(failure instanceof Error, 'an error of the engine is an Error of the program');
 });
 
-test('two programs that require the package each get the same namespace; a second load of the files does not disturb the first', function () {
+test('the engine says the version the package says', function () {
+  assert.equal(require(ROOT).version, PACKAGE.version);
+});
+
+test('requiring the package twice gives the same namespace', function () {
   const answer = inNewProcess([
     'const first = require("./index.js");',
     'const second = require("./index.js");',

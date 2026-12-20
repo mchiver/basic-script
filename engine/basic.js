@@ -1,25 +1,25 @@
 /*
- * WebStarter BASIC: namespace, error classes, value model, conversions and operators.
+ * BasicScript: namespace, error classes, value model, conversions and operators.
  *
- * The engine is a stand-alone library: no DOM, no AngularJS, no dependency on core/.
- * Each file is a plain browser script that attaches to globalThis.WSBasic; the same
- * files run under Node for tests. Load order:
+ * The engine is a stand-alone library: no DOM, no framework, no dependency.
+ * Each file is a plain browser script that attaches to globalThis.BasicScript; the same
+ * files run under Node, where index.js loads them. Load order:
  *
- *   lang/basic/basic.js      this file
- *   lang/basic/lexer.js      source text to tokens
- *   lang/basic/parser.js     tokens to a syntax tree
- *   lang/basic/builtins.js   built-in functions and constants, WSBasic.reservedNames
- *   lang/basic/classes.js    classes, interfaces and enums at link time: members, inheritance, checks
- *   lang/basic/compiler.js   syntax tree to instructions, linking, WSBasic.compile
- *   lang/basic/host.js       crossing between BASIC and JavaScript values and objects
- *   lang/basic/objects.js    objects at run time: instances, Collection, Dictionary, Err, events
- *   lang/basic/vm.js         the virtual machine and WSBasic.Runtime
+ *   engine/basic.js      this file
+ *   engine/lexer.js      source text to tokens
+ *   engine/parser.js     tokens to a syntax tree
+ *   engine/builtins.js   built-in functions and constants, BasicScript.reservedNames
+ *   engine/classes.js    classes, interfaces and enums at link time: members, inheritance, checks
+ *   engine/compiler.js   syntax tree to instructions, linking, BasicScript.compile
+ *   engine/host.js       crossing between BASIC and JavaScript values and objects
+ *   engine/objects.js    objects at run time: instances, Collection, Dictionary, Err, events
+ *   engine/vm.js         the virtual machine and BasicScript.Runtime
  *
  * Run-time values:
  *   number, string, Boolean   the JavaScript primitive
  *   Empty                     undefined
  *   Nothing                   null
- *   Null                      the WSBasic.Null sentinel
+ *   Null                      the BasicScript.Null sentinel
  *   date                      a DateValue (OLE date number, local time)
  *   array                     a BArray
  *   object reference          an Instance (of a script class), a Collection, a Dictionary,
@@ -28,8 +28,8 @@
 (function (root) {
   'use strict';
 
-  var B = root.WSBasic = root.WSBasic || {};
-  B.version = '0.1.0';
+  var B = root.BasicScript = root.BasicScript || {};
+  B.version = '0.9.0';
 
   /* ---- Errors --------------------------------------------------------- */
 
@@ -105,7 +105,7 @@
     1001: 'Step limit exceeded'
   };
 
-  /** Raised by WSBasic.compile for syntax errors and by linking for link-time errors. */
+  /** Raised by BasicScript.compile for syntax errors and by linking for link-time errors. */
   class CompileError extends Error {
     /** @param errors every problem found, each { message, script, line, column }, in source order */
     constructor(errors) {

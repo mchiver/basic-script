@@ -1,8 +1,8 @@
 /*
- * WebStarter BASIC: built-in functions and constants.
+ * BasicScript: built-in functions and constants.
  *
  * A built-in is { name, min, max, fn, pure, host, params }:
- *   fn(args, runtime, options)  args are BASIC values, WSBasic.Missing for an omitted one;
+ *   fn(args, runtime, options)  args are BASIC values, BasicScript.Missing for an omitted one;
  *                               options are the calling module's { base, compareText };
  *   pure                        the result depends only on args and options, so it may be used in a Const;
  *   host                        fn returns a JavaScript value straight from the host, possibly a promise;
@@ -11,7 +11,7 @@
 (function (root) {
   'use strict';
 
-  var B = root.WSBasic;
+  var B = root.BasicScript;
   var T = B.T;
   var Null = B.Null;
   var Missing = B.Missing;

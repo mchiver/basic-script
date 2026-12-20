@@ -2,12 +2,12 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { WSBasic } = require('./helpers/basic');
+const { BasicScript } = require('./helpers/basic');
 
-const T = WSBasic.T;
+const T = BasicScript.T;
 
 function parse(source) {
-  const parsed = WSBasic.parse(source, 'Test.bas');
+  const parsed = BasicScript.parse(source, 'Test.bas');
   assert.deepEqual(parsed.errors, [], 'unexpected syntax errors');
   return parsed.module;
 }
@@ -18,8 +18,8 @@ function show(node) {
     case 'Literal':
       if (node.value === null) return 'Nothing';
       if (node.value === undefined) return 'Empty';
-      if (node.value === WSBasic.Null) return 'Null';
-      if (node.value instanceof WSBasic.DateValue) return '#' + node.value.v + '#';
+      if (node.value === BasicScript.Null) return 'Null';
+      if (node.value instanceof BasicScript.DateValue) return '#' + node.value.v + '#';
       return typeof node.value === 'string' ? JSON.stringify(node.value) : String(node.value);
     case 'Paren': return '[' + show(node.value) + ']';
     case 'Unary': return '(' + node.op + ' ' + show(node.operand) + ')';
@@ -45,7 +45,7 @@ function statement(source) {
 }
 
 function errors(source) {
-  return WSBasic.parse(source, 'Test.bas').errors.map(function (e) { return e.line + ':' + e.column + ' ' + e.message; });
+  return BasicScript.parse(source, 'Test.bas').errors.map(function (e) { return e.line + ':' + e.column + ' ' + e.message; });
 }
 
 test('operator precedence follows the specification', function () {
@@ -89,7 +89,7 @@ test('literals', function () {
   assert.equal(expr('Empty'), 'Empty');
   assert.equal(expr('Null'), 'Null');
   assert.equal(expr('"a" & 1.5'), '("a" & 1.5)');
-  assert.equal(expr('#12/14/2026#'), '#' + WSBasic.daysFromCivil(2026, 12, 14) + '#');
+  assert.equal(expr('#12/14/2026#'), '#' + BasicScript.daysFromCivil(2026, 12, 14) + '#');
   assert.equal(expr('-5'), '-5');
 });
 
@@ -338,7 +338,7 @@ const NOT_YET = [
 
 NOT_YET.forEach(function (entry) {
   test('not supported yet: ' + entry[0].split('\n')[entry[2] - 1].trim(), function () {
-    const found = WSBasic.parse(entry[0], 'Test.bas').errors;
+    const found = BasicScript.parse(entry[0], 'Test.bas').errors;
     assert.equal(found.length, 1, 'exactly one error expected, got: ' + JSON.stringify(found));
     assert.ok(found[0].message.indexOf(entry[1]) >= 0, 'message was: ' + found[0].message);
     assert.equal(found[0].line, entry[2]);
@@ -372,14 +372,14 @@ const PHASE_4 = [
   'Me.Name = "x"',
   'If TypeOf x Is Foo Then y = 1',
   'Start:\nx = 1',
-  /* and what phase 5 brought: Page and Control blocks (tests/basic/designer.test.js) */
+  /* and what phase 5 brought: Page and Control blocks (tests/designer.test.js) */
   'Page Home\n  Title = "Notes"\n  Sub btnSave_Click()\n  End Sub\nEnd Page',
   'Control Counter\n  Label lblCount\n  End Label\nEnd Control'
 ];
 
 PHASE_4.forEach(function (source) {
   test('phase 4 syntax: ' + source.replace(/\n\s*/g, ' : '), function () {
-    assert.deepEqual(WSBasic.parse(source, 'Test.bas').errors, []);
+    assert.deepEqual(BasicScript.parse(source, 'Test.bas').errors, []);
   });
 });
 
@@ -402,16 +402,16 @@ const MISPLACED = [
 
 MISPLACED.forEach(function (entry) {
   test('misplaced: ' + entry[0].split('\n')[entry[2] - 1].trim(), function () {
-    const found = WSBasic.parse(entry[0], 'Test.bas').errors;
+    const found = BasicScript.parse(entry[0], 'Test.bas').errors;
     assert.equal(found.length, 1, 'exactly one error expected, got: ' + JSON.stringify(found));
     assert.ok(found[0].message.indexOf(entry[1]) >= 0, 'message was: ' + found[0].message);
     assert.equal(found[0].line, entry[2]);
   });
 });
 
-test('WSBasic.compile reports an unsupported feature as a CompileError naming it', function () {
-  assert.throws(function () { WSBasic.compile('x = 1\nType Point\nEnd Type', { name: 'Main.bas' }); }, function (e) {
-    assert.ok(e instanceof WSBasic.CompileError);
+test('BasicScript.compile reports an unsupported feature as a CompileError naming it', function () {
+  assert.throws(function () { BasicScript.compile('x = 1\nType Point\nEnd Type', { name: 'Main.bas' }); }, function (e) {
+    assert.ok(e instanceof BasicScript.CompileError);
     assert.equal(e.message, 'Type ... End Type is not supported yet');
     assert.deepEqual([e.script, e.line, e.column], ['Main.bas', 2, 1]);
     return true;
@@ -445,7 +445,7 @@ test('syntax errors name what was found and where', function () {
 test('one error per bad statement, and parsing resumes at the next line', function () {
   const found = errors('x = 1 +\ny = 2\nz = * 3\nDim 7\nw = 4\nFoo(');
   assert.deepEqual(found.map(function (e) { return e.split(' ')[0]; }), ['1:8', '3:5', '4:5', '6:5']);
-  const parsed = WSBasic.parse('x = 1 +\ny = 2\nz = * 3\nw = 4', 'Test.bas');
+  const parsed = BasicScript.parse('x = 1 +\ny = 2\nz = * 3\nw = 4', 'Test.bas');
   assert.deepEqual(parsed.module.body.map(function (s) { return s.target.name; }), ['y', 'w'], 'the good statements are still parsed');
 });
 

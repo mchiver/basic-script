@@ -1,4 +1,4 @@
-# WebStarter BASIC engine: implementation notes
+# BasicScript engine: implementation notes
 
 Notes from building the engine. Sections 1 to 8 were written for phase 3 (the core language, `docs/basic-spec.md`) and are kept as they were, except that the file table and the load order in section 1 describe the engine as it is now. Section 9 onwards is phase 4 (objects and error handling, `docs/basic-spec-objects.md`). They cover what is there, how the specifications were read where they left room, what is not done, and what the next step should know.
 
@@ -6,32 +6,32 @@ Notes from building the engine. Sections 1 to 8 were written for phase 3 (the co
 
 | Path | Content |
 |---|---|
-| `lang/basic/basic.js` | Namespace, `CompileError`, `RuntimeError`, `AbortError`, value model (`Null`, `Missing`, `DateValue`, `BArray`, `Ref`), conversions, number and date formatting and parsing, all operators (`WSBasic.ops`) |
-| `lang/basic/lexer.js` | `WSBasic.lex`, the keyword list |
-| `lang/basic/parser.js` | `WSBasic.parse`: syntax tree, error recovery, the "not supported yet" messages |
-| `lang/basic/builtins.js` | Built-in functions and constants, `Format`, `WSBasic.reservedNames` |
-| `lang/basic/classes.js` | (phase 4) Classes, interfaces and enums at link time: members, inheritance, overriding, `Implements`, handlers of `WithEvents` variables |
-| `lang/basic/compiler.js` | `WSBasic.compile`, the linker, code generation, the instruction set (`WSBasic.OP`) |
-| `lang/basic/host.js` | Everything that touches host values: conversion both ways, member lookup, the hooks, error 440 |
-| `lang/basic/objects.js` | (phase 4) Objects at run time: frames and argument binding, instances, `Collection`, `Dictionary`, `Err`, events, host base objects |
-| `lang/basic/vm.js` | The instruction loop (`execute`) and `WSBasic.Runtime` |
-| `tools/basic.js` | `node tools/basic.js [--call Name] [--max-steps N] file.bas [more.bas ...]` |
-| `tests/basic/*.test.js` | Unit tests; `conformance.test.js` runs every `.bas` under `tests/basic/conformance/` |
-| `tests/basic/conformance/core/` | 78 conformance programs written with the engine |
-| `tests/basic/conformance/independent/` | The programs written from the specification alone by the second helper (544 at the time of writing) |
+| `engine/basic.js` | Namespace, `CompileError`, `RuntimeError`, `AbortError`, value model (`Null`, `Missing`, `DateValue`, `BArray`, `Ref`), conversions, number and date formatting and parsing, all operators (`BasicScript.ops`) |
+| `engine/lexer.js` | `BasicScript.lex`, the keyword list |
+| `engine/parser.js` | `BasicScript.parse`: syntax tree, error recovery, the "not supported yet" messages |
+| `engine/builtins.js` | Built-in functions and constants, `Format`, `BasicScript.reservedNames` |
+| `engine/classes.js` | (phase 4) Classes, interfaces and enums at link time: members, inheritance, overriding, `Implements`, handlers of `WithEvents` variables |
+| `engine/compiler.js` | `BasicScript.compile`, the linker, code generation, the instruction set (`BasicScript.OP`) |
+| `engine/host.js` | Everything that touches host values: conversion both ways, member lookup, the hooks, error 440 |
+| `engine/objects.js` | (phase 4) Objects at run time: frames and argument binding, instances, `Collection`, `Dictionary`, `Err`, events, host base objects |
+| `engine/vm.js` | The instruction loop (`execute`) and `BasicScript.Runtime` |
+| `bin/basic.js` | `node bin/basic.js [--call Name] [--max-steps N] file.bas [more.bas ...]` |
+| `tests/*.test.js` | Unit tests; `conformance.test.js` runs every `.bas` under `tests/conformance/` |
+| `tests/conformance/core/` | 78 conformance programs written with the engine |
+| `tests/conformance/independent/` | The programs written from the specification alone by the second helper (544 at the time of writing) |
 
-**Load order** (also at the top of `basic.js`, in `tests/basic/helpers/basic.js` and in `tools/basic.js`; a test checks that the three agree and that `lang/basic/` holds no other file). `host.js`, `classes.js` and `objects.js` are the files beyond the specification's table:
+**Load order** (also at the top of `basic.js` and in `index.js`, which the tests and `bin/basic.js` load the engine through; a test checks that the two agree and that `engine/` holds no other file). `host.js`, `classes.js` and `objects.js` are the files beyond the specification's table:
 
 ```html
-<script src="lang/basic/basic.js"></script>
-<script src="lang/basic/lexer.js"></script>
-<script src="lang/basic/parser.js"></script>
-<script src="lang/basic/builtins.js"></script>
-<script src="lang/basic/classes.js"></script>
-<script src="lang/basic/compiler.js"></script>
-<script src="lang/basic/host.js"></script>
-<script src="lang/basic/objects.js"></script>
-<script src="lang/basic/vm.js"></script>
+<script src="engine/basic.js"></script>
+<script src="engine/lexer.js"></script>
+<script src="engine/parser.js"></script>
+<script src="engine/builtins.js"></script>
+<script src="engine/classes.js"></script>
+<script src="engine/compiler.js"></script>
+<script src="engine/host.js"></script>
+<script src="engine/objects.js"></script>
+<script src="engine/vm.js"></script>
 ```
 
 The files use nothing from Node or the DOM (there is a test that loads them into an empty `vm` context). They need an ES2020 engine (Unicode property escapes in the lexer, `BigInt` for formatting very large numbers).
@@ -45,7 +45,7 @@ The files use nothing from Node or the DOM (there is a test that loads them into
 
 ## 3. How the engine is put together
 
-- `WSBasic.compile` parses and then does a trial link of the module on its own, so it reports syntax errors and everything that is certain without the other modules (duplicate declarations, `Exit` outside its block, assignment to a constant, and so on). What depends on other modules or on host globals (`Option Explicit`, unresolved names, constants from elsewhere) is reported by linking, which happens in `run()` and `call()`. Instructions are generated at link time, because only then is it known whether a name is a variable, a procedure of another module, a built-in or a host global.
+- `BasicScript.compile` parses and then does a trial link of the module on its own, so it reports syntax errors and everything that is certain without the other modules (duplicate declarations, `Exit` outside its block, assignment to a constant, and so on). What depends on other modules or on host globals (`Option Explicit`, unresolved names, constants from elsewhere) is reported by linking, which happens in `run()` and `call()`. Instructions are generated at link time, because only then is it known whether a name is a variable, a procedure of another module, a built-in or a host global.
 - One flat instruction list per procedure and per module body: parallel arrays `ops`, `a`, `b`, `lines`, `cols`. Control flow is jumps. Every statement starts with a `STMT` instruction; that is where steps are counted, the clock is looked at every 1024 statements, and where a debugger would break.
 - `execute(runtime, thread)` runs a thread until it finishes, fails, meets a promise, or uses up its slice. A thread is one `run()` of a module or one `call()`: its own frames and operand stack. The Runtime pumps threads, awaits promises, and yields with `setImmediate` (Node), a `MessageChannel` (browsers) or `setTimeout`.
 - A declared array variable owns one `BArray` for life; `ReDim`, `Erase` and whole-array assignment change it in place. That is what makes "passing ByRef does not copy" and `ReDim` inside a callee work. Copies are made where a value is stored (assignment to a Variant, ByVal, an argument in parentheses).
@@ -76,15 +76,15 @@ Unsupported features (section 6): each gives one error on its own line; a block 
 
 Runtime API:
 
-17. **`abort()`** rejects every pending `run()` and `call()` with `WSBasic.AbortError` (not a `RuntimeError`). Waiting code stops at once; executing code at its next look at the clock (every 1024 statements). New calls are allowed afterwards.
-18. **`maxSteps`** counts statements, separately for each `run()` of a module and each `call()`. Exceeding it is a `RuntimeError` with number 1001 (`WSBasic.ERR_STEP_LIMIT`); phase 4 must make sure `On Error` cannot catch it.
+17. **`abort()`** rejects every pending `run()` and `call()` with `BasicScript.AbortError` (not a `RuntimeError`). Waiting code stops at once; executing code at its next look at the clock (every 1024 statements). New calls are allowed afterwards.
+18. **`maxSteps`** counts statements, separately for each `run()` of a module and each `call()`. Exceeding it is a `RuntimeError` with number 1001 (`BasicScript.ERR_STEP_LIMIT`); phase 4 must make sure `On Error` cannot catch it.
 19. **`call()`** links pending modules but does not run their module-level code; it starts executing synchronously and returns a promise in every case. Calling a private or unknown procedure rejects with error 35. Arguments are matched by position; too few or too many reject with 449 or 450.
 20. **A failed link** (in `run()` or `call()`) drops the modules that were being linked; the Runtime stays as it was. `runtime.link()` is public for hosts that want the link errors before running anything. `has()` also sees modules that are loaded but not yet linked.
 21. **Late binding.** Without `Option Explicit`, a call to a name that is unknown at link time is looked up when it is reached: among public procedures (also of modules loaded later), then host globals; otherwise error 35. With `Option Explicit` every name must resolve at link time, so globals have to be registered (or answered by `resolveGlobal`) before `run()`. `resolveGlobal` is called at link time for each otherwise unknown name and again at each use; it should be cheap and free of side effects.
 22. **Extra error numbers** beyond section 12: 7 (array too large, more than 2^26 elements), 10 (`ReDim` of a fixed array reached through a parameter), 14 (string too long), 448, 51 (an exception inside the engine itself, with `cause`; should not happen), 1001.
 23. **Module-level frames** appear in `basicStack` with the procedure name `(module)`.
 24. **`host.now()`** is used by `Now`, `Date`, `Time`, `Timer` and by `Randomize` without a seed. `Rnd` uses VB's 24-bit generator; the seed is per Runtime, and a fresh Runtime always starts with the same sequence.
-25. **`WSBasic.reservedNames`** is the keywords (including the phase 4 words `Class`, `Interface`, `Inherits`, `Property` and so on), the built-in functions and constants, and `Debug`, `Open`, `Close`, `Print`. `Page` and `Control` are deliberately not in it.
+25. **`BasicScript.reservedNames`** is the keywords (including the phase 4 words `Class`, `Interface`, `Inherits`, `Property` and so on), the built-in functions and constants, and `Debug`, `Open`, `Close`, `Print`. `Page` and `Control` are deliberately not in it.
 
 Host objects:
 
@@ -106,7 +106,7 @@ Host objects:
 
 ## 6. Conformance runner conventions
 
-- Every `.bas` under `tests/basic/conformance/` (any depth) is one test. Only module-level code runs; `Sub Main` is not called automatically.
+- Every `.bas` under `tests/conformance/` (any depth) is one test. Only module-level code runs; `Sub Main` is not called automatically.
 - `.out` is compared exactly (each printed line plus `
 `; no file means no output). `.err` is `runtime <n>` or `compile`, optionally followed by `line <n>`; for a compile error the line is that of the first error.
 - Fixed clock: Monday 14 December 2026, 15:30:45 local time. No host globals, no dialog functions, `maxSteps` 20,000,000.
@@ -136,22 +136,22 @@ Built against `docs/basic-spec-objects.md`, with the rulings that were folded in
 
 | Path | Content |
 |---|---|
-| `lang/basic/classes.js` | `ClassDef`, `InterfaceDef`, `EnumDef`, `HostType`, `NativeType`; the member table of each class (one Map for the whole chain, overrides in place); every link-time check of sections 1 to 4 |
-| `lang/basic/objects.js` | `Frame`; `bindParam` / `bindDynamic`; member access on instances (`memberGet`, `memberSet`, `memberLet`, `index`, `storeIndex`); construction; `Collection`, `Dictionary`, `Err`; `WithEvents`, `RaiseEvent`, `hostListen`; host base objects |
-| `tests/basic/classes.test.js`, `inheritance.test.js`, `events.test.js`, `collections.test.js`, `errors.test.js` | Sections 1 to 8, including every compile error the specification names, each with its line |
-| `tests/basic/objects-host.test.js` | Sections 9 and 10 with fake host objects |
-| `tests/basic/objects-vm.test.js` | The hard requirements with objects in play: no JavaScript recursion, suspension anywhere, stacks, the load order |
-| `tests/basic/conformance/objects/` | 79 conformance programs written with the engine |
-| `tests/basic/conformance/independent-objects/` | The programs written from the specification alone by the other helper (583 at the time of writing) |
+| `engine/classes.js` | `ClassDef`, `InterfaceDef`, `EnumDef`, `HostType`, `NativeType`; the member table of each class (one Map for the whole chain, overrides in place); every link-time check of sections 1 to 4 |
+| `engine/objects.js` | `Frame`; `bindParam` / `bindDynamic`; member access on instances (`memberGet`, `memberSet`, `memberLet`, `index`, `storeIndex`); construction; `Collection`, `Dictionary`, `Err`; `WithEvents`, `RaiseEvent`, `hostListen`; host base objects |
+| `tests/classes.test.js`, `inheritance.test.js`, `events.test.js`, `collections.test.js`, `errors.test.js` | Sections 1 to 8, including every compile error the specification names, each with its line |
+| `tests/objects-host.test.js` | Sections 9 and 10 with fake host objects |
+| `tests/objects-vm.test.js` | The hard requirements with objects in play: no JavaScript recursion, suspension anywhere, stacks, the load order |
+| `tests/conformance/objects/` | 79 conformance programs written with the engine |
+| `tests/conformance/independent-objects/` | The programs written from the specification alone by the other helper (583 at the time of writing) |
 
 **Measured.** 1781 tests in `npm run test:basic` (505 unit tests, 1275 conformance programs and the runner's own check), about 7 seconds, all passing. Benchmark: the loop of section 2 takes 125 to 150 ms inside the suite on the development machine. Phase 3 reported 124 ms; its virtual machine (the file is in the first commit of the repository) run side by side with the new one on the same instructions gives 127 to 145 ms against 120 to 150 ms, so the difference is within the noise of the machine. The mutation test was run by hand over more than a million mutants of the phase 4 programs, with the phase 4 keywords among the scraps. With the generator of `robustness.test.js` it found nothing; with a better one (the low bits of that generator repeat) it found one defect, an Enum member that depends on itself through a later member, which made `compile` throw something that was not a `CompileError`. That is fixed and tested, and `objects-vm.test.js` now has a mutation test of its own with the better generator. After the fix: no exception other than `CompileError` and positioned `RuntimeError`, no internal error, no hang.
 
 **Changed and deleted expectations** (as agreed: only tests whose whole point was that a phase 4 feature is refused):
 
-- `tests/basic/parser.test.js`: the 27 rows of the "not supported yet" table for `Class`, `Inherits`, `Interface`, `Implements`, `Property`, `Event`, `RaiseEvent`, `WithEvents`, `New`, `On Error`, `Resume`, `GoTo`, `Enum`, `Me`, `TypeOf` and line labels became rows of two new tables: "phase 4 syntax" (each now parses) and "misplaced" (a declaration outside the place it belongs, with its message). Rows for things that are still refused were added (`Return`, `On x GoTo`, `On x GoSub`, `GoTo 100`, `On Error GoTo 100`, `Resume 10`). The test "reports an unsupported feature as a CompileError" uses `Type` instead of `Class`. `Dim x As Widget` is no longer a parse error (the type is resolved at link time).
-- `tests/basic/cli.test.js`, `tests/basic/runtime.test.js`: one test each used `Class` as the unsupported feature; they use `Type` now.
-- `tests/basic/conformance/core/compile/`: `class_is_not_supported_yet`, `goto_is_not_supported_yet`, `on_error_is_not_supported_yet` were replaced by `type_is_not_supported_yet`, `gosub_is_not_supported_yet`, `on_goto_is_not_supported_yet`.
-- `tests/basic/conformance/independent/compile/`: deleted `unsupported_class_block`, `unsupported_enum_block`, `unsupported_interface_block`, `unsupported_new_in_dim`, `unsupported_new_in_set`, `unsupported_on_error_goto_0`, `unsupported_on_error_resume_next`, `unsupported_resume_statement`, `unsupported_withevents_declaration` (`.bas`, `.out`, `.err` each). The other `unsupported_*` programs there for phase 4 words still pass untouched, because what they contain is still a compile error on the same line for another reason (an `Event` outside a class, a `GoTo` to a label that does not exist, and so on).
+- `tests/parser.test.js`: the 27 rows of the "not supported yet" table for `Class`, `Inherits`, `Interface`, `Implements`, `Property`, `Event`, `RaiseEvent`, `WithEvents`, `New`, `On Error`, `Resume`, `GoTo`, `Enum`, `Me`, `TypeOf` and line labels became rows of two new tables: "phase 4 syntax" (each now parses) and "misplaced" (a declaration outside the place it belongs, with its message). Rows for things that are still refused were added (`Return`, `On x GoTo`, `On x GoSub`, `GoTo 100`, `On Error GoTo 100`, `Resume 10`). The test "reports an unsupported feature as a CompileError" uses `Type` instead of `Class`. `Dim x As Widget` is no longer a parse error (the type is resolved at link time).
+- `tests/cli.test.js`, `tests/runtime.test.js`: one test each used `Class` as the unsupported feature; they use `Type` now.
+- `tests/conformance/core/compile/`: `class_is_not_supported_yet`, `goto_is_not_supported_yet`, `on_error_is_not_supported_yet` were replaced by `type_is_not_supported_yet`, `gosub_is_not_supported_yet`, `on_goto_is_not_supported_yet`.
+- `tests/conformance/independent/compile/`: deleted `unsupported_class_block`, `unsupported_enum_block`, `unsupported_interface_block`, `unsupported_new_in_dim`, `unsupported_new_in_set`, `unsupported_on_error_goto_0`, `unsupported_on_error_resume_next`, `unsupported_resume_statement`, `unsupported_withevents_declaration` (`.bas`, `.out`, `.err` each). The other `unsupported_*` programs there for phase 4 words still pass untouched, because what they contain is still a compile error on the same line for another reason (an `Event` outside a class, a `GoTo` to a label that does not exist, and so on).
 
 ## 10. How the engine does it
 
@@ -160,7 +160,7 @@ Built against `docs/basic-spec-objects.md`, with the rulings that were folded in
 - **Calls are frames.** `objects.js` never runs BASIC code: a function that has to call a method, an accessor, a constructor or an event handler pushes a `Frame` on the thread and returns, and `execute` carries on with it. Where something must happen after such a call (index the result of `obj.Items(1)` when `Items` takes no parameters; the `As New` fields and `Class_Initialize` of a whole chain) the engine pushes further frames underneath: small procedures it makes up (`objects.stub`, marked `hidden`) or the initialisers in reverse order. Hidden procedures never show in `basicStack` or give an error its position.
 - **Construction** is compiled into `Sub New` (every class has one; a made-up one is hidden): `CTORPRE` (first constructor of the object only: `As New` fields of the chain, base first), the `MyBase.New` arguments and call, and in the root class `CTORROOT` (host `create`, may suspend) and `CTORINIT` (`Class_Initialize` of the chain, base first). The bodies then run on the way back up. `ENDNEW` after the outermost constructor binds host events. `Class_Initialize` and `Sub New` are not members: they cannot be called, inherited or overridden.
 - **On Error.** A procedure that contains an `On Error` statement gets two tables, `retry[pc]` and `next[pc]`: for every instruction, where its statement starts and where the following statement starts (for a block header: the first statement inside). A `Frame` has `handler` (none, Resume Next, or the label's address), `handling` and `errPc`. The one `catch` in `execute` looks for the innermost frame that has a handler and is not handling, cuts the frame stack and the operand stack back to it, fills in `Err`, and jumps. `Resume` uses the tables with `errPc`. Every statement boundary has an empty operand stack (loops, `With`, `Select` and `For Each` keep their state in local slots), which is what makes the cut safe.
-- **Err** is one object for all scripts (`WSBasic.errObject`); what it shows is the `ErrState` of the thread that asks. The bare name `Err` compiles to its number, except where an object is wanted (`Set`, `With`, before a dot).
+- **Err** is one object for all scripts (`BasicScript.errObject`); what it shows is the `ErrState` of the thread that asks. The bare name `Err` compiles to its number, except where an object is wanted (`Set`, `With`, before a dot).
 - **Events.** A `WithEvents` variable takes two storage slots: the object and what it is attached to. Storing into it (`STWE`) detaches and attaches. An instance keeps its listeners in `sinks`, in attach order; `RAISEEV` runs the handlers one by one as frames, the arguments staying on the operand stack so that `ByRef` results travel. Host objects are subscribed through `hostListen`; each callback starts a thread.
 - **Type names** (classes, interfaces, enums) are kept apart from the other names of a module (`unit.types`, `Runtime._publicTypes`).
 
@@ -184,7 +184,7 @@ Language:
 14. **Labels.** The phase 3 rule stays and bites more often now: `Greet : Greet` at the start of a line is the label `Greet` followed by one call.
 15. **Loops entered without their header** (ruling): the limit of a `For` is NaN, and the state of a `For Each` is Empty, until the header has been evaluated completely; `Next` then ends the loop.
 16. **Warnings** for a procedure that only looks like a handler are produced at link time when the type of the `WithEvents` variable is a class, an interface or a built-in class, and at run time (once) when it is `Object` or a host type.
-17. **A trial compile** (`WSBasic.compile` on one module) cannot see other modules or the host, so a class whose base it cannot find is left unchecked where the base matters (`Overrides`, `MustOverride`, `Implements`, `MyBase`, `RaiseEvent`); linking checks it.
+17. **A trial compile** (`BasicScript.compile` on one module) cannot see other modules or the host, so a class whose base it cannot find is left unchecked where the base matters (`Overrides`, `MustOverride`, `Implements`, `MyBase`, `RaiseEvent`); linking checks it.
 
 Host:
 
@@ -227,9 +227,9 @@ Built against `docs/basic-spec-designer.md`. `plugins/script.basic.js` (written 
 | `classes.js` | the default base class, `designerNames` (child names, their checks, and the made-up procedure `(designer)` of the class) |
 | `compiler.js` | `Generator.designItems` (the content of a block as instructions), bare child names in `lookup`, the instruction `ADDCHILD` |
 | `objects.js`, `vm.js` | `addChild`; Runtime: option `designers`, `designerClasses()`, `adopt()`, `fieldNames()`, `peek()` / `poke()`, `peekVariable()` / `pokeVariable()`, `host.activity()` |
-| `tests/basic/designer.test.js` | 22 tests with fake host classes, one for each rule of the specification's section 4 |
+| `tests/designer.test.js` | 22 tests with fake host classes, one for each rule of the specification's section 4 |
 
-1804 tests in `npm run test:basic` after this part, all passing; the benchmark is unchanged. A mutation run over designer programs (240,000 mutants of the demo scripts and of the test programs, in a Runtime with fake host classes whose `create` and `addChild` sometimes return promises, each surviving block created, its controls' events raised, `rebind`, `peek` and `poke` called) found nothing. The lead's browser scenario that runs every conformance program in headless Chromium passes with the phase 4 programs included. The three rows of `tests/basic/parser.test.js` that expected "Page blocks are not supported yet" / "Control blocks are not supported yet" were replaced: two are now rows of the table of sources that parse, and the third (`Page Orders Inherits BasePage` on one line) is an error case in `designer.test.js`. `conformance/independent/compile/unsupported_page_block` and `unsupported_control_block` still pass untouched: without a `designers` option a block without `Inherits` is a compile error on its first line.
+1804 tests in `npm run test:basic` after this part, all passing; the benchmark is unchanged. A mutation run over designer programs (240,000 mutants of the demo scripts and of the test programs, in a Runtime with fake host classes whose `create` and `addChild` sometimes return promises, each surviving block created, its controls' events raised, `rebind`, `peek` and `poke` called) found nothing. The lead's browser scenario that runs every conformance program in headless Chromium passes with the phase 4 programs included. The three rows of `tests/parser.test.js` that expected "Page blocks are not supported yet" / "Control blocks are not supported yet" were replaced: two are now rows of the table of sources that parse, and the third (`Page Orders Inherits BasePage` on one line) is an error case in `designer.test.js`. `conformance/independent/compile/unsupported_page_block` and `unsupported_control_block` still pass untouched: without a `designers` option a block without `Inherits` is a compile error on its first line.
 
 ## 15. How it works
 
@@ -258,5 +258,5 @@ Built against `docs/basic-spec-designer.md`. `plugins/script.basic.js` (written 
 - A member of the host base object that is linked to a script instance (a control backed by a Control block) is matched against the events of that instance's class chain first: `member_Event` is then attached as a `WithEvents` variable would attach it (a listener of the page in the instance's `sinks`; the handler runs inside the `RaiseEvent`). Only for an event the class does not declare is the host object behind the instance asked through `hostListen`. `rebind` removes and renews both kinds.
 - Children that arrive later (an HTML fragment) are not bound until `rebind`; `rebind` keeps the `selfName_Event` subscriptions and renews only the `member_Event` ones.
 - Under `Option Explicit` a bare host member name in a block needs the host class's `members` list; child names never do.
-- A host object belongs to one script instance for good (the link is a property under `WSBasic.scriptSelf`); `create` returning, or `adopt` being given, an object that already has one is error 429. A second Runtime would see the links of the first.
+- A host object belongs to one script instance for good (the link is a property under `BasicScript.scriptSelf`); `create` returning, or `adopt` being given, an object that already has one is error 429. A second Runtime would see the links of the first.
 

@@ -7,7 +7,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { WSBasic, lines, raises, refused, refusedAll, table } = require('./helpers/basic');
+const { BasicScript, lines, raises, refused, refusedAll, table } = require('./helpers/basic');
 
 /** Checks a table of [statement, error number], each run after the prelude. */
 async function raisesAll(rows, prelude) {
@@ -222,12 +222,12 @@ test('For Each over an instance of a user class is error 438', async function ()
 });
 
 test('Collection and Dictionary are names of types, and Err is the error object, unless the script defines them', async function () {
-  assert.ok(WSBasic.reservedNames.indexOf('Collection') >= 0);
-  assert.ok(WSBasic.reservedNames.indexOf('Dictionary') >= 0);
-  assert.ok(WSBasic.reservedNames.indexOf('Err') >= 0);
+  assert.ok(BasicScript.reservedNames.indexOf('Collection') >= 0);
+  assert.ok(BasicScript.reservedNames.indexOf('Dictionary') >= 0);
+  assert.ok(BasicScript.reservedNames.indexOf('Err') >= 0);
   ['MyBase', 'MustInherit', 'MustOverride', 'Overridable', 'Overrides', 'Protected', 'Class', 'Interface', 'Enum', 'RaiseEvent', 'WithEvents', 'GoTo', 'Resume'].forEach(function (word) {
-    assert.ok(WSBasic.reservedNames.indexOf(word) >= 0, word);
-    assert.ok(WSBasic.isKeyword(word), word);
+    assert.ok(BasicScript.reservedNames.indexOf(word) >= 0, word);
+    assert.ok(BasicScript.isKeyword(word), word);
   });
   assert.deepEqual(await lines('Class Collection\n  Public Function Count()\n    Count = "mine"\n  End Function\nEnd Class\nDim c As New Collection\nDebug.Print c.Count()'), ['mine']);
   assert.deepEqual(await lines('Dim collection, dictionary\ncollection = 1 : dictionary = 2\nDebug.Print collection + dictionary'), ['3']);

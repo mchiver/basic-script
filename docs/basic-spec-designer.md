@@ -1,4 +1,4 @@
-# WebStarter BASIC: Page and Control blocks (phase 5, language part)
+# BasicScript: Page and Control blocks (phase 5, language part)
 
 This extends `docs/basic-spec-objects.md`. It adds the one piece of syntax that is specific to building user interfaces, and the few engine hooks the WebStarter kernel needs to put script classes on screen. The kernel side (how pages are registered, drawn and routed) is not the engine's business and is not specified here.
 

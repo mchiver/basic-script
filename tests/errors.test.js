@@ -8,7 +8,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { WSBasic, run, lines, raises, refused, refusedAll } = require('./helpers/basic');
+const { BasicScript, run, lines, raises, refused, refusedAll } = require('./helpers/basic');
 
 test('the example of the specification', async function () {
   const source = [
@@ -477,7 +477,7 @@ test('the Error statement is Err.Raise', async function () {
 test('a RuntimeError that leaves the script carries number, message, source and the position of the statement that raised it', async function () {
   const r = await run({ 'Main.bas': 'Sub Fail()\n  Err.Raise vbObjectError + 1, "Billing", "No such customer"\nEnd Sub\n\nFail' });
   const e = r.error;
-  assert.ok(e instanceof WSBasic.RuntimeError);
+  assert.ok(e instanceof BasicScript.RuntimeError);
   assert.deepEqual([e.number, e.message, e.source, e.script, e.line, e.column], [-2147221503, 'No such customer', 'Billing', 'Main.bas', 2, 3]);
   assert.deepEqual(e.basicStack, [{ procedure: 'Fail', script: 'Main.bas', line: 2 }, { procedure: '(module)', script: 'Main.bas', line: 5 }]);
   assert.equal((await run('Err.Raise 5')).error.source, undefined);
@@ -594,17 +594,17 @@ test('a script may raise the number of the step limit itself; that is an ordinar
 test('the step limit cannot be caught', async function () {
   const r = await run('Sub S()\n  On Error Resume Next\n  Do\n  Loop\nEnd Sub\nOn Error GoTo H\nS\nDebug.Print "never"\nEnd\nH:\nDebug.Print "never either"\nResume Next', { maxSteps: 5000 });
   assert.deepEqual(r.lines, []);
-  assert.equal(r.error.number, WSBasic.ERR_STEP_LIMIT);
+  assert.equal(r.error.number, BasicScript.ERR_STEP_LIMIT);
   assert.deepEqual(r.error.basicStack.map(function (f) { return f.procedure; }), ['S', '(module)']);
 });
 
 test('abort cannot be caught', async function () {
   const printed = [];
-  const runtime = new WSBasic.Runtime({ host: { print: function (line) { printed.push(line); } }, sliceMs: 2 });
-  runtime.load(WSBasic.compile('On Error Resume Next\nDim n\nDo\n  n = n + 1\n  Error 5\nLoop\nDebug.Print "never"'));
+  const runtime = new BasicScript.Runtime({ host: { print: function (line) { printed.push(line); } }, sliceMs: 2 });
+  runtime.load(BasicScript.compile('On Error Resume Next\nDim n\nDo\n  n = n + 1\n  Error 5\nLoop\nDebug.Print "never"'));
   const running = runtime.run();
   setTimeout(function () { runtime.abort(); }, 20);
-  await assert.rejects(running, WSBasic.AbortError);
+  await assert.rejects(running, BasicScript.AbortError);
   assert.deepEqual(printed, []);
 });
 

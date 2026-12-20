@@ -6,7 +6,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { WSBasic, lines, raises, compileFailure } = require('./helpers/basic');
+const { BasicScript, lines, raises, compileFailure } = require('./helpers/basic');
 
 function src() {
   return Array.prototype.slice.call(arguments).join('\n');
@@ -335,11 +335,11 @@ test('index a value that is not an array', async function () {
 
 test('a procedure unknown at link time is looked up when the call is reached', async function () {
   const printed = [];
-  const runtime = new WSBasic.Runtime({ host: { print: function (l) { printed.push(l); } } });
-  runtime.load(WSBasic.compile('Sub Early()\n  Debug.Print LateProc(2, "x"); LateOptional(); LateList(1, 2, 3)\nEnd Sub', { name: 'Early.bas' }));
+  const runtime = new BasicScript.Runtime({ host: { print: function (l) { printed.push(l); } } });
+  runtime.load(BasicScript.compile('Sub Early()\n  Debug.Print LateProc(2, "x"); LateOptional(); LateList(1, 2, 3)\nEnd Sub', { name: 'Early.bas' }));
   await runtime.run();
   await assert.rejects(runtime.call('Early'), function (e) { return e.number === 35 && /LateProc/.test(e.message) && e.line === 2; });
-  runtime.load(WSBasic.compile(src(
+  runtime.load(BasicScript.compile(src(
     'Function LateProc(ByRef n As Long, s)',
     '  LateProc = String(n, s)',
     'End Function',
@@ -355,17 +355,17 @@ test('a procedure unknown at link time is looked up when the call is reached', a
 });
 
 test('late-bound calls check the number of arguments when they run', async function () {
-  const runtime = new WSBasic.Runtime();
-  runtime.load(WSBasic.compile('Sub TooMany()\n  Late 1, 2, 3\nEnd Sub\nSub TooFew()\n  Late\nEnd Sub', { name: 'A.bas' }));
+  const runtime = new BasicScript.Runtime();
+  runtime.load(BasicScript.compile('Sub TooMany()\n  Late 1, 2, 3\nEnd Sub\nSub TooFew()\n  Late\nEnd Sub', { name: 'A.bas' }));
   await runtime.run();
-  runtime.load(WSBasic.compile('Sub Late(a, Optional b)\nEnd Sub', { name: 'B.bas' }));
+  runtime.load(BasicScript.compile('Sub Late(a, Optional b)\nEnd Sub', { name: 'B.bas' }));
   await assert.rejects(runtime.call('TooMany'), function (e) { return e.number === 450; });
   await assert.rejects(runtime.call('TooFew'), function (e) { return e.number === 449; });
 });
 
 test('module-level variables keep their values between calls; locals do not', async function () {
-  const runtime = new WSBasic.Runtime();
-  runtime.load(WSBasic.compile('Dim hits As Long\nFunction Hit()\n  Dim local As Long\n  local = local + 1\n  hits = hits + 1\n  Hit = hits * 10 + local\nEnd Function'));
+  const runtime = new BasicScript.Runtime();
+  runtime.load(BasicScript.compile('Dim hits As Long\nFunction Hit()\n  Dim local As Long\n  local = local + 1\n  hits = hits + 1\n  Hit = hits * 10 + local\nEnd Function'));
   await runtime.run();
   assert.equal(await runtime.call('Hit'), 11);
   assert.equal(await runtime.call('Hit'), 21);

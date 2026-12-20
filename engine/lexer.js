@@ -1,5 +1,5 @@
 /*
- * WebStarter BASIC: lexer. Turns source text into tokens.
+ * BasicScript: lexer. Turns source text into tokens.
  *
  * Token: { type, value, line, column, start, end, space } where type is one of
  *   'number' 'string' 'date'   value is the literal's value (a date's is its OLE date number)
@@ -12,7 +12,7 @@
 (function (root) {
   'use strict';
 
-  var B = root.WSBasic;
+  var B = root.BasicScript;
 
   /** Words that can never be used as names. */
   var KEYWORDS = [

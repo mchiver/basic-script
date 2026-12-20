@@ -1,4 +1,4 @@
-# WebStarter BASIC: objects and error handling (phase 4)
+# BasicScript: objects and error handling (phase 4)
 
 This extends `docs/basic-spec.md` (the core language, phase 3). Everything there still holds unless this document changes it. The rule for the language is: **Visual Basic 5 for statements and procedures, VB.NET's syntax for the object-oriented parts VB5 lacks.** Where this document is silent, VB5 is the reference for error handling, events and `Collection`, and VB.NET for `Class`, `Inherits`, `Overrides` and `Interface`.
 
@@ -276,7 +276,7 @@ Unknown names reject with error 438 / a `RuntimeError`. All of these follow the 
 The host can give names to kinds of host objects so that scripts can declare variables of them:
 
 ```js
-new WSBasic.Runtime({
+new BasicScript.Runtime({
   types: {
     Storage: function (value) { return isAStorage(value); },   // name -> test
     Button:  function (value) { return value && value.Type === 'Button'; }
@@ -295,7 +295,7 @@ A host object can raise events to scripts by defining one more hook:
 
 | Symbol | Called for | Contract |
 |---|---|---|
-| `WSBasic.hostListen` | a `WithEvents` variable receiving the object | `(eventName, callback)`; subscribe and return a function that unsubscribes, or return `WSBasic.noSuchMember` if the object has no such event. Called once per handler procedure the script defines for that variable. |
+| `BasicScript.hostListen` | a `WithEvents` variable receiving the object | `(eventName, callback)`; subscribe and return a function that unsubscribes, or return `BasicScript.noSuchMember` if the object has no such event. Called once per handler procedure the script defines for that variable. |
 
 - When the host calls `callback(...args)`, the handler procedure runs as a new thread (like `runtime.call`), with the arguments converted from JavaScript. `callback` returns a promise that resolves when the handler has finished and rejects with the `RuntimeError` if it failed.
 - An object without the hook, in a `WithEvents` variable that has handler procedures, is error 459.
@@ -307,7 +307,7 @@ A host object can raise events to scripts by defining one more hook:
 A host can offer classes that script classes inherit from. Phase 5 uses this for pages and controls: the page on screen is a host object, and the script's class adds fields, procedures and event handlers to it.
 
 ```js
-new WSBasic.Runtime({
+new BasicScript.Runtime({
   hostClasses: {
     FormPage: {
       create: function (className, args) { return makeHostPage(className); },   // may return a promise
@@ -330,7 +330,7 @@ End Class
 
 - `Inherits HostName` where the name is a host class (looked up after script classes). The class is then a script class like any other, with one addition: each instance owns a **host base object**, obtained from `create(className, args)` when the instance is created. `args` are the arguments given to `MyBase.New`, or none.
 - **Member lookup on the instance**: the script class chain first; a name not found there is looked up on the host base object with the host rules of the core specification (properties, methods, hooks). The early-binding rule of section 1 does not make such a name a compile error: for a class with a host base anywhere in its chain, a member that the script chain does not have is left to run time. So `Me.Title`, a bare `Title` inside the class, and `obj.Title` from outside all reach the host object. `MyBase.Show` reaches it directly.
-- **The two are one object to scripts.** The host base object carries a link back to the script instance (`hostObject[WSBasic.scriptSelf]`, set by the engine). Whenever a host object with that link comes into a script (from a global, a member, a call result, an event argument) it is treated as the script instance: `Is`, `TypeOf`, `TypeName` and member lookup all see the script class. The host side can get either from the other: `runtime.hostObjectOf(instance)` and `runtime.scriptObjectOf(hostObject)`.
+- **The two are one object to scripts.** The host base object carries a link back to the script instance (`hostObject[BasicScript.scriptSelf]`, set by the engine). Whenever a host object with that link comes into a script (from a global, a member, a call result, an event argument) it is treated as the script instance: `Is`, `TypeOf`, `TypeName` and member lookup all see the script class. The host side can get either from the other: `runtime.hostObjectOf(instance)` and `runtime.scriptObjectOf(hostObject)`.
 - When a script instance with a host base object is passed **to** host code (an argument, a value `Set` into a host member or global), the host receives the host base object.
 - A class derived from a host class can itself be inherited from, overridden and so on. `Overrides` is not used for host members: a script member simply takes precedence over a host member of the same name for scripts, and the host keeps calling its own.
 - **Events of the host base object itself** are handled by procedures named `<selfName>_EventName`, where `selfName` comes from the host class definition (`{ create, events, selfName: 'Page' }`; default `Me`). With `selfName: 'Page'`, `Sub Page_Load()` handles the page's `Load` event, as `Form_Load` does in VB. The engine subscribes these through the host base object's `hostListen` hook when the instance is created.
@@ -353,9 +353,9 @@ End Class
 | `runtime.hostObjectOf(instance)`, `runtime.scriptObjectOf(hostObject)`, `runtime.rebind(instance)` | host base classes |
 | options `types`, `resolveType`, `hostClasses` | sections 9.2 and 9.4 |
 | `runtime.warnings`, option `host.warn(warning)` | non-fatal findings from linking and event binding, each `{ message, script, line, column }`; `host.warn` is called for each as it is found |
-| `WSBasic.hostListen`, `WSBasic.scriptSelf` | symbols, sections 9.3 and 9.4 |
+| `BasicScript.hostListen`, `BasicScript.scriptSelf` | symbols, sections 9.3 and 9.4 |
 
-`WSBasic.reservedNames` gains the new keywords and `Err`, `Collection`, `Dictionary`.
+`BasicScript.reservedNames` gains the new keywords and `Err`, `Collection`, `Dictionary`.
 
 ## 11. New error numbers
 
@@ -364,8 +364,8 @@ End Class
 ## 12. Tests
 
 As in the core specification, section 11:
-- unit tests in `tests/basic/*.test.js` for each feature, including every compile error this document names, visibility, virtual dispatch, constructor chaining, interface checks, event ordering and ByRef results, every `Resume` form inside nested blocks and across calls, `Err` clearing rules, uncatchable errors, and all of section 9 with fake host objects;
-- conformance programs under `tests/basic/conformance/` in the same format;
+- unit tests in `tests/*.test.js` for each feature, including every compile error this document names, visibility, virtual dispatch, constructor chaining, interface checks, event ordering and ByRef results, every `Resume` form inside nested blocks and across calls, `Err` clearing rules, uncatchable errors, and all of section 9 with fake host objects;
+- conformance programs under `tests/conformance/` in the same format;
 - all phase 3 tests keep passing unchanged. The benchmark must not get slower by more than a fifth.
 
 ## 13. Deviations from VB5 and VB.NET, in one place

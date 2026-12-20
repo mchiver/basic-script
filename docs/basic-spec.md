@@ -1,4 +1,4 @@
-# WebStarter BASIC: engine specification (phase 3, core language)
+# BasicScript: engine specification (phase 3, core language)
 
 This is the working specification for the BASIC scripting engine. It fixes what phase 3 builds, how the engine is structured, and where it deliberately differs from Visual Basic 5. Where this document is silent, VB5 behaviour is the reference.
 
@@ -6,7 +6,7 @@ Phase 4 adds classes, inheritance, interfaces, events, `Collection` and error ha
 
 ## 1. Shape of the engine
 
-- A stand-alone library in `lang/basic/`. Plain browser scripts (no build step, no dependencies, no DOM, no AngularJS, no dependency on `core/`), each an IIFE that attaches to `globalThis.WSBasic`. The same files run under Node for tests.
+- A stand-alone library in `engine/`. Plain browser scripts (no build step, no dependencies, no DOM, no AngularJS, no dependency on `core/`), each an IIFE that attaches to `globalThis.BasicScript`. The same files run under Node for tests.
 - Pipeline: **lexer -> parser (AST) -> compiler (instructions) -> virtual machine**.
 - **The VM is an explicit instruction loop with its own frame stack.** A BASIC procedure call pushes a frame; it does not recurse in JavaScript. Expressions compile to instructions as well, so a call in the middle of an expression is just another frame.
 - **It can pause anywhere.** When a host call returns a promise, the VM suspends, the driver awaits the promise, and the VM resumes with the result, including in the middle of an expression.
@@ -18,26 +18,26 @@ Phase 4 adds classes, inheritance, interfaces, events, `Collection` and error ha
 
 | File | Content |
 |---|---|
-| `lang/basic/basic.js` | Namespace, error classes, value model and conversions |
-| `lang/basic/lexer.js` | Tokens |
-| `lang/basic/parser.js` | AST |
-| `lang/basic/compiler.js` | AST to instructions, link-time checks |
-| `lang/basic/vm.js` | Virtual machine and `Runtime` |
-| `lang/basic/builtins.js` | Built-in functions and constants |
-| `tools/basic.js` | Command line runner: `node tools/basic.js file.bas` |
-| `tests/basic/*.test.js` | Unit tests (node:test) |
-| `tests/basic/conformance/**` | Conformance programs, section 11 |
+| `engine/basic.js` | Namespace, error classes, value model and conversions |
+| `engine/lexer.js` | Tokens |
+| `engine/parser.js` | AST |
+| `engine/compiler.js` | AST to instructions, link-time checks |
+| `engine/vm.js` | Virtual machine and `Runtime` |
+| `engine/builtins.js` | Built-in functions and constants |
+| `bin/basic.js` | Command line runner: `node bin/basic.js file.bas` |
+| `tests/*.test.js` | Unit tests (node:test) |
+| `tests/conformance/**` | Conformance programs, section 11 |
 
 Splitting a file further is fine; keep load order documented at the top of `basic.js`.
 
 ### JavaScript API
 
 ```js
-var program = WSBasic.compile(source, { name: 'Main.bas' });   // throws WSBasic.CompileError
+var program = BasicScript.compile(source, { name: 'Main.bas' });   // throws BasicScript.CompileError
 
-var runtime = new WSBasic.Runtime({
+var runtime = new BasicScript.Runtime({
   globals: { Storage: hostObject },          // names visible to scripts; looked up without regard to case
-  resolveGlobal: function (name) {},         // optional fallback; return WSBasic.noSuchMember if unknown
+  resolveGlobal: function (name) {},         // optional fallback; return BasicScript.noSuchMember if unknown
   host: {
     print: function (line) {},               // one call per completed output line
     msgBox: function (prompt, buttons, title) {},      // returns a VB result code, or a promise of one
@@ -54,10 +54,10 @@ runtime.setGlobal(name, value);
 runtime.abort();
 ```
 
-- `WSBasic.CompileError`: `message`, `script`, `line`, `column`, and `errors` (all problems found, each `{ message, script, line, column }`). Raised by `compile` for syntax errors and by linking for link-time errors.
-- `WSBasic.RuntimeError`: `number` (VB error number), `message`, `script`, `line`, `column`, `basicStack` (`[{ procedure, script, line }]`, innermost first), and `cause` when a host call threw.
+- `BasicScript.CompileError`: `message`, `script`, `line`, `column`, and `errors` (all problems found, each `{ message, script, line, column }`). Raised by `compile` for syntax errors and by linking for link-time errors.
+- `BasicScript.RuntimeError`: `number` (VB error number), `message`, `script`, `line`, `column`, `basicStack` (`[{ procedure, script, line }]`, innermost first), and `cause` when a host call threw.
 - Several `call`s may be in flight at once (an event handler can fire while another procedure is waiting on a dialog). Each has its own frame stack; module-level variables are shared.
-- `WSBasic.reservedNames`: every keyword and built-in name, so a host can refuse global names that would be unreachable.
+- `BasicScript.reservedNames`: every keyword and built-in name, so a host can refuse global names that would be unreachable.
 
 ## 2. Source text
 
@@ -214,21 +214,21 @@ The host passes JavaScript values in through `globals`. Rules for crossing the b
 
 | Symbol | Called for | Contract |
 |---|---|---|
-| `WSBasic.hostGet` | `obj.Name`, `obj.Name(args)` | `(name, args or undefined)`; return the value, or `WSBasic.noSuchMember` to fall back to normal lookup |
-| `WSBasic.hostSet` | `obj.Name = v`, `Set obj.Name = v` | `(name, value)`; return `true` if handled, otherwise normal lookup applies |
-| `WSBasic.hostCall` | `obj(args)` (default member) | `(args)`; return the value |
-| `WSBasic.hostLet` | `obj(args) = v` | `(args, value)` |
-| `WSBasic.hostEnumerate` | `For Each x In obj` | `()`; return an iterable |
+| `BasicScript.hostGet` | `obj.Name`, `obj.Name(args)` | `(name, args or undefined)`; return the value, or `BasicScript.noSuchMember` to fall back to normal lookup |
+| `BasicScript.hostSet` | `obj.Name = v`, `Set obj.Name = v` | `(name, value)`; return `true` if handled, otherwise normal lookup applies |
+| `BasicScript.hostCall` | `obj(args)` (default member) | `(args)`; return the value |
+| `BasicScript.hostLet` | `obj(args) = v` | `(args, value)` |
+| `BasicScript.hostEnumerate` | `For Each x In obj` | `()`; return an iterable |
 
 Any hook may return a promise.
 
 ## 11. Tests
 
-- Unit tests with `node:test` in `tests/basic/*.test.js`: lexer, parser (including every "not supported yet" message), conversions, each operator, each built-in, the VM (suspension on host promises mid-expression, time slicing, abort, `maxSteps`, call depth, concurrent calls), host interop and hooks, error positions and stacks.
-- Conformance programs: `tests/basic/conformance/<area>/<name>.bas`, each with
+- Unit tests with `node:test` in `tests/*.test.js`: lexer, parser (including every "not supported yet" message), conversions, each operator, each built-in, the VM (suspension on host promises mid-expression, time slicing, abort, `maxSteps`, call depth, concurrent calls), host interop and hooks, error positions and stacks.
+- Conformance programs: `tests/conformance/<area>/<name>.bas`, each with
   - `<name>.out`: the exact text the program prints (lines joined with `\n`, ending with `\n` if anything was printed);
   - optionally `<name>.err`: one line, when the program must fail: `runtime <number>` or `compile`, optionally followed by ` line <n>` (for example `runtime 11 line 3`, `compile line 2`, `runtime 9`). No square brackets in the file. `.out` then holds what was printed before the failure.
-  - The runner (`tests/basic/conformance.test.js`) runs every program it finds, with a fixed clock, and reports each as its own test.
+  - The runner (`tests/conformance.test.js`) runs every program it finds, with a fixed clock, and reports each as its own test.
 - A benchmark in the test suite: `For i = 1 To 1000000 : total = total + i * 2 : Next` should finish in under one second on the development machine; report the measured figure.
 
 ## 12. VB error numbers used

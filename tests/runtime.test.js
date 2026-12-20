@@ -2,30 +2,30 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { WSBasic, run, lines, failure, compileFailure } = require('./helpers/basic');
+const { BasicScript, run, lines, failure, compileFailure } = require('./helpers/basic');
 
 function runtimeWith(sources, options) {
   const printed = [];
   const o = Object.assign({}, options);
   o.host = Object.assign({ print: function (line) { printed.push(line); } }, o.host);
-  const runtime = new WSBasic.Runtime(o);
+  const runtime = new BasicScript.Runtime(o);
   const named = typeof sources === 'string' ? { 'Test.bas': sources } : sources;
-  Object.keys(named).forEach(function (name) { runtime.load(WSBasic.compile(named[name], { name: name })); });
+  Object.keys(named).forEach(function (name) { runtime.load(BasicScript.compile(named[name], { name: name })); });
   return { runtime: runtime, printed: printed };
 }
 
 /* ---- compile ----------------------------------------------------------- */
 
 test('compile returns a program that carries its name', function () {
-  const program = WSBasic.compile('x = 1', { name: 'Main.bas' });
-  assert.ok(program instanceof WSBasic.Program);
+  const program = BasicScript.compile('x = 1', { name: 'Main.bas' });
+  assert.ok(program instanceof BasicScript.Program);
   assert.equal(program.name, 'Main.bas');
-  assert.equal(WSBasic.compile('x = 1').name, 'Script');
+  assert.equal(BasicScript.compile('x = 1').name, 'Script');
 });
 
 test('CompileError has message, script, line, column and all errors', function () {
-  assert.throws(function () { WSBasic.compile('x = 1\ny = (2\nz = 3 +\n', { name: 'Bad.bas' }); }, function (e) {
-    assert.ok(e instanceof WSBasic.CompileError);
+  assert.throws(function () { BasicScript.compile('x = 1\ny = (2\nz = 3 +\n', { name: 'Bad.bas' }); }, function (e) {
+    assert.ok(e instanceof BasicScript.CompileError);
     assert.ok(e instanceof Error);
     assert.equal(e.name, 'CompileError');
     assert.deepEqual([e.script, e.line, e.column], ['Bad.bas', 2, 7]);
@@ -74,8 +74,8 @@ test('compile reports what can be known without the other modules', function () 
     ['x = Len(s:="a")', /Len does not take named arguments/, 1]
   ];
   cases.forEach(function (c) {
-    assert.throws(function () { WSBasic.compile(c[0], { name: 'T.bas' }); }, function (e) {
-      assert.ok(e instanceof WSBasic.CompileError, c[0] + ' -> ' + e);
+    assert.throws(function () { BasicScript.compile(c[0], { name: 'T.bas' }); }, function (e) {
+      assert.ok(e instanceof BasicScript.CompileError, c[0] + ' -> ' + e);
       assert.match(e.errors[0].message, c[1], c[0]);
       assert.equal(e.errors[0].line, c[2], c[0]);
       return true;
@@ -84,7 +84,7 @@ test('compile reports what can be known without the other modules', function () 
 });
 
 test('what depends on other modules or on host globals is left to linking', async function () {
-  WSBasic.compile('Option Explicit\nx = FromElsewhere + 1\ny = 2\nDim a(SizeFromElsewhere)\nConst C = OtherConst * 2\nDoSomething a, C');
+  BasicScript.compile('Option Explicit\nx = FromElsewhere + 1\ny = 2\nDim a(SizeFromElsewhere)\nConst C = OtherConst * 2\nDoSomething a, C');
   let e = await compileFailure('Option Explicit\nx = 1');
   assert.deepEqual(e.errors, [{ message: 'Variable not defined: x', script: 'Test.bas', line: 2, column: 1 }]);
   e = await compileFailure('Dim a(n)');
@@ -97,7 +97,7 @@ test('what depends on other modules or on host globals is left to linking', asyn
 test('Kill, MkDir and the other file procedures are refused by name unless something defines them', async function () {
   for (const call of ['Kill "old.txt"', 'MkDir "data"', 'RmDir "data"', 'ChDir "data"', 'ChDrive "C"', 'FileCopy "a", "b"']) {
     const name = call.split(' ')[0];
-    WSBasic.compile(call);
+    BasicScript.compile(call);
     const e = await compileFailure('Debug.Print "nothing runs"\n' + call);
     assert.deepEqual(e.errors, [{ message: name + ' is not supported yet (file statements)', script: 'Test.bas', line: 2, column: 1 }]);
   }
@@ -109,7 +109,7 @@ test('Kill, MkDir and the other file procedures are refused by name unless somet
 
 test('compile collects syntax problems from the whole module', function () {
   assert.throws(function () {
-    WSBasic.compile('Sub A()\n  x = \nEnd Sub\nSub B()\n  If y Then\nEnd Sub\nType C\nEnd Type\nz = 1 +', { name: 'T.bas' });
+    BasicScript.compile('Sub A()\n  x = \nEnd Sub\nSub B()\n  If y Then\nEnd Sub\nType C\nEnd Type\nz = 1 +', { name: 'T.bas' });
   }, function (e) {
     assert.deepEqual(e.errors.map(function (x) { return x.line; }), [2, 5, 7, 9]);
     return true;
@@ -124,21 +124,21 @@ test('run links, then runs the module-level code of each module once, in load or
   assert.deepEqual(t.printed, ['A (helped)', 'B']);
   await t.runtime.run();
   assert.deepEqual(t.printed, ['A (helped)', 'B'], 'nothing runs twice');
-  t.runtime.load(WSBasic.compile('Debug.Print "C"; Helper()', { name: 'C.bas' }));
+  t.runtime.load(BasicScript.compile('Debug.Print "C"; Helper()', { name: 'C.bas' }));
   await t.runtime.run();
   assert.deepEqual(t.printed, ['A (helped)', 'B', 'C (helped)'], 'a module loaded later is linked against the earlier ones');
 });
 
 test('load accepts only compiled programs', function () {
-  const runtime = new WSBasic.Runtime();
+  const runtime = new BasicScript.Runtime();
   assert.throws(function () { runtime.load('x = 1'); }, TypeError);
   assert.throws(function () { runtime.load({ name: 'x' }); }, TypeError);
 });
 
 test('a program can be loaded into several runtimes; each has its own variables', async function () {
-  const program = WSBasic.compile('Public n\nFunction Bump()\n  n = n + 1\n  Bump = n\nEnd Function');
-  const a = new WSBasic.Runtime();
-  const b = new WSBasic.Runtime();
+  const program = BasicScript.compile('Public n\nFunction Bump()\n  n = n + 1\n  Bump = n\nEnd Function');
+  const a = new BasicScript.Runtime();
+  const b = new BasicScript.Runtime();
   a.load(program);
   b.load(program);
   await a.run();
@@ -150,7 +150,7 @@ test('a program can be loaded into several runtimes; each has its own variables'
 
 test('a runtime error in module-level code rejects run()', async function () {
   const t = runtimeWith({ 'A.bas': 'Debug.Print "a"\nx = 1 / 0\nDebug.Print "not reached"', 'B.bas': 'Debug.Print "b"' });
-  await assert.rejects(t.runtime.run(), function (e) { return e instanceof WSBasic.RuntimeError && e.number === 11 && e.script === 'A.bas'; });
+  await assert.rejects(t.runtime.run(), function (e) { return e instanceof BasicScript.RuntimeError && e.number === 11 && e.script === 'A.bas'; });
   assert.deepEqual(t.printed, ['a']);
 });
 
@@ -213,7 +213,7 @@ test('call runs a public Sub or Function and resolves to its result as a JavaScr
 test('call rejects for unknown or private procedures and wrong argument counts', async function () {
   const t = runtimeWith('Private Sub Hidden()\nEnd Sub\nSub One(a)\nEnd Sub\nSub Opt(a, Optional b)\nEnd Sub\nPublic v');
   await t.runtime.run();
-  await assert.rejects(t.runtime.call('Nope'), function (e) { return e instanceof WSBasic.RuntimeError && e.number === 35; });
+  await assert.rejects(t.runtime.call('Nope'), function (e) { return e instanceof BasicScript.RuntimeError && e.number === 35; });
   await assert.rejects(t.runtime.call('Hidden'), function (e) { return e.number === 35; });
   await assert.rejects(t.runtime.call('v'), function (e) { return e.number === 35; });
   await assert.rejects(t.runtime.call('One', []), function (e) { return e.number === 449; });
@@ -305,12 +305,12 @@ test('the same public name in two modules is a link-time error', async function 
 test('a link error drops the modules that were being linked and leaves the Runtime usable', async function () {
   const t = runtimeWith('Public Sub First()\n  Debug.Print "first"\nEnd Sub');
   await t.runtime.run();
-  t.runtime.load(WSBasic.compile('Option Explicit\nSub Second()\n  Debug.Print Missing1\nEnd Sub\nSub Third()\nEnd Sub', { name: 'Bad.bas' }));
-  await assert.rejects(t.runtime.run(), WSBasic.CompileError);
+  t.runtime.load(BasicScript.compile('Option Explicit\nSub Second()\n  Debug.Print Missing1\nEnd Sub\nSub Third()\nEnd Sub', { name: 'Bad.bas' }));
+  await assert.rejects(t.runtime.run(), BasicScript.CompileError);
   assert.equal(t.runtime.has('Third'), false);
   await t.runtime.run();
   await t.runtime.call('First');
-  t.runtime.load(WSBasic.compile('Sub Third()\n  First\nEnd Sub', { name: 'Good.bas' }));
+  t.runtime.load(BasicScript.compile('Sub Third()\n  First\nEnd Sub', { name: 'Good.bas' }));
   await t.runtime.call('Third');
   assert.deepEqual(t.printed, ['first', 'first']);
 });
@@ -360,7 +360,7 @@ test('Option Explicit is enforced at link time, with line and column, across mod
 
 test('Option Explicit: nothing runs when a name is undeclared', async function () {
   const result = await run('Option Explicit\nDebug.Print "should not print"\nDim a\na = b');
-  assert.ok(result.error instanceof WSBasic.CompileError);
+  assert.ok(result.error instanceof BasicScript.CompileError);
   assert.deepEqual(result.lines, []);
 });
 
@@ -386,7 +386,7 @@ test('without Option Explicit an unknown name is a Variant variable; calling an 
     'Debug.Print atModule'
   ].join('\n')), ['TrueEmpty', '5', 'TrueEmpty', '5', '7', '8'], 'a name first used in a procedure is local to it; one used in module-level code belongs to the module');
   let e = await failure('Debug.Print "a"\nNoSuchProc 1, 2');
-  assert.ok(e instanceof WSBasic.RuntimeError);
+  assert.ok(e instanceof BasicScript.RuntimeError);
   assert.deepEqual([e.number, e.line], [35, 2]);
   assert.match(e.message, /Sub or Function not defined: NoSuchProc/);
   e = await failure('x = NoSuchFunction(1)');
@@ -404,8 +404,8 @@ test('a procedure may be used before the line that defines it, and from a module
 /* ---- Options of the Runtime ------------------------------------------- */
 
 test('the Runtime works without any options and without a print function', async function () {
-  const runtime = new WSBasic.Runtime();
-  runtime.load(WSBasic.compile('Debug.Print "nowhere"\nFunction F()\n  F = 1\nEnd Function'));
+  const runtime = new BasicScript.Runtime();
+  runtime.load(BasicScript.compile('Debug.Print "nowhere"\nFunction F()\n  F = 1\nEnd Function'));
   await runtime.run();
   assert.equal(await runtime.call('F'), 1);
   assert.equal(runtime.sliceMs, 12);
@@ -425,8 +425,8 @@ test('the engine files are plain scripts that need nothing from Node or the DOM'
   });
   const result = vm.runInContext([
     'var out = [];',
-    'var rt = new WSBasic.Runtime({ host: { print: function (l) { out.push(l); } }, sliceMs: 100000 });',
-    'rt.load(WSBasic.compile("For i = 1 To 3: Debug.Print i * i: Next"));',
+    'var rt = new BasicScript.Runtime({ host: { print: function (l) { out.push(l); } }, sliceMs: 100000 });',
+    'rt.load(BasicScript.compile("For i = 1 To 3: Debug.Print i * i: Next"));',
     'rt.run();',
     'out.join(",")'
   ].join('\n'), sandbox);

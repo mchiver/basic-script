@@ -4,12 +4,11 @@
  */
 'use strict';
 
-const fs = require('fs');
 const path = require('path');
 
 const ROOT = path.resolve(__dirname, '..', '..');
-const WSBasic = require(path.join(ROOT, 'index.js'));
-const FILES = WSBasic.FILES;
+const BasicScript = require(path.join(ROOT, 'index.js'));
+const FILES = BasicScript.FILES;
 
 /** The instant every test clock is fixed at: Monday 14 December 2026, 15:30:45 local time. */
 const FIXED_NOW = new Date(2026, 11, 14, 15, 30, 45);
@@ -18,18 +17,18 @@ const FIXED_NOW = new Date(2026, 11, 14, 15, 30, 45);
  * Compiles and runs one or more sources in a fresh Runtime.
  * @param {string|string[]|Object} source one source, several, or { 'Name.bas': source }
  * @param {Object} [options] Runtime options; host.print and host.now are filled in when absent
- * @returns {Promise<{ lines: string[], output: string, runtime: WSBasic.Runtime, error: Error|null }>}
+ * @returns {Promise<{ lines: string[], output: string, runtime: BasicScript.Runtime, error: Error|null }>}
  */
 async function run(source, options) {
   const lines = [];
   const o = Object.assign({}, options);
   o.host = Object.assign({ print: function (line) { lines.push(line); }, now: function () { return FIXED_NOW; } }, o.host);
-  const runtime = new WSBasic.Runtime(o);
+  const runtime = new BasicScript.Runtime(o);
   const sources = typeof source === 'string' ? { 'Test.bas': source } :
     Array.isArray(source) ? Object.fromEntries(source.map(function (s, i) { return ['Module' + (i + 1) + '.bas', s]; })) : source;
   let error = null;
   try {
-    Object.keys(sources).forEach(function (name) { runtime.load(WSBasic.compile(sources[name], { name: name })); });
+    Object.keys(sources).forEach(function (name) { runtime.load(BasicScript.compile(sources[name], { name: name })); });
     await runtime.run();
   } catch (e) {
     error = e;
@@ -78,7 +77,7 @@ async function table(rows, prelude, options) {
 async function raises(source, number, options) {
   const assert = require('node:assert/strict');
   const error = await failure(source, options);
-  assert.ok(error instanceof WSBasic.RuntimeError, 'expected runtime error ' + number + ' from: ' + source + '\ngot: ' + error);
+  assert.ok(error instanceof BasicScript.RuntimeError, 'expected runtime error ' + number + ' from: ' + source + '\ngot: ' + error);
   assert.equal(error.number, number, source + '\n' + error.message);
   return error;
 }
@@ -95,7 +94,7 @@ async function raisesAll(rows, prelude, options) {
 async function compileFailure(source, options) {
   const assert = require('node:assert/strict');
   const error = await failure(source, options);
-  assert.ok(error instanceof WSBasic.CompileError, 'expected a compile error, got: ' + error);
+  assert.ok(error instanceof BasicScript.CompileError, 'expected a compile error, got: ' + error);
   return error;
 }
 
@@ -118,4 +117,4 @@ async function refusedAll(rows, options) {
   for (const row of rows) await refused(row[0], row[1], row[2], options);
 }
 
-module.exports = { WSBasic, ROOT, FILES, FIXED_NOW, run, lines, show, failure, table, raises, raisesAll, compileFailure, refused, refusedAll };
+module.exports = { BasicScript, ROOT, FILES, FIXED_NOW, run, lines, show, failure, table, raises, raisesAll, compileFailure, refused, refusedAll };

@@ -8,14 +8,14 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { WSBasic, run, lines, FIXED_NOW } = require('./helpers/basic');
+const { BasicScript, run, lines, FIXED_NOW } = require('./helpers/basic');
 
 function make(source, options) {
   const printed = [];
   const o = Object.assign({}, options);
   o.host = Object.assign({ print: function (line) { printed.push(line); }, now: function () { return FIXED_NOW; } }, o.host);
-  const runtime = new WSBasic.Runtime(o);
-  runtime.load(WSBasic.compile(source, { name: 'Test.bas' }));
+  const runtime = new BasicScript.Runtime(o);
+  runtime.load(BasicScript.compile(source, { name: 'Test.bas' }));
   return { runtime: runtime, printed: printed };
 }
 
@@ -198,7 +198,7 @@ test('long work inside methods is sliced, and abort stops it', async function ()
   const running = t.runtime.run();
   await later(0, 30);
   t.runtime.abort();
-  await assert.rejects(running, WSBasic.AbortError);
+  await assert.rejects(running, BasicScript.AbortError);
   clearInterval(timer);
   assert.ok(ticks >= 3, 'the event loop kept turning: ' + ticks);
 });
@@ -287,7 +287,7 @@ test('an error while an argument list is indexed after a call is placed at the s
 
 test('the step limit counts statements in methods and handlers, and names where it stopped', async function () {
   const r = await run('Class C\n  Public Sub Spin()\n    Do\n    Loop\n  End Sub\nEnd Class\nDim c As New C\nc.Spin', { maxSteps: 1000 });
-  assert.equal(r.error.number, WSBasic.ERR_STEP_LIMIT);
+  assert.equal(r.error.number, BasicScript.ERR_STEP_LIMIT);
   assert.deepEqual(r.error.basicStack.map(function (f) { return f.procedure; }), ['C.Spin', '(module)']);
 });
 
@@ -301,15 +301,15 @@ test('the engine files need nothing from Node or the DOM, and load in the docume
   const vm = require('vm');
   const { ROOT, FILES } = require('./helpers/basic');
   const header = fs.readFileSync(path.join(ROOT, 'engine', 'basic.js'), 'utf8').split('*/')[0];
-  const documented = header.match(/lang\/basic\/(\w+\.js)/g).map(function (s) { return s.replace('lang/basic/', ''); });
+  const documented = header.match(/engine\/(\w+\.js)/g).map(function (s) { return s.replace('engine/', ''); });
   assert.deepEqual(documented, FILES);
   assert.deepEqual(fs.readdirSync(path.join(ROOT, 'engine')).filter(function (f) { return /\.js$/.test(f); }).sort(), FILES.slice().sort());
   const context = vm.createContext({});
   FILES.forEach(function (file) {
     vm.runInContext(fs.readFileSync(path.join(ROOT, 'engine', file), 'utf8'), context, { filename: file });
   });
-  const result = vm.runInContext('var out = []; var rt = new WSBasic.Runtime({ host: { print: function (l) { out.push(l); } } });' +
-    'rt.load(WSBasic.compile("Class C\\n Public n\\nEnd Class\\nDim c As New C\\nc.n = 2\\nOn Error Resume Next\\nError 5\\nDebug.Print c.n; Err.Number")); rt.run().then(function () { return out; });', context);
+  const result = vm.runInContext('var out = []; var rt = new BasicScript.Runtime({ host: { print: function (l) { out.push(l); } } });' +
+    'rt.load(BasicScript.compile("Class C\\n Public n\\nEnd Class\\nDim c As New C\\nc.n = 2\\nOn Error Resume Next\\nError 5\\nDebug.Print c.n; Err.Number")); rt.run().then(function () { return out; });', context);
   return result.then(function (out) { assert.deepEqual(Array.from(out), ['25']); });
 });
 
@@ -374,22 +374,22 @@ test('mutated phase 4 programs fail cleanly or run', async function () {
     const context = 'round ' + round + ':\n' + source;
     let program = null;
     try {
-      program = WSBasic.compile(source, { name: 'Mutant.bas' });
+      program = BasicScript.compile(source, { name: 'Mutant.bas' });
     } catch (e) {
-      assert.ok(e instanceof WSBasic.CompileError, 'compile threw something else: ' + (e && e.stack) + '\n' + context);
+      assert.ok(e instanceof BasicScript.CompileError, 'compile threw something else: ' + (e && e.stack) + '\n' + context);
       e.errors.forEach(function (x) {
         assert.ok(typeof x.message === 'string' && x.message !== '' && x.line >= 1 && x.column >= 1 && x.script === 'Mutant.bas', JSON.stringify(x) + '\n' + context);
       });
       continue;
     }
     compiled++;
-    const runtime = new WSBasic.Runtime({ maxSteps: 20000, sliceMs: 100000, host: { print: function () {}, now: function () { return FIXED_NOW; } } });
+    const runtime = new BasicScript.Runtime({ maxSteps: 20000, sliceMs: 100000, host: { print: function () {}, now: function () { return FIXED_NOW; } } });
     try {
       runtime.load(program);
       await runtime.run();
     } catch (e) {
-      assert.ok(e instanceof WSBasic.CompileError || e instanceof WSBasic.RuntimeError, 'run threw something else: ' + (e && e.stack) + '\n' + context);
-      if (e instanceof WSBasic.RuntimeError) {
+      assert.ok(e instanceof BasicScript.CompileError || e instanceof BasicScript.RuntimeError, 'run threw something else: ' + (e && e.stack) + '\n' + context);
+      if (e instanceof BasicScript.RuntimeError) {
         assert.notEqual(e.number, 51, 'internal error: ' + e.message + '\n' + (e.cause && e.cause.stack) + '\n' + context);
         assert.ok(e.line >= 1 && e.column >= 1 && e.basicStack.length >= 1, 'no position on ' + e.message + '\n' + context);
       }

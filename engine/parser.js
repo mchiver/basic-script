@@ -1,5 +1,5 @@
 /*
- * WebStarter BASIC: parser. Turns tokens into a syntax tree for one module.
+ * BasicScript: parser. Turns tokens into a syntax tree for one module.
  *
  * The tree is plain objects: { kind, line, column, ... }. A module is
  *   { kind: 'Module', name, options: { explicit, base, compareText }, body: [statements], procs: [procedures],
@@ -23,7 +23,7 @@
 (function (root) {
   'use strict';
 
-  var B = root.WSBasic;
+  var B = root.BasicScript;
   var T = B.T;
 
   var TYPE_KEYWORDS = {

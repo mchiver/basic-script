@@ -9,7 +9,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
-const { WSBasic, FIXED_NOW } = require('./helpers/basic');
+const { BasicScript, FIXED_NOW } = require('./helpers/basic');
 
 const FOLDER = path.join(__dirname, 'conformance');
 const ROUNDS = 4000;
@@ -70,22 +70,22 @@ test('mutated programs fail cleanly or run', async function () {
     const context = 'round ' + round + ':\n' + source;
     let program = null;
     try {
-      program = WSBasic.compile(source, { name: 'Mutant.bas' });
+      program = BasicScript.compile(source, { name: 'Mutant.bas' });
     } catch (e) {
-      assert.ok(e instanceof WSBasic.CompileError, 'compile threw something else: ' + (e && e.stack) + '\n' + context);
+      assert.ok(e instanceof BasicScript.CompileError, 'compile threw something else: ' + (e && e.stack) + '\n' + context);
       e.errors.forEach(function (x) {
         assert.ok(typeof x.message === 'string' && x.message !== '' && x.line >= 1 && x.column >= 1 && x.script === 'Mutant.bas', JSON.stringify(x) + '\n' + context);
       });
       continue;
     }
     compiled++;
-    const runtime = new WSBasic.Runtime({ maxSteps: 20000, sliceMs: 100000, host: { print: function () {}, now: function () { return FIXED_NOW; } } });
+    const runtime = new BasicScript.Runtime({ maxSteps: 20000, sliceMs: 100000, host: { print: function () {}, now: function () { return FIXED_NOW; } } });
     try {
       runtime.load(program);
       await runtime.run();
     } catch (e) {
-      assert.ok(e instanceof WSBasic.CompileError || e instanceof WSBasic.RuntimeError, 'run threw something else: ' + (e && e.stack) + '\n' + context);
-      if (e instanceof WSBasic.RuntimeError) {
+      assert.ok(e instanceof BasicScript.CompileError || e instanceof BasicScript.RuntimeError, 'run threw something else: ' + (e && e.stack) + '\n' + context);
+      if (e instanceof BasicScript.RuntimeError) {
         assert.notEqual(e.number, 51, 'internal error: ' + e.message + '\n' + (e.cause && e.cause.stack) + '\n' + context);
         assert.ok(e.line >= 1 && e.column >= 1 && e.basicStack.length >= 1, 'no position on ' + e.message + '\n' + context);
       }

@@ -1,5 +1,5 @@
 /*
- * Runs the conformance programs: every .bas file under tests/basic/conformance/, in any
+ * Runs the conformance programs: every .bas file under tests/conformance/, in any
  * subfolder, each as its own test.
  *
  *   name.bas   the program; only its module-level code is run (no automatic Sub Main)
@@ -9,7 +9,7 @@
  *              name.out then holds what was printed before the failure.
  *              For a compile error the line is that of the first error reported.
  *
- * Programs run with a fixed clock (tests/basic/helpers/basic.js: 14 Dec 2026 15:30:45, local
+ * Programs run with a fixed clock (tests/helpers/basic.js: 14 Dec 2026 15:30:45, local
  * time), no host globals, no dialog functions, and a step limit against endless loops. They
  * run in a worker thread, so one that hangs is stopped after TIMEOUT_MS and fails alone.
  */

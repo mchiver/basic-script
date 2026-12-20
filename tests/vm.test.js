@@ -2,14 +2,14 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { WSBasic, run, lines, failure, raises } = require('./helpers/basic');
+const { BasicScript, run, lines, failure, raises } = require('./helpers/basic');
 
 function runtimeWith(source, options) {
   const printed = [];
   const o = Object.assign({}, options);
   o.host = Object.assign({ print: function (line) { printed.push(line); } }, o.host);
-  const runtime = new WSBasic.Runtime(o);
-  runtime.load(WSBasic.compile(source, { name: 'Test.bas' }));
+  const runtime = new BasicScript.Runtime(o);
+  runtime.load(BasicScript.compile(source, { name: 'Test.bas' }));
   return { runtime: runtime, printed: printed };
 }
 
@@ -181,7 +181,7 @@ test('abort() stops an endless loop at the next slice', async function () {
   const promise = t.runtime.run();
   setTimeout(function () { t.runtime.abort(); }, 10);
   await assert.rejects(promise, function (e) {
-    assert.ok(e instanceof WSBasic.AbortError);
+    assert.ok(e instanceof BasicScript.AbortError);
     assert.equal(e.name, 'AbortError');
     return true;
   });
@@ -192,7 +192,7 @@ test('abort() stops a program that is waiting for the host, at once', async func
   const promise = t.runtime.run();
   assert.deepEqual(t.printed, ['before']);
   t.runtime.abort();
-  await assert.rejects(promise, WSBasic.AbortError);
+  await assert.rejects(promise, BasicScript.AbortError);
   assert.deepEqual(t.printed, ['before']);
 });
 
@@ -201,7 +201,7 @@ test('abort() from inside a host call stops the caller', async function () {
   const host = { Stop: function () { runtime.abort(); return 1; } };
   const t = runtimeWith('Dim i\nDebug.Print "a"\nHost.Stop\nFor i = 1 To 100000000: Next\nDebug.Print "never"', { globals: { Host: host }, sliceMs: 5 });
   runtime = t.runtime;
-  await assert.rejects(t.runtime.run(), WSBasic.AbortError);
+  await assert.rejects(t.runtime.run(), BasicScript.AbortError);
   assert.deepEqual(t.printed, ['a']);
 });
 
@@ -212,7 +212,7 @@ test('after abort() the Runtime can be used again, and a late promise is ignored
   await t.runtime.run();
   const slow = t.runtime.call('Slow');
   t.runtime.abort();
-  await assert.rejects(slow, WSBasic.AbortError);
+  await assert.rejects(slow, BasicScript.AbortError);
   release(100);
   await delay(2);
   assert.equal(await t.runtime.call('Quick'), 1, 'the aborted call never resumed');
@@ -222,8 +222,8 @@ test('after abort() the Runtime can be used again, and a late promise is ignored
 
 test('maxSteps stops a runaway script with a runtime error', async function () {
   const e = await failure('Dim n\nDo\n  n = n + 1\nLoop', { maxSteps: 10000 });
-  assert.ok(e instanceof WSBasic.RuntimeError);
-  assert.equal(e.number, WSBasic.ERR_STEP_LIMIT);
+  assert.ok(e instanceof BasicScript.RuntimeError);
+  assert.equal(e.number, BasicScript.ERR_STEP_LIMIT);
   assert.match(e.message, /Step limit exceeded/);
   assert.ok(e.line >= 2 && e.line <= 4);
   assert.equal(e.basicStack[0].procedure, '(module)');
@@ -233,11 +233,11 @@ test('maxSteps counts statements exactly', async function () {
   const source = 'Dim a\na = 1\na = 2\na = 3\na = 4\nDebug.Print a';
   assert.deepEqual(await lines(source, { maxSteps: 5 }), ['4']);
   const e = await failure(source, { maxSteps: 4 });
-  assert.equal(e.number, WSBasic.ERR_STEP_LIMIT);
+  assert.equal(e.number, BasicScript.ERR_STEP_LIMIT);
   assert.equal(e.line, 6);
   const loop = 'Dim i\nFor i = 1 To 100\nNext\nDebug.Print "done"';
   assert.deepEqual(await lines(loop, { maxSteps: 102 }), ['done']);
-  await raises(loop, WSBasic.ERR_STEP_LIMIT, { maxSteps: 101 });
+  await raises(loop, BasicScript.ERR_STEP_LIMIT, { maxSteps: 101 });
 });
 
 test('maxSteps applies to each run and call separately, across slices and waits', async function () {
@@ -250,7 +250,7 @@ test('maxSteps applies to each run and call separately, across slices and waits'
   await t.runtime.call('Wait');
   const tight = runtimeWith('Sub Wait()\n  Dim i\n  For i = 1 To 2000\n    If i Mod 500 = 0 Then DoEvents\n  Next\nEnd Sub', { maxSteps: 3000 });
   await tight.runtime.run();
-  await assert.rejects(tight.runtime.call('Wait'), function (e) { return e.number === WSBasic.ERR_STEP_LIMIT; });
+  await assert.rejects(tight.runtime.call('Wait'), function (e) { return e.number === BasicScript.ERR_STEP_LIMIT; });
 });
 
 /* ---- Concurrent calls -------------------------------------------------- */
@@ -442,7 +442,7 @@ test('a runtime error carries the BASIC call stack, innermost first', async func
 
 test('RuntimeError has number, message, script, line, column and basicStack', async function () {
   const e = await failure('Dim a(3)\na(4) = 1');
-  assert.ok(e instanceof WSBasic.RuntimeError);
+  assert.ok(e instanceof BasicScript.RuntimeError);
   assert.ok(e instanceof Error);
   assert.equal(e.name, 'RuntimeError');
   assert.equal(e.number, 9);

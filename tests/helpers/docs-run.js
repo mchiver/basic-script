@@ -6,7 +6,7 @@
  */
 'use strict';
 
-const { WSBasic, FIXED_NOW } = require('./basic');
+const { BasicScript, FIXED_NOW } = require('./basic');
 
 function options(lines) {
   return {
@@ -30,17 +30,17 @@ async function runProgram(files, order) {
   const lines = [];
   const names = order || Object.keys(files);
   const several = names.length > 1;
-  const runtime = new WSBasic.Runtime(options(lines));
+  const runtime = new BasicScript.Runtime(options(lines));
   try {
-    names.forEach(function (name) { runtime.load(WSBasic.compile(files[name], { name: name })); });
+    names.forEach(function (name) { runtime.load(BasicScript.compile(files[name], { name: name })); });
     await runtime.run();
     if (runtime.has('Main')) await runtime.call('Main', []);
   } catch (error) {
-    if (error instanceof WSBasic.CompileError) {
+    if (error instanceof BasicScript.CompileError) {
       error.errors.forEach(function (e) {
         lines.push('Compile error' + (several ? ' in ' + e.script : '') + ' at line ' + e.line + ': ' + e.message);
       });
-    } else if (error instanceof WSBasic.RuntimeError) {
+    } else if (error instanceof BasicScript.RuntimeError) {
       lines.push('Error ' + error.number + ' at line ' + error.line + (several ? ' of ' + error.script : '') + ': ' + error.message);
     } else {
       throw error;
@@ -52,12 +52,12 @@ async function runProgram(files, order) {
 /** Debug.Print of one expression: { text } or { error: number, message }. */
 async function evaluate(expression) {
   const lines = [];
-  const runtime = new WSBasic.Runtime(options(lines));
+  const runtime = new BasicScript.Runtime(options(lines));
   try {
-    runtime.load(WSBasic.compile('Debug.Print ' + expression, { name: 'Example.bas' }));
+    runtime.load(BasicScript.compile('Debug.Print ' + expression, { name: 'Example.bas' }));
     await runtime.run();
   } catch (error) {
-    if (error instanceof WSBasic.RuntimeError) return { error: error.number, message: error.message };
+    if (error instanceof BasicScript.RuntimeError) return { error: error.number, message: error.message };
     return { error: 'compile', message: error.message };
   }
   return { text: lines.join('\n') };
@@ -66,8 +66,8 @@ async function evaluate(expression) {
 /** The text the engine gives a run-time error number when a script raises it. */
 async function errorText(number) {
   const lines = [];
-  const runtime = new WSBasic.Runtime(options(lines));
-  runtime.load(WSBasic.compile('On Error Resume Next\nErr.Raise ' + number + '\nDebug.Print Err.Description', { name: 'Example.bas' }));
+  const runtime = new BasicScript.Runtime(options(lines));
+  runtime.load(BasicScript.compile('On Error Resume Next\nErr.Raise ' + number + '\nDebug.Print Err.Description', { name: 'Example.bas' }));
   await runtime.run();
   return lines.join('\n');
 }
@@ -75,12 +75,12 @@ async function errorText(number) {
 /** Null if the compiler accepts the source on its own, else the messages of its errors. */
 function refusal(source) {
   try {
-    WSBasic.compile(source, { name: 'Fragment.bas' });
+    BasicScript.compile(source, { name: 'Fragment.bas' });
     return null;
   } catch (error) {
-    if (error instanceof WSBasic.CompileError) return error.errors.map(function (e) { return 'line ' + e.line + ': ' + e.message; });
+    if (error instanceof BasicScript.CompileError) return error.errors.map(function (e) { return 'line ' + e.line + ': ' + e.message; });
     throw error;
   }
 }
 
-module.exports = { WSBasic, runProgram, evaluate, errorText, refusal };
+module.exports = { BasicScript, runProgram, evaluate, errorText, refusal };

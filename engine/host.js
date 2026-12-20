@@ -1,5 +1,5 @@
 /*
- * WebStarter BASIC: the boundary between scripts and the host.
+ * BasicScript: the boundary between scripts and the host.
  *
  * Everything that touches a JavaScript value the host supplied lives here: converting
  * values in both directions, finding members without regard to case, the symbol-keyed
@@ -11,26 +11,26 @@
 (function (root) {
   'use strict';
 
-  var B = root.WSBasic;
+  var B = root.BasicScript;
   var BArray = B.BArray;
   var DateValue = B.DateValue;
   var Null = B.Null;
   var Missing = B.Missing;
   var err = B.err;
 
-  B.hostGet = Symbol('WSBasic.hostGet');
-  B.hostSet = Symbol('WSBasic.hostSet');
-  B.hostCall = Symbol('WSBasic.hostCall');
-  B.hostLet = Symbol('WSBasic.hostLet');
-  B.hostEnumerate = Symbol('WSBasic.hostEnumerate');
+  B.hostGet = Symbol('BasicScript.hostGet');
+  B.hostSet = Symbol('BasicScript.hostSet');
+  B.hostCall = Symbol('BasicScript.hostCall');
+  B.hostLet = Symbol('BasicScript.hostLet');
+  B.hostEnumerate = Symbol('BasicScript.hostEnumerate');
   /** (eventName, callback): subscribes a script's handler procedure to an event of the host object. */
-  B.hostListen = Symbol('WSBasic.hostListen');
+  B.hostListen = Symbol('BasicScript.hostListen');
   /** On a host base object: the instance of the script class built on top of it. */
-  B.scriptSelf = Symbol('WSBasic.scriptSelf');
+  B.scriptSelf = Symbol('BasicScript.scriptSelf');
   var SCRIPT_SELF = B.scriptSelf;
   var Instance = B.Instance;
   /** Returned by hostGet and resolveGlobal to say "not mine". */
-  B.noSuchMember = Object.freeze({ toString: function () { return 'WSBasic.noSuchMember'; } });
+  B.noSuchMember = Object.freeze({ toString: function () { return 'BasicScript.noSuchMember'; } });
 
   var HIDDEN = { constructor: true, prototype: true, '__proto__': true };
 

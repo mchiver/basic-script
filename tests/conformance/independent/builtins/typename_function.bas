@@ -1,0 +1,10 @@
+Dim v, o As Object
+Debug.Print TypeName(5); " "; TypeName(-32768); " "; TypeName(32767)
+Debug.Print TypeName(32768); " "; TypeName(40000); " "; TypeName(-2147483648)
+Debug.Print TypeName(2147483648); " "; TypeName(1.5); " "; TypeName(1E+20)
+Debug.Print TypeName(2.0); " "; TypeName(10 / 2); " "; TypeName(10 / 4)
+Debug.Print TypeName("a"); " "; TypeName(""); " "; TypeName("5")
+Debug.Print TypeName(True); " "; TypeName(1 = 2)
+Debug.Print TypeName(DateSerial(2026, 1, 1)); " "; TypeName(#1/1/2000#)
+Debug.Print TypeName(v); " "; TypeName(Empty); " "; TypeName(Null)
+Debug.Print TypeName(o); " "; TypeName(Nothing)

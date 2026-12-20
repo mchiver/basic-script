@@ -1,0 +1,7 @@
+Debug.Print Int(2.7); Int(2.2); Int(2); Int(0.9)
+Debug.Print Int(-2.7); Int(-2.2); Int(-2); Int(-0.1)
+Debug.Print Fix(2.7); Fix(2.2); Fix(2)
+Debug.Print Fix(-2.7); Fix(-2.2); Fix(-2)
+Debug.Print Int(-7.5); Fix(-7.5)
+Debug.Print Int("3.9"); Fix("-3.9")
+Debug.Print Int(1E+20)

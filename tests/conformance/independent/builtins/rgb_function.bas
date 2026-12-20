@@ -1,0 +1,7 @@
+Debug.Print RGB(255, 0, 0)
+Debug.Print RGB(0, 255, 0)
+Debug.Print RGB(0, 0, 255)
+Debug.Print RGB(255, 255, 255)
+Debug.Print RGB(1, 2, 3)
+Debug.Print RGB(0, 0, 0)
+Debug.Print Hex(RGB(&H12, &H34, &H56))

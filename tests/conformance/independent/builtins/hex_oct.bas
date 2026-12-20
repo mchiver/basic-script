@@ -1,0 +1,6 @@
+Debug.Print Hex(255); " "; Hex(0); " "; Hex(16); " "; Hex(4095); " "; Hex(10)
+Debug.Print Hex(65535); " "; Hex(1048576)
+Debug.Print Oct(8); " "; Oct(63); " "; Oct(0); " "; Oct(7); " "; Oct(64)
+Debug.Print Hex(10.5); " "; Hex(11.5); " "; Hex(15.4)
+Debug.Print TypeName(Hex(10))
+Debug.Print "&H" & Hex(171)

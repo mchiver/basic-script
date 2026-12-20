@@ -1,0 +1,9 @@
+1100	assigning to a Variant copies
+2200	assigning to a dynamic array copies
+78Long()
+3w
+1deep	nested arrays are copied as well
+builthere1
+dchanged1
+123	the For Each variable is a copy
+True2	Erase resets a fixed array

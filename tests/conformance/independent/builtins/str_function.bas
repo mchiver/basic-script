@@ -1,0 +1,10 @@
+Debug.Print Str(5)
+Debug.Print Str(-5)
+Debug.Print Str(0)
+Debug.Print Str(0.5)
+Debug.Print Str(-0.5)
+Debug.Print Str(1.5)
+Debug.Print Str(100000)
+Debug.Print "[" & Str(12) & "]"; Len(Str(12)); Len(Str(-12))
+Debug.Print LTrim(Str(7)) & "!"
+Debug.Print Str(1E+20)

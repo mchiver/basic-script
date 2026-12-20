@@ -1,0 +1,13 @@
+Dim d
+d = DateSerial(2026, 12, 14) + TimeSerial(15, 30, 45)
+Debug.Print DatePart("yyyy", d)
+Debug.Print DatePart("m", d)
+Debug.Print DatePart("d", d)
+Debug.Print DatePart("q", d)
+Debug.Print DatePart("y", d)
+Debug.Print DatePart("w", d)
+Debug.Print DatePart("h", d)
+Debug.Print DatePart("n", d)
+Debug.Print DatePart("s", d)
+Debug.Print DatePart("q", DateSerial(2026, 1, 1)); DatePart("q", DateSerial(2026, 4, 1)); DatePart("q", DateSerial(2026, 9, 30))
+Debug.Print DatePart("y", DateSerial(2024, 12, 31)); " "; DatePart("y", DateSerial(2026, 1, 1))

@@ -1,0 +1,15 @@
+member of Nothing: 91
+missing member: 438
+private member: 438
+missing argument: 449
+too many arguments: 450
+member of a number: 424
+wrong class: 13
+set non-object: 424
+duplicate collection key: 457
+missing collection key: 5
+collection index: 9
+duplicate dictionary key: 457
+missing dictionary key: 32811
+for each over object: 438
+unknown procedure: 35

@@ -1,0 +1,7 @@
+log: ACME 10 -> 12.5
+log: ACME 12.5 -> 30
+ACME: change to 30 vetoed
+log: ACME 12.5 -> 9.25
+9.25 after 3 notifications
+log: ACME 9.25 -> 100
+100

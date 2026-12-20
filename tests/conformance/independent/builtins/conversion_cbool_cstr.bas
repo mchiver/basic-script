@@ -1,0 +1,6 @@
+Debug.Print CBool(0); CBool(1); CBool(-1); CBool(0.5); CBool("0"); CBool("7")
+Debug.Print CBool("True"); CBool("false")
+Debug.Print CStr(1.5); "|"; CStr(True); "|"; CStr(-7); "|"; CStr("s"); "|"; CStr(1E+20); "|"; CStr(0.1 + 0.2)
+Debug.Print CStr(DateSerial(2026, 12, 14)); "|"; CStr(TimeSerial(15, 30, 0))
+Debug.Print TypeName(CStr(5)); TypeName(CBool(5))
+Debug.Print CStr(5) + CStr(6)

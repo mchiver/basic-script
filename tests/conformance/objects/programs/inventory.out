@@ -1,0 +1,6 @@
+BOLT x6: shipped after 1 attempt(s)
+  attempt 1: Only 4 of nut
+nut x9: shipped after 2 attempt(s)
+  attempt 1: No such item: washer
+washer x1: rejected after 1 attempt(s)
+bolt:4 nut:5 

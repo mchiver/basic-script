@@ -1,0 +1,4 @@
+before
+init sees 0 []
+new sees 5 [fresh]
+after 7

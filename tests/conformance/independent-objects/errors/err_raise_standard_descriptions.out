@@ -1,0 +1,13 @@
+5: Invalid procedure call or argument
+6: Overflow
+9: Subscript out of range
+11: Division by zero
+13: Type mismatch
+20: Resume without error
+35: Sub or Function not defined
+94: Invalid use of Null
+424: Object required
+438: Object doesn't support this property or method
+449: Argument not optional
+457: This key is already associated with an element of this collection
+12345: Application-defined or object-defined error

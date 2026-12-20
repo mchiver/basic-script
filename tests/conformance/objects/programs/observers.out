@@ -1,0 +1,8 @@
+nobody listens
+ticker and guard listen
+  ticker: ACME 11 -> 12.5
+  ticker: ACME 12.5 -> 30
+  (trading halted, price stays 12.5)
+guard left
+  ticker: ACME 12.5 -> 30
+final price 30

@@ -1,0 +1,10 @@
+Dim v, o As Object, a(2), d()
+Debug.Print IsEmpty(v); IsEmpty(0); IsEmpty(""); IsEmpty(Null); IsEmpty(Empty)
+Debug.Print IsNull(Null); IsNull(v); IsNull(""); IsNull(0)
+Debug.Print IsArray(a); IsArray(Array(1)); IsArray(5); IsArray("abc"); IsArray(v); IsArray(d)
+Debug.Print IsObject(o); IsObject(Nothing); IsObject(5); IsObject("x"); IsObject(v)
+Debug.Print IsDate(DateSerial(2026, 1, 1)); IsDate("12/14/2026"); IsDate("abc"); IsDate(#1/1/2000#)
+v = Null
+Debug.Print IsNull(v); IsEmpty(v)
+v = Array()
+Debug.Print IsArray(v); IsEmpty(v)

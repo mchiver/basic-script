@@ -1,0 +1,4 @@
+d 50 ok, balance 50
+w 80 failed: Account - Insufficient funds (1)
+w 20 ok, balance 30
+30

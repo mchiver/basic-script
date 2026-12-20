@@ -1,0 +1,15 @@
+Dim v
+For Each v In Array(0, 1, -1, 0.5, 1234.5678, -1234.5678, 1000000, 0.005)
+  Debug.Print Format(v, "0.00"); " | "; Format(v, "#,##0.00"); " | "; Format(v, "#,##0"); " | "; Format(v, "0%"); " | "; Format(v, "Currency")
+Next
+Debug.Print Format(42, "00000"); " "; Format(42, "#####") & "|"; " "; Format(3.14159, "0.000"); " "; Format(3.14159, "0.#"); " "; Format(3, "0.#")
+Debug.Print Format(0.123, "0.0%"); " "; Format(0.999, "0%"); " "; Format(12, "0.00%"); " "; Format(0.5, "Percent")
+Debug.Print Format(1234567, "#,##0"); " "; Format(123, "#,##0"); " "; Format(1234, "#,#"); " "; Format(12345678.9, "Standard")
+Debug.Print Format(7, "$0.00"); " "; Format(-7, "$0.00"); " "; Format(7, """Total: ""0"); " "; Format(7, "0 \k\g")
+Debug.Print Format(5, "+0;-0;zero"); " "; Format(-5, "+0;-0;zero"); " "; Format(0, "+0;-0;zero"); " "; Format(-5, "0;(0)")
+Debug.Print Format(123456, "0.00E+00"); " "; Format(0.000123, "0.00E+00"); " "; Format(123456, "Scientific")
+Debug.Print Format(1, "Yes/No"); " "; Format(0, "Yes/No"); " "; Format(-1, "True/False"); " "; Format(0, "On/Off")
+Debug.Print Format(1234.5, "General Number"); " "; Format(1234.5, "Fixed"); " "; Format(0.1, "Fixed"); " "; Format("12", "000")
+Debug.Print Format(2.5, "0"); " "; Format(3.5, "0"); " "; Format(-2.5, "0"); " "; Format(0.125, "0.00"); " "; Format(0.135, "0.00")
+Debug.Print Format(99.995, "0.00"); " "; Format(0.0049, "0.00"); " "; Format(1E10, "#,##0"); " "; Format(123456789012, "0")
+Debug.Print Format(5); Format("text"); Format(True); Format(1.5); Format(#1/2/2026#)

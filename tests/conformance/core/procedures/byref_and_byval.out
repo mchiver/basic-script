@@ -1,0 +1,11 @@
+x!yz!
+x!yz!	parentheses pass a copy
+x!yz!	so does an expression
+x!!yz!!	Call with parentheses still passes by reference
+2s+
+1s++	an Integer passed to ByRef Long is a converted copy
+2s+++	a Variant passed to ByRef Long is aliased
+2s+++
+111110w+++	elements of Long and of Variant arrays alias
+12	a ByRef parameter passed on stays the same storage
+1812

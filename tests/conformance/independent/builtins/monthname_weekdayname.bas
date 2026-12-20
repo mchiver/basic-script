@@ -1,0 +1,7 @@
+Debug.Print MonthName(1); " "; MonthName(12); " "; MonthName(5)
+Debug.Print MonthName(1, True); " "; MonthName(9, True); " "; MonthName(5, True)
+Debug.Print MonthName(2, False)
+Debug.Print WeekdayName(1); " "; WeekdayName(2); " "; WeekdayName(7)
+Debug.Print WeekdayName(1, True); " "; WeekdayName(4, True)
+Debug.Print WeekdayName(Weekday(DateSerial(2026, 12, 14)))
+Debug.Print MonthName(Month(DateSerial(2026, 12, 14)))

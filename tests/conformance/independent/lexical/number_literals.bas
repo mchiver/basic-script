@@ -1,0 +1,11 @@
+Debug.Print 123
+Debug.Print 1.5
+Debug.Print .5
+Debug.Print 1E3
+Debug.Print 1.5E-3
+Debug.Print 1e3
+Debug.Print 2.5E+2
+Debug.Print 0
+Debug.Print 007
+Debug.Print 1.0
+Debug.Print 1.50

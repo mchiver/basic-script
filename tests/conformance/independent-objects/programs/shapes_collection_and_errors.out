@@ -1,0 +1,7 @@
+skipped circle: unknown kind circle [MakeShape]
+skipped rect: sides must be positive [Rect]
+rect area 6
+square area 16 (side 4)
+triangle area 7.5
+3 shapes, total area 29.5
+a square is a rect

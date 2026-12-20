@@ -1,0 +1,7 @@
+Debug.Print Hex(-1)
+Debug.Print Hex(-256)
+Debug.Print Hex(-32768)
+Debug.Print Hex(-32769)
+Debug.Print Hex(-40000)
+Debug.Print Hex(-2147483648)
+Debug.Print Oct(-1)

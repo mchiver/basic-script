@@ -1,0 +1,7 @@
+Debug.Print Format(TimeSerial(0, 5, 0), "h:nn AM/PM")
+Debug.Print Format(TimeSerial(12, 5, 0), "h:nn AM/PM")
+Debug.Print Format(TimeSerial(11, 59, 59), "hh:nn:ss AM/PM")
+Debug.Print Format(TimeSerial(23, 0, 0), "h AM/PM")
+Debug.Print Format(TimeSerial(0, 5, 0), "hh:nn")
+Debug.Print Format(DateSerial(2026, 12, 14), "mmmm yyyy")
+Debug.Print Format(DateSerial(2026, 12, 14), "d mmm yy")

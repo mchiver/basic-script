@@ -1,0 +1,6 @@
+now green
+red>green x3
+green>amber x2
+amber>red x2
+error: no such light 3
+done 0

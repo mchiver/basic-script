@@ -1,0 +1,9 @@
+5 is true
+0 is false
+-1 is true
+0.1 is true
+numeric string is true
+zero string is false
+empty is false
+null is false
+not null is false

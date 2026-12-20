@@ -1,0 +1,6 @@
+handler, i=1
+continues inside if
+end of pass 1
+handler, i=2
+continues inside case
+end of pass 2

@@ -1,0 +1,5 @@
+# Line endings are LF everywhere: the conformance tests compare output exactly.
+* text=auto eol=lf
+
+# These programs test CRLF line endings, so they are kept byte for byte.
+tests/conformance/independent/lexical/crlf_*.bas -text

@@ -1,0 +1,15 @@
+Debug.Print 2 + 3 * 4
+Debug.Print (2 + 3) * 4
+Debug.Print 10 - 4 - 3
+Debug.Print 2 * 3 ^ 2
+Debug.Print -3 ^ 2 + 1
+Debug.Print 10 \ 3 * 2
+Debug.Print 10 Mod 3 * 2
+Debug.Print 7 \ 2 Mod 2
+Debug.Print 20 Mod 7 \ 2
+Debug.Print 10 + 7 Mod 4
+Debug.Print 17 \ 2 + 1
+Debug.Print 100 / 10 / 5
+Debug.Print 2 ^ 2 * 3
+Debug.Print 8 / 2 \ 3
+Debug.Print -7 Mod 3 + 1

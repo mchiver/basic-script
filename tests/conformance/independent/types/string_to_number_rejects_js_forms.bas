@@ -1,0 +1,5 @@
+Debug.Print IsNumeric("Infinity"); IsNumeric("-Infinity"); IsNumeric("NaN")
+Debug.Print IsNumeric("0x10"); IsNumeric("0b11"); IsNumeric("0o17"); IsNumeric("1_000")
+Debug.Print IsNumeric("1e"); IsNumeric("--5"); IsNumeric("5-"); IsNumeric("+"); IsNumeric("."); IsNumeric(" ")
+Debug.Print IsNumeric("1 2"); IsNumeric("12px"); IsNumeric("e5")
+Debug.Print IsNumeric("&HFF"); IsNumeric("1E3"); IsNumeric("-.5"); IsNumeric("+1.5e-3")

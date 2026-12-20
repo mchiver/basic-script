@@ -1,0 +1,7 @@
+Debug.Print DateAdd("m", 1, DateSerial(2026, 1, 31))
+Debug.Print DateAdd("m", 1, DateSerial(2024, 1, 31))
+Debug.Print DateAdd("m", 1, DateSerial(2026, 3, 31))
+Debug.Print DateAdd("m", -1, DateSerial(2026, 3, 31))
+Debug.Print DateAdd("yyyy", 1, DateSerial(2024, 2, 29))
+Debug.Print DateAdd("yyyy", 4, DateSerial(2024, 2, 29))
+Debug.Print DateAdd("m", 13, DateSerial(2026, 12, 31))

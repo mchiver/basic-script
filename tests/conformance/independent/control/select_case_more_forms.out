@@ -1,0 +1,3 @@
+five|small negative|small negative|non-zero|two ranges|two ranges|non-zero|zero
+empty is zero
+null falls to else

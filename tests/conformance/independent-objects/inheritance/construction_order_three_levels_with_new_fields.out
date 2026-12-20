@@ -1,0 +1,8 @@
+part made
+part made
+A init B has part: True
+B init
+A new 6
+B new 3
+C new 13
+13 False

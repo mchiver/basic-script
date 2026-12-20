@@ -1,0 +1,3 @@
+Debug.Print 0.000012345
+Debug.Print 0.0000099
+Debug.Print 123456789012345.6

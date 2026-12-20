@@ -1,0 +1,6 @@
+error 457: duplicate line P1
+error 13
+P1: widget = 10
+S1: service (1.5h) = 60
+P2: gadget = 19.99
+total 89.99

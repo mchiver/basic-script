@@ -1,0 +1,8 @@
+field: Base
+field: Derived
+arguments of MyBase.New, Level 0
+Class_Initialize of Base, Level 0
+Class_Initialize of Derived, Level 1
+New of Base(10), Level 2
+New of Derived, Level 10
+created, Level 10

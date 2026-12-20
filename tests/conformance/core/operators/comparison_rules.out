@@ -1,0 +1,10 @@
+TrueTrueFalseFalseTrue
+TrueFalseFalseFalse
+FalseTrueTrueFalseTrue
+TrueTrueTrueTrueTrue
+TrueTrueTrueTrue
+TrueTrueTrue
+FalseTrueTrue
+TrueTrueTrueTrue
+Null = Null is not True
+Null <> Null is not True either

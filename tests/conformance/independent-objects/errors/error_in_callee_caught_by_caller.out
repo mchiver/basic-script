@@ -1,0 +1,6 @@
+outer start
+middle start
+inner start
+outer caught 11
+outer continues
+end

@@ -1,0 +1,10 @@
+for 1
+for 2
+for 3
+after for, i=4
+do 1
+do 2
+after do, n=2
+each a
+each b
+after each

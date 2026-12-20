@@ -1,0 +1,107 @@
+== simple
+a
+b
+== colon
+a
+b
+c
+== ifblock_cond
+then
+after
+== elseif_cond
+elseif
+after
+== last_in_then
+then
+after
+== last_in_elseif
+elseif
+after
+== last_in_else
+else
+after
+== single_if_cond_else
+then
+after
+== single_if_then_fail
+then2
+after
+== single_if_else_fail
+else2
+after
+== single_if_last_then_fail
+then
+after
+== select_expr
+first
+after
+== select_last_in_case
+zero
+after
+== select_in_case_else
+else
+after
+== for_body_last
+i1
+i2
+after3
+== for_body_mid
+i1
+i2
+after3
+== do_while_cond
+body1
+body2
+body3
+after3
+== do_loop_until_cond
+body1
+after1
+== do_loop_while_cond_twice
+body1
+body2
+after2
+== while_wend_body
+after2
+== with_body
+1
+after
+== nested_if_in_for_in_select
+in if
+i1
+i2
+end case
+after
+== call_fail
+a
+fail1
+b
+c0
+== call_in_if_cond
+then
+fail1
+x
+after
+== exit_after_fail
+after2
+== goto_after_fail
+after
+== fail_before_label
+a
+after
+== for_each_body
+v1
+v2
+after
+== set_fail
+after Collection
+1
+== multi_line_stmt
+after
+== if_then_single_nested_block
+inner then
+rest of then
+after
+== last_stmt_of_proc
+a
+end

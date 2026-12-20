@@ -1,0 +1,11 @@
+True7030
+transfer failed (Account): Ann has only 70.00
+False7030
+True1300
+transfer failed (Overdraft): Bob would exceed the limit
+False1300
+transfer failed (Account): Deposit must be positive
+False1300
+  ledger: Bob +30.00
+  ledger: Bob +30.00
+  ledger: Bob -60.00

@@ -1,0 +1,9 @@
+Class A
+    Inherits C
+End Class
+Class B
+    Inherits A
+End Class
+Class C
+    Inherits B
+End Class

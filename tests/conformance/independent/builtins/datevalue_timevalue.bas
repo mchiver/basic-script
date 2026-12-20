@@ -1,0 +1,8 @@
+Debug.Print DateValue("12/14/2026")
+Debug.Print DateValue("12/14/2026 3:30:00 PM")
+Debug.Print TimeValue("3:30:00 PM")
+Debug.Print TimeValue("12/14/2026 3:30:00 PM")
+Debug.Print TimeValue("15:30")
+Debug.Print DateValue("1/5/2026") = DateSerial(2026, 1, 5)
+Debug.Print TimeValue("6:00:00 AM") = TimeSerial(6, 0, 0)
+Debug.Print Hour(TimeValue("11:15:20 PM")); Minute(TimeValue("11:15:20 PM")); Second(TimeValue("11:15:20 PM"))

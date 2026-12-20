@@ -1,0 +1,10 @@
+Debug.Print Mid("abc", 2, 1000000000)
+Debug.Print Left("abc", 1000000000)
+Debug.Print Right("abc", 1000000000)
+Debug.Print Asc(65)
+Debug.Print Chr(65.5); Chr(66.5)
+Debug.Print InStrRev("abcabc", "c", -1)
+Debug.Print InStr(3, "abcabc", "abc")
+Debug.Print InStr(2, "aaa", "a")
+Debug.Print InStrRev("aaa", "a", 2)
+Debug.Print "[" & Mid("abc", 4) & "]"; "[" & Mid("abc", 3, 0) & "]"

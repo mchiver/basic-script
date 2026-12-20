@@ -1,0 +1,7 @@
+Debug.Print StrComp("a", "b"); StrComp("b", "a"); StrComp("a", "a")
+Debug.Print StrComp("A", "a")
+Debug.Print StrComp("A", "a", vbTextCompare)
+Debug.Print StrComp("A", "a", vbBinaryCompare)
+Debug.Print StrComp("abc", "abd", 1); StrComp("ABD", "abc", 1)
+Debug.Print StrComp("ab", "abc")
+Debug.Print StrReverse("abc"); "|"; StrReverse(""); "|"; StrReverse("a"); "|"; StrReverse("ab cd")

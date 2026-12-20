@@ -1,0 +1,7 @@
+i=-2 total=-6
+i=-1 total=-18
+skip i=0
+i=0 total=-18
+i=1 total=-6
+i=2 total=0
+final 0

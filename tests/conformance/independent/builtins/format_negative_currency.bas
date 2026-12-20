@@ -1,0 +1,5 @@
+Debug.Print Format(-1234.5, "Currency")
+Debug.Print Format(0, "Currency")
+Debug.Print Format(-1234.5, "Standard")
+Debug.Print Format(-0.256, "Percent")
+Debug.Print Format(-1234.5, "Fixed")

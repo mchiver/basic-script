@@ -1,0 +1,7 @@
+Debug.Print InStrRev("hello", "l")
+Debug.Print InStrRev("hello", "z")
+Debug.Print InStrRev("hello", "l", 3)
+Debug.Print InStrRev("a.b.c", ".")
+Debug.Print InStrRev("hello", "h")
+Debug.Print InStrRev("hello", "lo")
+Debug.Print InStrRev("hello", "l", 2)

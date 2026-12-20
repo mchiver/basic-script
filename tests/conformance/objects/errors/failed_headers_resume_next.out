@@ -1,0 +1,8 @@
+If: Then part
+Select: first Case
+Do While: body
+For: body
+For Each: body
+With: body
+single-line If: Then part
+end, Err 11

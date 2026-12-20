@@ -1,0 +1,5 @@
+Dim t()
+ReDim t(1 To 2, 1 To 2)
+ReDim Preserve t(1 To 2, 1 To 5)
+Debug.Print UBound(t, 2)
+ReDim Preserve t(1 To 3, 1 To 5)

@@ -1,0 +1,7 @@
+Debug.Print DateSerial(2026, 13, 1)
+Debug.Print DateSerial(2026, 3, 0)
+Debug.Print DateSerial(2024, 3, 0)
+Debug.Print DateSerial(2024, 2, 30)
+Debug.Print DateSerial(2026, 0, 15)
+Debug.Print DateSerial(2026, 1, 32)
+Debug.Print DateSerial(2026, 12, 14 + 30)

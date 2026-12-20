@@ -1,0 +1,5 @@
+Debug.Print Format(1.5)
+Debug.Print Format("abc")
+Debug.Print Format(True)
+Debug.Print Format(DateSerial(2026, 3, 5))
+Debug.Print Format(100000)

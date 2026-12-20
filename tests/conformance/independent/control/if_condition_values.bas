@@ -1,0 +1,10 @@
+If 5 Then Debug.Print "5 is true"
+If 0 Then Debug.Print "0 is true" Else Debug.Print "0 is false"
+If -1 Then Debug.Print "-1 is true"
+If 0.1 Then Debug.Print "0.1 is true"
+If "1" Then Debug.Print "numeric string is true"
+If "0" Then Debug.Print "zero string is true" Else Debug.Print "zero string is false"
+Dim v
+If v Then Debug.Print "empty is true" Else Debug.Print "empty is false"
+If Null Then Debug.Print "null is true" Else Debug.Print "null is false"
+If Not Null Then Debug.Print "not null is true" Else Debug.Print "not null is false"

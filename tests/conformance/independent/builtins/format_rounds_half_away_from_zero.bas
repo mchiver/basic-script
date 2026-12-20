@@ -1,0 +1,7 @@
+Debug.Print Format(0.125, "0.00")
+Debug.Print Format(2.5, "0")
+Debug.Print Format(0.5, "0")
+Debug.Print Format(1.5, "0")
+Debug.Print Format(-2.5, "0")
+Debug.Print Format(3.5, "#")
+Debug.Print Format(0.375, "0.00")

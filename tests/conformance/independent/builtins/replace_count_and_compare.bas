@@ -1,0 +1,5 @@
+Debug.Print Replace("aaaa", "a", "b", 1, 2)
+Debug.Print Replace("aaaa", "a", "b", 1, 0)
+Debug.Print Replace("aaaa", "a", "b", 1, -1)
+Debug.Print Replace("Hello", "L", "x", 1, -1, vbTextCompare)
+Debug.Print Replace("Hello", "L", "x", 1, -1, vbBinaryCompare)

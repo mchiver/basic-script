@@ -1,0 +1,8 @@
+Ann could not withdraw 20: Insufficient funds [Account]
+Ann withdrew 15
+Bob withdrew 60
+  overdraw attempt of 60 on Bob
+Bob could not withdraw 60: Insufficient funds [CreditAccount]
+Ann: 0
+Bob: -60 (credit 100)
+5 Deposit must be positive

@@ -34,7 +34,7 @@ Nothing is published on a registry. A codebase takes the package from the reposi
 
 ```json
 "dependencies": {
-  "basic-script": "github:mchiver/basic-script#v1.0.0"
+  "basic-script": "github:mchiver/basic-script#v1.1.0"
 }
 ```
 
@@ -90,6 +90,44 @@ Load the nine files with script tags, in this order. The namespace is then `glob
 
 A host under Node that serves these files to a browser finds their names and folder in `BasicScript.FILES` and `BasicScript.FOLDER`.
 
+## Letting scripts reach outside
+
+By itself a script reaches nothing: no file, no program, no address. A host that wants its scripts to, hands them the access objects, which are apart from the engine, and answers the gate.
+
+```js
+const BasicScript = require('basic-script');
+const access = require('basic-script/access');
+
+const runtime = new BasicScript.Runtime({
+  maxSteps: 1000000,
+  maxMs: 10000,
+  host: {
+    // Asked before every act. Only true, at once or as a promise, lets it go on.
+    allow: async function (act) {
+      // act = { kind: 'file.read', target: 'C:\\work\\notes.txt', script: 'Example.bas', line: 3 }
+      return act.kind === 'file.read';
+    }
+  }
+});
+access.install(runtime, { files: { folder: 'C:/work' }, programs: { folder: 'C:/work' }, web: true });
+```
+
+`install` gives the scripts each object that is named, with its options or with `true`. One that is not named is not there.
+
+| Object | A script writes | The gate is asked | Options |
+|---|---|---|---|
+| `Files` | `Files.Read(name)`, `Files.Write name, text` | `file.read` or `file.write`, with the whole path | `folder`: where names that are not whole paths are taken from |
+| `Programs` | `Programs.Run(command)` gives what the command printed | `program.run`, with the command | `folder`: where it runs. `timeout`: milliseconds before it is stopped (60000) |
+| `Web` | `Web.Get(address)`, `Web.Post(address, text [, type])` give the text of the answer | `web.send`, with the address, and again for each address an answer points on to | `timeout`: milliseconds for one request (30000) |
+
+- **The gate is `host.allow(act)`.** It is asked before each act, every time: the engine remembers no answer. Remembering ("always for this plugin") and asking a person are the host's to build. A host without `allow` refuses everything.
+- A refusal is error 70, Permission denied, in the script, which it can handle with `On Error`. A file that is not there is error 53, a folder that is not there 76; a command that fails and an address that answers with a failure are error 440.
+- While a script waits for the gate's answer, its `maxMs` does not run. The act itself counts.
+- `Files` does not confine a script to its folder: a whole path and `..` are passed on, and the gate is told the path that results. Confining is the gate's answer.
+- `Programs.Run` hands the command to the shell of the machine. Whoever allows a command allows all of it.
+- A host with objects of its own that act outside puts them behind the same gate: call `runtime.ask(kind, target)` at once when the script calls, and return its promise, or one that follows from it. It resolves when allowed and fails with error 70 when not.
+- In a browser only `Web` exists: load `access/web.js` after the engine's files and hand the scripts `BasicScript.access.web(runtime)`. The browser's own rules about other sites still apply.
+
 ## Scripts to test against
 
 The package brings its 1,275 conformance programs, in the folder `BasicScript.PROGRAMS`: small `.bas` files in subfolders, some of which are meant to fail. A formatter, an editor or anything else built on the language can run over them. What each must print stays in the repository, with the tests.
@@ -109,12 +147,13 @@ A script cannot reach JavaScript by itself: not the constructors every object le
 - A script can change a plain object it is handed, and a function inside it is called when a script reads or calls that member; what the function returns reaches the script.
 - **Hand over data with `BasicScript.data(value)`.** It gives a copy that a script can read and can neither change nor call: objects and arrays are copied and frozen all the way down, functions are left out, and nothing in the copy leads back to the original. A script that writes to it gets error 440. Use it for every value a script is only meant to read, as a global or as an argument of `runtime.call`.
 - Hand over an object as it is only when the script is meant to act through it, and then every member of it, and everything those members return, is within the script's reach.
+- A script reaches files, programs and the internet only through objects the host hands it, and the ones of this package ask the host before each act (see above).
 - Without `maxMs` a script that waits on the host waits for ever, and without `maxSteps` one that loops never ends. Set both. A single call into the host that does not return cannot be stopped by either.
 
 ## Tests
 
 ```
-npm test                 the engine under Node: unit tests, 1,275 conformance programs, the examples of the reference
+npm test                 the engine under Node: unit tests, 1,275 conformance programs, the examples of the reference, the walls, the gate
 npm run test:browser     the same conformance programs in a browser
 ```
 
@@ -126,6 +165,7 @@ The browser tests use Playwright (`npm install`, then `npx playwright install ch
 |---|---|
 | `engine/` | The nine files of the engine. `engine/basic.js` says what each holds. |
 | `index.js` | The way in under Node. |
+| `access/` | What lets scripts reach files, programs and the internet, behind the gate. Apart from the engine. |
 | `bin/basic.js` | The command-line runner. |
 | `docs/language.md` | The language reference. |
 | `docs/basic-spec.md`, `basic-spec-objects.md`, `basic-spec-designer.md` | The specifications the engine was built from. |

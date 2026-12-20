@@ -106,6 +106,9 @@
       this.deadline = Infinity;
       /** The timer that ends a wait at the deadline. */
       this.timer = null;
+      /** Is it waiting for the host? And for how many answers of the gate, during which its time does not run? */
+      this.waiting = false;
+      this.asking = 0;
       this.awaiting = null;
       this.discard = false;
       this.raw = false;
@@ -147,6 +150,17 @@
     var x = err(B.ERR_TIME_LIMIT, 'the script ran longer than ' + thread.maxMs + ' ms');
     x.fatal = true;
     return x;
+  }
+
+  /** Where a thread is: the script and line of its innermost procedure that is the script's own. */
+  function position(thread) {
+    var frames = thread.frames;
+    for (var i = frames.length - 1; i >= 0; i--) {
+      var f = frames[i];
+      if (f.proc.hidden) continue;
+      return { script: f.proc.script, line: f.proc.lines[Math.max(f.pc - 1, 0)] };
+    }
+    return { script: undefined, line: undefined };
   }
 
   /** What was thrown inside the instruction loop, as a RuntimeError that has no position yet. */
@@ -1024,6 +1038,8 @@
       this._units = [];
       this._pending = [];
       this._threads = new Set();
+      /** The thread whose instructions are being executed right now, if any. */
+      this._current = null;
       this._runs = 0;
       this._line = '';
       this.rnd = undefined;
@@ -1142,6 +1158,55 @@
       Array.from(this._threads).forEach(function (thread) {
         thread.aborted = true;
         if (!thread.running) self._finish(thread, ABORTED);
+      });
+    }
+
+    /**
+     * The gate: asks the host whether a script may do something outside itself, before it is done.
+     * An object that reads a file, runs a program or sends to an address for a script calls this
+     * first, at once when the script calls it, and returns the promise (or one that follows from
+     * it) to the script, which waits.
+     *
+     * The host is asked through host.allow(act), with act = { kind, target, script, line }: what kind
+     * of act, on what, and the script and line it comes from. Only the answer true, given at once or
+     * as a promise, lets the act go on. Any other answer, an allow that fails, and a host without
+     * allow refuse it, and the script gets error 70, Permission denied, which it can handle.
+     *
+     * The engine remembers no answer: it asks every time. While a script waits for the answer its
+     * limit of time does not run.
+     * @returns {Promise} that resolves when the act is allowed, and rejects with error 70 when not
+     */
+    ask(kind, target) {
+      var self = this;
+      var thread = this._current;
+      var began = now();
+      var act = { kind: String(kind), target: String(target), script: undefined, line: undefined };
+      var reason = '';
+      if (thread !== null) thread.asking++;
+      /* A moment later the script is waiting, and its frames say where it is. */
+      return Promise.resolve().then(function () {
+        if (thread !== null) {
+          var at = position(thread);
+          act.script = at.script;
+          act.line = at.line;
+        }
+        if (typeof self.host.allow !== 'function') {
+          reason = 'the host allows nothing';
+          return false;
+        }
+        return self.host.allow(act);
+      }).then(function (answer) {
+        return answer === true;
+      }, function (e) {
+        reason = 'the host could not answer (' + (e && e.message ? e.message : String(e)) + ')';
+        return false;
+      }).then(function (allowed) {
+        if (thread !== null) {
+          thread.asking--;
+          if (thread.deadline !== Infinity) thread.deadline += now() - began;
+          self._arm(thread);
+        }
+        if (!allowed) throw err(70, act.kind + ' ' + act.target + (reason ? ': ' + reason : ''));
       });
     }
 
@@ -1566,12 +1631,15 @@
       if (thread.pendingError === null && now() >= thread.deadline) thread.pendingError = timeLimit(thread);
       thread.running = true;
       var status;
+      var outer = this._current;
+      this._current = thread;
       try {
         status = execute(this, thread);
       } catch (e) {
         thread.error = e;
         status = FAILED;
       }
+      this._current = outer;
       thread.running = false;
       if (thread.aborted && (status === YIELD || status === AWAIT)) status = ABORTED;
       if (status === YIELD) {
@@ -1580,17 +1648,11 @@
         var awaited = thread.awaiting;
         thread.awaiting = null;
         this._activity();
-        if (thread.deadline !== Infinity) {
-          /* A wait that outlasts the limit of time ends there; what the host was asked for is no longer waited for. */
-          thread.timer = setTimeout(function () {
-            thread.timer = null;
-            if (thread.finished) return;
-            thread.error = locate(thread, timeLimit(thread));
-            self._finish(thread, FAILED);
-          }, Math.max(0, thread.deadline - now()));
-        }
+        thread.waiting = true;
+        this._arm(thread);
         awaited.then(function (value) {
           if (thread.finished) return;
+          thread.waiting = false;
           if (thread.timer !== null) { clearTimeout(thread.timer); thread.timer = null; }
           try {
             if (!thread.discard) thread.stack[thread.sp++] = fromHost(value);
@@ -1600,6 +1662,7 @@
           self._pump(thread);
         }, function (reason) {
           if (thread.finished) return;
+          thread.waiting = false;
           if (thread.timer !== null) { clearTimeout(thread.timer); thread.timer = null; }
           thread.pendingError = H.hostError(reason);
           self._pump(thread);
@@ -1607,6 +1670,23 @@
       } else {
         this._finish(thread, status);
       }
+    }
+
+    /**
+     * Sets the timer that ends a wait at the thread's limit of time: when it waits for the host,
+     * has a limit, and is not waiting for an answer of the gate. What the host was asked for is
+     * then no longer waited for.
+     */
+    _arm(thread) {
+      var self = this;
+      if (thread.finished || !thread.waiting || thread.timer !== null || thread.asking > 0 || thread.deadline === Infinity) return;
+      thread.timer = setTimeout(function () {
+        thread.timer = null;
+        if (thread.finished || !thread.waiting) return;
+        if (thread.asking > 0) return;
+        thread.error = locate(thread, timeLimit(thread));
+        self._finish(thread, FAILED);
+      }, Math.max(0, thread.deadline - now()));
     }
 
     _finish(thread, status) {

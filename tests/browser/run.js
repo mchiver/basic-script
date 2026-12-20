@@ -27,11 +27,11 @@ function scenario(name, body) {
   scenarios.push({ name: name, body: body });
 }
 
-/** Serves the engine folder and the pages of this folder, and nothing else. */
+/** Serves the engine folder, access/web.js and the pages of this folder, and nothing else. */
 function createServer() {
   return http.createServer(function (request, response) {
     const name = decodeURIComponent(request.url.split('?')[0]);
-    const served = /^\/engine\/[\w.-]+\.js$/.test(name) || /^\/tests\/browser\/[\w.-]+\.html$/.test(name);
+    const served = /^\/engine\/[\w.-]+\.js$/.test(name) || name === '/access/web.js' || /^\/tests\/browser\/[\w.-]+\.html$/.test(name);
     const full = path.join(ROOT, name);
     if (!served || !fs.existsSync(full)) {
       response.writeHead(404, { 'Content-Type': 'text/plain' });

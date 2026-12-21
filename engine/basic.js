@@ -29,7 +29,7 @@
   'use strict';
 
   var B = root.BasicScript = root.BasicScript || {};
-  B.version = '1.2.0';
+  B.version = '0.1.0';
 
   /* ---- Errors --------------------------------------------------------- */
 

@@ -1,9 +1,25 @@
 {
-  "name": "basic-script",
-  "version": "1.2.0",
-  "private": true,
+  "name": "@mchiver/basic-script",
+  "version": "0.1.0",
   "description": "A Visual Basic 5 style scripting language that runs inside a JavaScript program, in a browser or under Node.",
+  "keywords": [
+    "basic",
+    "visual-basic",
+    "vb5",
+    "scripting",
+    "script-engine",
+    "interpreter",
+    "embeddable"
+  ],
   "license": "MIT",
+  "homepage": "https://github.com/mchiver/basic-script#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mchiver/basic-script.git"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
   "main": "index.js",
   "bin": {
     "basic-script": "bin/basic.js"
@@ -12,8 +28,10 @@
     "index.js",
     "engine",
     "bin",
-    "docs",
-    "tests/conformance/**/*.bas"
+    "docs/language.md",
+    "docs/basic-spec.md",
+    "docs/basic-spec-objects.md",
+    "docs/basic-notes.md"
   ],
   "engines": {
     "node": ">=18"

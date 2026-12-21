@@ -30,20 +30,16 @@ End Sub
 
 ## Taking it
 
-Nothing is published on a registry. A codebase takes the package from the repository, at a version, with a line in its `package.json`:
-
-```json
-"dependencies": {
-  "basic-script": "github:mchiver/basic-script#v1.2.0"
-}
+```
+npm install @mchiver/basic-script
 ```
 
-Each version is a tag in the repository, `v` and the number.
+Each version on npm is a tag in the repository, `v` and the number. The numbering began again at 0.1.0 when the package took this name.
 
 ## Using it under Node
 
 ```js
-const BasicScript = require('basic-script');
+const BasicScript = require('@mchiver/basic-script');
 
 async function main() {
   const runtime = new BasicScript.Runtime({
@@ -92,7 +88,7 @@ A host under Node that serves these files to a browser finds their names and fol
 
 ## Letting scripts reach outside
 
-The language reaches nothing outside a script: no file, no program, no address. It ships no object that does. A host that wants its scripts to reach outside hands them objects of its own, or the ones of [basic-script-access](https://github.com/mchiver/basic-script-access) (`Files`, `Programs`, `Web`), which is a package apart.
+The language reaches nothing outside a script: no file, no program, no address. It ships no object that does. A host that wants its scripts to reach outside hands them objects of its own, or the ones of [@mchiver/basic-script-access](https://github.com/mchiver/basic-script-access) (`Files`, `Programs`, `Web`), which is a package apart.
 
 What the engine has is the gate, which carries a question from such an object to the host:
 
@@ -120,15 +116,13 @@ runtime.setGlobal('Door', {
 - While a script waits for the answer, its `maxMs` does not run. The act itself counts.
 - **A host that gives no `allow` has no gate:** nothing is asked and everything proceeds. A host that hands its scripts objects that act outside gives the gate too.
 
-## Scripts to test against
-
-The package brings its 1,275 conformance programs, in the folder `BasicScript.PROGRAMS`: small `.bas` files in subfolders, some of which are meant to fail. A formatter, an editor or anything else built on the language can run over them. What each must print stays in the repository, with the tests.
-
 ## The command line
 
 ```
-node bin/basic.js [--call Name] [--max-steps N] file.bas [more.bas ...]
+npx @mchiver/basic-script [--call Name] [--max-steps N] file.bas [more.bas ...]
 ```
+
+Installed, the command is `basic-script`. In the repository it is `node bin/basic.js`.
 
 Compiles the files as one program, runs the code outside procedures in the order given, then calls the procedure named by `--call`. `Debug.Print` goes to standard output, errors to standard error as `file:line:column: message`, and the exit code is then 1.
 
@@ -161,7 +155,9 @@ The browser tests use Playwright (`npm install`, then `npx playwright install ch
 | `docs/language.md` | The language reference. |
 | `docs/basic-spec.md`, `basic-spec-objects.md`, `basic-spec-designer.md` | The specifications the engine was built from. |
 | `docs/basic-notes.md` | Notes from building it. |
-| `tests/` | The tests. `tests/conformance/` holds the conformance programs and what each must print. |
+| `tests/` | The tests. `tests/conformance/` holds the 1,275 conformance programs and what each must print. |
+
+The package on npm holds the engine, the way in, the command and the documents of the language. The tests, the conformance programs and the designer's specification are in the repository only.
 
 ## Licence
 

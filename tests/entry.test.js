@@ -23,7 +23,7 @@ function inNewProcess(source) {
 }
 
 test('package.json names index.js as the way in, and the runner as its command', function () {
-  assert.equal(PACKAGE.name, 'basic-script');
+  assert.equal(PACKAGE.name, '@mchiver/basic-script');
   assert.equal(PACKAGE.main, 'index.js');
   assert.ok(fs.existsSync(path.join(ROOT, PACKAGE.main)));
   assert.deepEqual(Object.keys(PACKAGE.bin), ['basic-script']);
@@ -31,18 +31,24 @@ test('package.json names index.js as the way in, and the runner as its command',
   assert.equal(PACKAGE.dependencies, undefined, 'the engine depends on nothing');
 });
 
-const PROGRAMS_ENTRY = 'tests/conformance/**/*.bas';
-
-test('everything the package hands over is listed in files; of the tests, only the conformance programs', function () {
+test('everything the package hands over is listed in files; nothing of the tests, and not the designer\'s document', function () {
   PACKAGE.files.forEach(function (name) {
-    if (name === PROGRAMS_ENTRY) return;
     assert.ok(fs.existsSync(path.join(ROOT, name)), name + ' is listed in files but is not there');
   });
-  assert.deepEqual(PACKAGE.files.filter(function (name) { return name.indexOf('tests') === 0; }), [PROGRAMS_ENTRY]);
+  assert.deepEqual(PACKAGE.files.filter(function (name) { return name.indexOf('tests') === 0; }), []);
+  assert.deepEqual(PACKAGE.files.filter(function (name) { return name.indexOf('designer') >= 0; }), []);
+  assert.equal(PACKAGE.files.indexOf('docs'), -1, 'the documents are listed one by one');
+  assert.ok(PACKAGE.files.indexOf('docs/language.md') >= 0);
   assert.ok(PACKAGE.files.indexOf('index.js') >= 0);
   assert.ok(PACKAGE.files.indexOf('engine') >= 0);
   assert.ok(PACKAGE.files.indexOf(PACKAGE.bin['basic-script'].split('/')[0]) >= 0);
-  assert.equal(PACKAGE.files.indexOf('tests'), -1);
+});
+
+test('package.json can be published: scoped, public, not private, and it says where it comes from', function () {
+  assert.equal(PACKAGE.private, undefined);
+  assert.deepEqual(PACKAGE.publishConfig, { access: 'public' });
+  assert.equal(PACKAGE.license, 'MIT');
+  assert.ok(PACKAGE.repository.url.indexOf('github.com/mchiver/basic-script') >= 0);
 });
 
 test('require gives the namespace, with the engine files and their folder', function () {
@@ -59,17 +65,10 @@ test('require gives the namespace, with the engine files and their folder', func
   assert.deepEqual(fs.readdirSync(engine.FOLDER).sort(), engine.FILES.slice().sort(), 'the folder holds the engine files and nothing else');
 });
 
-test('the package says where the conformance programs are', function () {
+test('the package does not offer the conformance programs; they are in the repository', function () {
   const engine = require(ROOT);
-  assert.equal(engine.PROGRAMS, path.join(ROOT, 'tests', 'conformance'));
-  let programs = 0;
-  (function walk(folder) {
-    fs.readdirSync(folder, { withFileTypes: true }).forEach(function (entry) {
-      if (entry.isDirectory()) walk(path.join(folder, entry.name));
-      else if (entry.name.endsWith('.bas')) programs++;
-    });
-  })(engine.PROGRAMS);
-  assert.ok(programs > 1000, programs + ' programs found');
+  assert.equal(engine.PROGRAMS, undefined);
+  assert.ok(fs.existsSync(path.join(ROOT, 'tests', 'conformance')));
 });
 
 test('requiring the package adds nothing to the globals of the program', function () {

@@ -1,0 +1,42 @@
+#!/usr/bin/env node
+/*
+ * Builds renderer/dist/ from the sources:
+ *
+ *   engine.js     the nine engine files of the repository, joined in load order (they are plain scripts)
+ *   lang.js       what an editor knows of the language: lang/*.js, after the engine
+ *   worker.js     the engine and src/worker.js: where programs run, so that the window never waits for one
+ *   renderer.js   src/main.js and CodeMirror, bundled
+ *
+ * The engine is read from the repository (../engine), not from npm: the editor is a part of it.
+ */
+'use strict';
+
+const fs = require('fs');
+const path = require('path');
+const esbuild = require('esbuild');
+
+const ROOT = path.resolve(__dirname, '..');
+const DIST = path.join(ROOT, 'renderer', 'dist');
+const BASIC = require(path.join(ROOT, '..', 'index.js'));
+const LANG = ['help', 'outline', 'assist', 'writing'];
+
+function join(files) {
+  return files.map(function (file) { return fs.readFileSync(file, 'utf8'); }).join('\n;\n');
+}
+
+function build() {
+  fs.rmSync(DIST, { recursive: true, force: true });
+  fs.mkdirSync(DIST, { recursive: true });
+  const engine = join(BASIC.FILES.map(function (name) { return path.join(BASIC.FOLDER, name); }));
+  fs.writeFileSync(path.join(DIST, 'engine.js'), engine);
+  fs.writeFileSync(path.join(DIST, 'lang.js'), join(LANG.map(function (name) { return path.join(ROOT, 'lang', name + '.js'); })));
+  fs.writeFileSync(path.join(DIST, 'worker.js'), engine + '\n;\n' + fs.readFileSync(path.join(ROOT, 'src', 'worker.js'), 'utf8'));
+  esbuild.buildSync({
+    absWorkingDir: ROOT, entryPoints: ['src/main.js'], outfile: 'renderer/dist/renderer.js',
+    bundle: true, format: 'iife', target: 'chrome140', charset: 'utf8', sourcemap: true, logLevel: 'warning'
+  });
+  fs.writeFileSync(path.join(DIST, 'engine-version.json'), JSON.stringify({ version: BASIC.version }) + '\n');
+}
+
+build();
+console.log('built renderer/dist');

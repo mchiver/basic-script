@@ -1,0 +1,31 @@
+/* What the window may ask of the main process. Nothing else of Node or Electron reaches it. */
+'use strict';
+
+const { contextBridge, ipcRenderer } = require('electron');
+
+const invoke = function (name) {
+  return function () { return ipcRenderer.invoke.apply(ipcRenderer, [name].concat(Array.from(arguments))); };
+};
+
+contextBridge.exposeInMainWorld('host', {
+  read: invoke('file:read'),
+  write: invoke('file:write'),
+  stat: invoke('file:stat'),
+  create: invoke('file:create'),
+  rename: invoke('file:rename'),
+  trash: invoke('file:trash'),
+  reveal: invoke('file:reveal'),
+  list: invoke('folder:list'),
+  sources: invoke('folder:sources'),
+  chooseFiles: invoke('dialog:open'),
+  chooseFolder: invoke('dialog:folder'),
+  chooseSave: invoke('dialog:save'),
+  ask: invoke('dialog:ask'),
+  readSettings: invoke('settings:read'),
+  writeSettings: invoke('settings:write'),
+  paths: invoke('app:path'),
+  allowClose: function () { ipcRenderer.send('app:close-ok'); },
+  onCommand: function (callback) {
+    ipcRenderer.on('command', function (event, command, argument) { callback(command, argument); });
+  }
+});

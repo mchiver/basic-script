@@ -1,0 +1,30 @@
+{
+  "name": "basic-script-editor",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A desktop editor for BasicScript: syntax colours, completion, tips, diagnostics, running.",
+  "license": "MIT",
+  "main": "main.js",
+  "scripts": {
+    "build": "node tools/build.js",
+    "start": "node tools/start.js",
+    "test": "node --test \"test/*.test.js\""
+  },
+  "devDependencies": {
+    "@codemirror/autocomplete": "6.20.4",
+    "@codemirror/commands": "6.11.2",
+    "@codemirror/language": "6.13.1",
+    "@codemirror/lint": "6.9.8",
+    "@codemirror/search": "6.7.3",
+    "@codemirror/state": "6.7.6",
+    "@codemirror/view": "6.44.3",
+    "@lezer/highlight": "1.2.5",
+    "electron": "45.8.2",
+    "esbuild": "0.28.2",
+    "playwright-core": "^1.56.0"
+  },
+  "allowScripts": {
+    "electron@45.8.2": true,
+    "esbuild@0.28.2": true
+  }
+}

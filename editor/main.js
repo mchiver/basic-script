@@ -1,0 +1,240 @@
+/*
+ * The main process: the window, the menu, files and settings. Everything the window may do
+ * outside itself goes through the handlers below, by the names preload.js gives it.
+ */
+'use strict';
+
+const { app, BrowserWindow, Menu, dialog, ipcMain, shell } = require('electron');
+const fs = require('fs');
+const path = require('path');
+
+const SOURCE = /\.(bas|cls|bs)$/i;
+const HOST_FILE = 'host.json';        // what the host hands to scripts; see src/host-api.js
+const SKIP = new Set(['node_modules', '.git']);
+const settingsFile = function () { return path.join(app.getPath('userData'), 'settings.json'); };
+let win = null;
+let closing = false;
+
+/* ---- files ----------------------------------------------------------------------- */
+
+function readJson(file, fallback) {
+  try {
+    return JSON.parse(fs.readFileSync(file, 'utf8'));
+  } catch (error) {
+    return fallback;
+  }
+}
+
+/** Lines end with "\n" in the editor; the file keeps whichever the user's file used. */
+function writeText(file, text, eol) {
+  fs.writeFileSync(file, eol === 'crlf' ? text.replace(/\n/g, '\r\n') : text, 'utf8');
+}
+
+function listFolder(folder) {
+  return fs.readdirSync(folder, { withFileTypes: true })
+    .filter(function (e) { return !e.name.startsWith('.') && !SKIP.has(e.name) && (e.isDirectory() || SOURCE.test(e.name)); })
+    .map(function (e) { return { name: e.name, path: path.join(folder, e.name), dir: e.isDirectory() }; })
+    .sort(function (a, b) { return a.dir === b.dir ? a.name.localeCompare(b.name) : (a.dir ? -1 : 1); });
+}
+
+/** Every source file under a folder, for what the editor knows of the whole program. */
+function sourcesUnder(folder, depth) {
+  let found = [];
+  listFolder(folder).forEach(function (e) {
+    if (!e.dir && SOURCE.test(e.name)) found.push(e.path);
+    else if (depth > 0) found = found.concat(sourcesUnder(e.path, depth - 1));
+  });
+  return found;
+}
+
+function register() {
+  ipcMain.handle('file:read', function (event, file) {
+    const raw = fs.readFileSync(file, 'utf8');
+    return { path: file, text: raw.replace(/^﻿/, '').replace(/\r\n?/g, '\n'), eol: raw.indexOf('\r\n') >= 0 ? 'crlf' : 'lf', mtime: fs.statSync(file).mtimeMs };
+  });
+  ipcMain.handle('file:write', function (event, file, text, eol) {
+    writeText(file, text, eol);
+    return fs.statSync(file).mtimeMs;
+  });
+  ipcMain.handle('file:stat', function (event, file) {
+    try {
+      return fs.statSync(file).mtimeMs;
+    } catch (error) {
+      return null;
+    }
+  });
+  ipcMain.handle('file:create', function (event, file, content) {
+    fs.writeFileSync(file, content || '', { flag: 'wx' });
+    return file;
+  });
+  ipcMain.handle('file:rename', function (event, from, to) {
+    if (fs.existsSync(to)) throw new Error('There is a file of that name already.');
+    fs.renameSync(from, to);
+    return to;
+  });
+  ipcMain.handle('file:trash', async function (event, file) {
+    await shell.trashItem(file);
+  });
+  ipcMain.handle('file:reveal', function (event, file) {
+    shell.showItemInFolder(file);
+  });
+  ipcMain.handle('folder:list', function (event, folder) {
+    return listFolder(folder);
+  });
+  ipcMain.handle('folder:sources', function (event, folder) {
+    return sourcesUnder(folder, 4).slice(0, 500);
+  });
+  ipcMain.handle('dialog:open', async function () {
+    const result = await dialog.showOpenDialog(win, { properties: ['openFile', 'multiSelections'], filters: [{ name: 'BASIC', extensions: ['bas', 'cls', 'bs'] }, { name: 'All files', extensions: ['*'] }] });
+    return result.canceled ? [] : result.filePaths;
+  });
+  ipcMain.handle('dialog:folder', async function () {
+    const result = await dialog.showOpenDialog(win, { properties: ['openDirectory', 'createDirectory'] });
+    return result.canceled ? null : result.filePaths[0];
+  });
+  ipcMain.handle('dialog:save', async function (event, suggested) {
+    const result = await dialog.showSaveDialog(win, { defaultPath: suggested, filters: [{ name: 'BASIC', extensions: ['bas'] }, { name: 'All files', extensions: ['*'] }] });
+    return result.canceled ? null : result.filePath;
+  });
+  ipcMain.handle('dialog:ask', async function (event, options) {
+    const result = await dialog.showMessageBox(win, { type: 'question', noLink: true, cancelId: options.cancel, defaultId: 0, buttons: options.buttons, message: options.message, detail: options.detail });
+    return result.response;
+  });
+  ipcMain.handle('settings:read', function () { return readJson(settingsFile(), {}); });
+  ipcMain.handle('settings:write', function (event, value) {
+    fs.mkdirSync(path.dirname(settingsFile()), { recursive: true });
+    fs.writeFileSync(settingsFile(), JSON.stringify(value, null, 2));
+  });
+  ipcMain.handle('app:path', function () { return { home: app.getPath('home'), docs: app.getPath('documents'), sep: path.sep }; });
+  ipcMain.on('app:close-ok', function () {
+    closing = true;
+    if (win) win.close();
+  });
+}
+
+/* ---- window and menu ------------------------------------------------------------------ */
+
+function send(command, argument) {
+  if (win && !win.isDestroyed()) win.webContents.send('command', command, argument);
+}
+
+function menu() {
+  const item = function (label, command, accelerator, extra) {
+    return Object.assign({ label: label, accelerator: accelerator, click: function () { send(command); } }, extra || {});
+  };
+  const mac = process.platform === 'darwin';
+  return Menu.buildFromTemplate([
+    ...(mac ? [{ role: 'appMenu' }] : []),
+    {
+      label: '&File', submenu: [
+        item('&New File', 'file.new', 'CmdOrCtrl+N'),
+        item('&Open File…', 'file.open', 'CmdOrCtrl+O'),
+        item('Open &Folder…', 'folder.open', 'CmdOrCtrl+Alt+O'),
+        { type: 'separator' },
+        item('&Save', 'file.save', 'CmdOrCtrl+S'),
+        item('Save &As…', 'file.saveAs', 'CmdOrCtrl+Shift+S'),
+        item('Save A&ll', 'file.saveAll', 'CmdOrCtrl+Alt+S'),
+        { type: 'separator' },
+        item('&Close Tab', 'tab.close', 'CmdOrCtrl+W'),
+        item('&Settings…', 'settings.open', 'CmdOrCtrl+,'),
+        { type: 'separator' },
+        mac ? { role: 'close' } : { role: 'quit' }
+      ]
+    },
+    {
+      label: '&Edit', submenu: [
+        { role: 'undo' }, { role: 'redo' }, { type: 'separator' }, { role: 'cut' }, { role: 'copy' }, { role: 'paste' }, { role: 'selectAll' },
+        { type: 'separator' },
+        item('&Find…', 'edit.find', 'CmdOrCtrl+F', { registerAccelerator: false }),
+        item('&Replace…', 'edit.replace', 'CmdOrCtrl+H', { registerAccelerator: false }),
+        item('Find in &Files…', 'search.files', 'CmdOrCtrl+Shift+F'),
+        { type: 'separator' },
+        item('&Format Document', 'edit.format', 'Shift+Alt+F', { registerAccelerator: false }),
+        item('&Toggle Comment', 'edit.comment', 'CmdOrCtrl+/', { registerAccelerator: false })
+      ]
+    },
+    {
+      label: '&Go', submenu: [
+        item('Go to &Line…', 'go.line', 'CmdOrCtrl+G'),
+        item('Go to &Symbol in File…', 'go.symbol', 'CmdOrCtrl+Shift+O'),
+        item('Go to &Definition', 'go.definition', 'F12', { registerAccelerator: false }),
+        item('Go to &File…', 'go.file', 'CmdOrCtrl+P'),
+        { type: 'separator' },
+        item('&Next Problem', 'go.nextProblem', 'F8'),
+        item('&Previous Problem', 'go.previousProblem', 'Shift+F8'),
+        { type: 'separator' },
+        item('Next Tab', 'tab.next', 'CmdOrCtrl+PageDown'),
+        item('Previous Tab', 'tab.previous', 'CmdOrCtrl+PageUp')
+      ]
+    },
+    {
+      label: '&Run', submenu: [
+        item('&Run Program', 'run.start', 'F5'),
+        item('Run &Current File Only', 'run.file', 'CmdOrCtrl+F5'),
+        item('Run &Procedure…', 'run.procedure'),
+        item('&Stop', 'run.stop', 'Shift+F5'),
+        { type: 'separator' },
+        item('&Check Program', 'run.check', 'F7'),
+        item('&Clear Output', 'output.clear')
+      ]
+    },
+    {
+      label: '&View', submenu: [
+        item('Command &Palette…', 'palette.open', 'CmdOrCtrl+Shift+P'),
+        { type: 'separator' },
+        item('&Explorer', 'view.explorer', 'CmdOrCtrl+Shift+E'),
+        item('&Outline', 'view.outline', 'CmdOrCtrl+Shift+U'),
+        item('&Reference', 'view.reference', 'CmdOrCtrl+Shift+R'),
+        item('&Problems', 'view.problems', 'CmdOrCtrl+Shift+M'),
+        item('O&utput', 'view.output', 'CmdOrCtrl+Shift+Y'),
+        item('Toggle &Sidebar', 'view.sidebar', 'CmdOrCtrl+B'),
+        { type: 'separator' },
+        item('Zoom &In', 'view.zoomIn', 'CmdOrCtrl+=', { registerAccelerator: false }),
+        item('Zoom &Out', 'view.zoomOut', 'CmdOrCtrl+-', { registerAccelerator: false }),
+        item('&Reset Zoom', 'view.zoomReset', 'CmdOrCtrl+0'),
+        item('Toggle &Theme', 'view.theme'),
+        { type: 'separator' },
+        { role: 'toggleDevTools' }, { role: 'togglefullscreen' }
+      ]
+    },
+    {
+      label: '&Help', submenu: [
+        item('Language &Reference', 'help.reference', 'F1'),
+        item('&About', 'help.about')
+      ]
+    }
+  ]);
+}
+
+function open() {
+  win = new BrowserWindow({
+    width: 1280, height: 820, minWidth: 640, minHeight: 420, show: false, title: 'BasicScript Editor',
+    backgroundColor: '#1e1f22',
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: false }
+  });
+  win.setMenuBarVisibility(true);
+  win.loadFile(path.join(__dirname, 'renderer', 'index.html'));
+  win.once('ready-to-show', function () { win.show(); });
+  // Dirty tabs get their question first: the window asks, and answers app:close-ok when it may go.
+  win.on('close', function (event) {
+    if (closing) return;
+    event.preventDefault();
+    send('app.closing');
+  });
+  win.on('closed', function () { win = null; });
+  // Links never take the editor's window anywhere.
+  win.webContents.setWindowOpenHandler(function (details) {
+    if (/^https?:/.test(details.url)) shell.openExternal(details.url);
+    return { action: 'deny' };
+  });
+  win.webContents.on('will-navigate', function (event) { event.preventDefault(); });
+}
+
+app.whenReady().then(function () {
+  register();
+  Menu.setApplicationMenu(menu());
+  open();
+  app.on('activate', function () { if (!BrowserWindow.getAllWindows().length) open(); });
+});
+
+app.on('window-all-closed', function () { app.quit(); });

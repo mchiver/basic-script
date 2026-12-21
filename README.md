@@ -155,6 +155,7 @@ The browser tests use Playwright (`npm install`, then `npx playwright install ch
 | `docs/language.md` | The language reference. |
 | `docs/basic-spec.md`, `basic-spec-objects.md`, `basic-spec-designer.md` | The specifications the engine was built from. |
 | `docs/basic-notes.md` | Notes from building it. |
+| `editor/` | A desktop editor for the language (Electron, CodeMirror). Not in the npm package. See [editor/README.md](editor/README.md). |
 | `tests/` | The tests. `tests/conformance/` holds the 1,275 conformance programs and what each must print. |
 
 The package on npm holds the engine, the way in, the command and the documents of the language. The tests, the conformance programs and the designer's specification are in the repository only.

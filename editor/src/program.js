@@ -1,0 +1,112 @@
+/*
+ * The program as the editor knows it: every file of it, open or not, in one BasicScript.Project
+ * (lang/assist.js), and the mistakes that only the whole program shows.
+ *
+ * Files are known by a key: their path, or "untitled-1.bas" while they have none.
+ */
+export class Program {
+  constructor(B) {
+    this.B = B;
+    this.project = new B.Project(null);
+    this.found = new Map();           // key -> { text, errors } what linking found, good for as long as the text is the same
+    this.listeners = new Set();
+    this.world = null;
+  }
+
+  on(listener) {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  }
+
+  changed(key) {
+    this.listeners.forEach(function (listener) { listener(key); });
+  }
+
+  /**
+   * What the host hands to scripts (host-api.js): { designers, types, globals }, or null for nothing.
+   * Linking is told of the globals, so that a name the host provides is not an undefined variable.
+   */
+  setWorld(world) {
+    this.world = world;
+    this.project.setWorld(world);
+    this.changed(null);
+  }
+
+  setOptions(options) {
+    this.project.setOptions(options);
+  }
+
+  has(key) {
+    return this.project.text(key) !== null;
+  }
+
+  text(key) {
+    return this.project.text(key);
+  }
+
+  names() {
+    return this.project.names();
+  }
+
+  set(key, text) {
+    if (this.project.set(key, text)) this.changed(key);
+  }
+
+  remove(key) {
+    this.found.delete(key);
+    this.project.remove(key);
+    this.changed(key);
+  }
+
+  rename(from, to) {
+    const text = this.project.text(from);
+    this.remove(from);
+    if (text !== null) this.set(to, text);
+  }
+
+  /**
+   * Links all the files as a program would be, without running anything. A file that does not
+   * compile on its own is left out; its own mistakes are shown in it. What linking finds
+   * is kept for the files it names.
+   */
+  check() {
+    const B = this.B;
+    const runtime = new B.Runtime({});
+    if (this.world) this.world.globals.forEach((g) => runtime.setGlobal(g.name, {}));
+    const texts = new Map();
+    this.names().forEach((key) => {
+      const text = this.text(key);
+      try {
+        runtime.load(B.compile(text, { name: key }));
+        texts.set(key, text);
+      } catch (error) {
+        texts.set(key, text);
+      }
+    });
+    let errors = [];
+    try {
+      runtime.link();
+    } catch (error) {
+      errors = error.errors || [{ script: null, line: 1, column: 0, message: error.message }];
+    }
+    this.found = new Map();
+    texts.forEach((text, key) => {
+      this.found.set(key, { text, errors: errors.filter((e) => e.script === key) });
+    });
+    this.changed(null);
+    return errors;
+  }
+
+  /** Everything wrong in a file, in order: [{ from, to, line, message }]. */
+  mistakes(key) {
+    const list = this.project.mistakes(key);
+    const found = this.found.get(key);
+    if (found && found.text === this.text(key)) {
+      found.errors.forEach((error) => {
+        const at = this.project.locate(key, error);
+        if (!list.some((m) => m.line === at.line && m.message === at.message)) list.push(at);
+      });
+    }
+    return list.sort((a, b) => a.from - b.from);
+  }
+}

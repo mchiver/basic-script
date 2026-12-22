@@ -17,13 +17,13 @@ UTF-8 JSON, one message per line (`\n`). `JSON.stringify` never writes a raw new
 ## Handshake
 
 ```
-front → host   { type: 'hello', protocol: 1, role: 'studio' | 'runner' }
+front → host   { type: 'hello', protocol: 1, role: 'studio' | 'runner', pauseOnError }
 host → front   { type: 'welcome', protocol: 1, host: { name, version }, source, world }
 ```
 
 - If the protocols differ, the host sends `{ type: 'refused', message }` and closes. The versions must match exactly: a lower one is not served, and `message` says which side is older (decided 2026-12-22; to be looked at again when there is a version 2).
 - `source` says where scripts live:
-  - `{ kind: 'folder', path }`: the front end opens the folder as it does now. The host reads the files from disk when it runs.
+  - `{ kind: 'folder', path }`: the front end opens the folder as it does now. The host reads the files from disk when it runs. A script's name, in every message, is its path within the folder, with `/` (`forms/Main.bas`), and the host loads it under that name.
   - `{ kind: 'files', files: [{ name, text }], canManage? }`: the host holds the scripts; the front end edits them in memory (see "Scripts held by the host").
 - `world` is the host's definitions in the format `src/host-api.js` checks (`{ globals, types }`; `normalize` turns it into what `Project.setWorld` takes). The host may send a new one at any time: `{ type: 'world', world }`. Problems found in it (`normalize` gives them) are shown by the front end.
 
@@ -73,6 +73,7 @@ Breakpoints belong to the connection, not to a run: they apply to every run, inc
 
 ```
 front → host   { type: 'breakpoints', script, lines }               the breakpoints of one file, from now on
+front → host   { type: 'pauseOnError', value }                      also given in `hello`
 host → front   { type: 'breakpoints', script, asked, used }         where they ended up (a line with no statement moves down)
 host → front   { type: 'paused', run, reason, script, line, stack, error }
                { type: 'resumed', run }

@@ -6,6 +6,7 @@
 
 const { app, BrowserWindow, Menu, dialog, ipcMain, shell } = require('electron');
 const fs = require('fs');
+const net = require('net');
 const path = require('path');
 
 const SOURCE = /\.(bas|cls|bs)$/i;
@@ -13,6 +14,11 @@ const SKIP = new Set(['node_modules', '.git']);
 const settingsFile = function () { return path.join(app.getPath('userData'), 'settings.json'); };
 let win = null;
 let closing = false;
+let pipe = null;
+
+/* A host application launches the editor with --pipe <name> (PROTOCOL.md). */
+const pipeAt = process.argv.indexOf('--pipe');
+const pipeName = pipeAt >= 0 ? process.argv[pipeAt + 1] : null;
 
 /* ---- files ----------------------------------------------------------------------- */
 
@@ -105,10 +111,42 @@ function register() {
     fs.writeFileSync(settingsFile(), JSON.stringify(value, null, 2));
   });
   ipcMain.handle('app:path', function () { return { home: app.getPath('home'), docs: app.getPath('documents'), sep: path.sep }; });
+  ipcMain.handle('pipe:connect', function () { return connectPipe(); });
+  ipcMain.on('pipe:send', function (event, message) { if (pipe) pipe.write(JSON.stringify(message) + '\n'); });
+  ipcMain.on('pipe:close', function () { if (pipe) pipe.end(); });
   ipcMain.on('app:close-ok', function () {
     closing = true;
     if (win) win.close();
   });
+}
+
+/* ---- the pipe to a host ---------------------------------------------------------------- */
+
+function toWindow(channel, value) {
+  if (win && !win.isDestroyed()) win.webContents.send(channel, value);
+}
+
+/** Connects when the window is ready to hear: false when there is no host. Messages are lines of JSON. */
+function connectPipe() {
+  if (!pipeName || pipe) return false;
+  let buffered = '';
+  const socket = pipe = net.connect(pipeName);
+  socket.setEncoding('utf8');
+  socket.on('data', function (text) {
+    const lines = (buffered + text).split('\n');
+    buffered = lines.pop();
+    lines.forEach(function (line) {
+      let message = null;
+      try { message = JSON.parse(line); } catch (error) { console.error('Not a message from the host:', line.slice(0, 200)); }
+      if (message && typeof message === 'object') toWindow('pipe:message', message);
+    });
+  });
+  socket.on('error', function (error) { console.error('The pipe to the host:', error.message); });
+  socket.on('close', function () {
+    if (pipe === socket) pipe = null;
+    toWindow('pipe:closed');
+  });
+  return true;
 }
 
 /* ---- window and menu ------------------------------------------------------------------ */

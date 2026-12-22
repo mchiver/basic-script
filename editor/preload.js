@@ -24,6 +24,17 @@ contextBridge.exposeInMainWorld('host', {
   readSettings: invoke('settings:read'),
   writeSettings: invoke('settings:write'),
   paths: invoke('app:path'),
+  pipe: {
+    connect: invoke('pipe:connect'),
+    send: function (message) { ipcRenderer.send('pipe:send', message); },
+    close: function () { ipcRenderer.send('pipe:close'); },
+    onMessage: function (callback) {
+      ipcRenderer.on('pipe:message', function (event, message) { callback(message); });
+    },
+    onClose: function (callback) {
+      ipcRenderer.on('pipe:closed', function () { callback(); });
+    }
+  },
   allowClose: function () { ipcRenderer.send('app:close-ok'); },
   onCommand: function (callback) {
     ipcRenderer.on('command', function (event, command, argument) { callback(command, argument); });

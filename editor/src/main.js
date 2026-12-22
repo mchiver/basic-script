@@ -9,6 +9,7 @@ import { nextDiagnostic, previousDiagnostic } from '@codemirror/lint';
 import { toggleComment } from '@codemirror/commands';
 import { createKit } from './editor.js';
 import { Program } from './program.js';
+import { hostLink } from './host-link.js';
 import { Lists } from './lists.js';
 import { el, quickPick, contextMenu, toast } from './ui.js';
 import { SCHEMA, loadSettings, saveSettings } from './settings.js';
@@ -23,6 +24,8 @@ const app = {
   problems: new Map(), views: {}, side: 'explorer', panel: 'output', worker: null, running: false,
   breakpoints: new Map(),        // key -> [line]
   ran: new Map(),                // key -> the text the running program was started with
+  link: null,                    // the connection to a host, when launched by one
+  launched: false,
   paused: null                   // while the debugger holds the program: { reason, stack, frame }
 };
 
@@ -33,8 +36,12 @@ const isUntitled = (doc) => !doc.path;
 /* ---- settings and looks ------------------------------------------------------------------------ */
 
 function persist() {
+  // A window a host launched leaves what was open the last time the editor ran on its own.
+  const was = app.store.session || {};
   app.store.session = {
-    folder: app.folder, files: app.docs.filter((d) => d.path).map((d) => d.path), active: app.active && app.active.path,
+    folder: app.launched ? was.folder : app.folder,
+    files: app.launched ? was.files : app.docs.filter((d) => d.path).map((d) => d.path),
+    active: app.launched ? was.active : app.active && app.active.path,
     side: app.side, sideOpen: !$('sidebar').hidden, panel: app.panel, panelOpen: !$('panel').hidden,
     sideWidth: $('sidebar').offsetWidth, panelHeight: $('panel').offsetHeight,
     breakpoints: Object.fromEntries(Array.from(app.breakpoints).filter(([key]) => !/^untitled/.test(key)))
@@ -57,6 +64,7 @@ function applyLooks() {
 
 function change(key, value) {
   app.store.values[key] = value;
+  if (key === 'pauseOnError' && connected()) app.link.pauseOnError(value);
   applyLooks();
   persistSoon();
 }
@@ -594,13 +602,37 @@ function splitter(node, onMove) {
   });
 }
 
+/* ---- a host ------------------------------------------------------------------------------------------------------------- */
+
+const connected = () => !!(app.link && app.link.ready);
+
+/* Changed, or never saved: text a host does not have. */
+const changed = (key) => app.docs.some((d) => d.key === key && (!d.path || isDirty(d)));
+
+async function connectHost() {
+  app.link = hostLink(app, {
+    settings, changed, openFolder, showFailure, held, released, answered, moveBreakpoints,
+    check: () => scheduleCheck(0),
+    changedState: () => { app.running = app.link.running; app.views.debug.refresh(); drawStatus(); }
+  });
+  app.launched = await app.link.connect();
+  return app.launched;
+}
+
 /* ---- running ------------------------------------------------------------------------------------------------------------ */
 
 function run(scope, call) {
-  if (app.running) stop();
+  if (app.running && !connected()) stop();
   const keys = scope === 'file' && app.active ? [app.active.key] : app.program.names();
   if (!keys.length) return toast('There is nothing to run.');
   const s = settings();
+  if (connected()) {
+    app.program.setFailure(null);
+    scheduleCheck(0);
+    if (s.clearOutput) app.views.output.clear();
+    showPanel('output', true);
+    return app.link.run(scope, call, keys);
+  }
   const files = keys.map((key) => ({ name: key, text: app.program.text(key) }));
   app.program.setFailure(null);
   scheduleCheck(0);
@@ -654,6 +686,7 @@ function ended(worker) {
 }
 
 function stop() {
+  if (connected()) return app.link.stop();
   if (!app.worker) return;
   const worker = app.worker;
   ended(worker);
@@ -667,9 +700,10 @@ let asked = 0;
 
 /** A question to the paused program: 'variables', 'expand' or 'lookup'. */
 function ask(what, more) {
-  if (!app.worker || !app.paused) return Promise.resolve(null);
+  if (!(app.worker || connected()) || !app.paused) return Promise.resolve(null);
   const id = ++asked;
-  app.worker.postMessage({ type: 'ask', id, what, ...more });
+  if (connected()) app.link.ask(id, what, more);
+  else app.worker.postMessage({ type: 'ask', id, what, ...more });
   return new Promise((resolve) => asking.set(id, resolve));
 }
 app.ask = ask;
@@ -717,8 +751,9 @@ function showPausedLine() {
 }
 
 function debugAction(action) {
-  if (!app.worker) return;
+  if (!(app.worker || connected())) return;
   if (action !== 'pause' && !app.paused) return;
+  if (connected()) return app.link.debug(action);
   app.worker.postMessage({ type: 'debug', action });
 }
 
@@ -727,6 +762,7 @@ function onBreakpoints(key, lines) {
   if (old.join() === lines.join()) return;
   if (lines.length) app.breakpoints.set(key, lines);
   else app.breakpoints.delete(key);
+  if (connected()) app.link.breakpoints(key, lines);
   // A running program has the text it was started with: line numbers of a changed one would not fit it.
   if (app.worker && app.program.text(key) === app.ran.get(key)) app.worker.postMessage({ type: 'breakpoints', script: key, lines });
   persistSoon();
@@ -895,7 +931,7 @@ async function closeWindow() {
     activate(doc);
     if (!(await settle(doc))) return;
   }
-  stop();
+  if (!connected()) stop();          // closing the pipe stops what the editor holds
   await persist();
   host.allowClose();
 }
@@ -995,7 +1031,12 @@ async function start() {
   window.addEventListener('focus', () => { if (app.folder) app.reloadFolder(); if (settings().autoSave) app.docs.forEach((d) => { if (d.path && isDirty(d)) save(d); }); });
   window.addEventListener('blur', () => { if (settings().autoSave) app.docs.forEach((d) => { if (d.path && isDirty(d)) save(d); }); });
 
-  // What was open last time.
+  // Launched by a host, the editor opens what the host says; otherwise what was open last time.
+  window.app = app;       // for the tests and for the curious: window.app in the developer tools
+  if (await connectHost()) {
+    activate(null);
+    return showPanel('output', true);
+  }
   if (session.folder) { app.folder = session.folder; await loadFolder().catch(() => { app.folder = null; }); }
   for (const path of session.files || []) {
     try { if ((await host.stat(path)) === null) continue; const file = await host.read(path); const doc = makeDoc({ path, text: file.text, eol: file.eol, mtime: file.mtime }); app.docs.push(doc); } catch (error) { /* gone */ }
@@ -1003,7 +1044,6 @@ async function start() {
   app.views.explorer.refresh();
   activate(app.docs.find((d) => d.path === session.active) || app.docs[0] || null);
   scheduleCheck(0);
-  window.app = app;       // for the tests and for the curious: window.app in the developer tools
 }
 
 start();

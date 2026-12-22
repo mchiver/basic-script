@@ -8,6 +8,7 @@
   "scripts": {
     "build": "node tools/build.js",
     "start": "node tools/start.js",
+    "demo": "node tools/host-demo.js",
     "test": "node --test \"test/*.test.js\""
   },
   "devDependencies": {

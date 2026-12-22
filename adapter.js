@@ -205,8 +205,7 @@ class Link {
       }
       this._attached.add(attached);
     }
-    this._pauseOnError = m.pauseOnError === true;
-    this._attached.forEach((a) => { a.debug.pauseOnError = this._pauseOnError; });
+    this._setPauseOnError(m.pauseOnError === true);
     const run = this._begin(attached, { cause: 'request', request: m.request, call: m.call });
     this._follow(run, this._execute(run, m).finally(() => {
       if (attached !== this._live) {
@@ -246,6 +245,11 @@ class Link {
   }
 
   /* ---- Debugger ---- */
+
+  _setPauseOnError(value) {
+    this._pauseOnError = value;
+    this._attached.forEach(function (a) { a.debug.pauseOnError = value; });
+  }
 
   _setBreakpoints(script, lines) {
     this._breakpoints.set(script, lines);
@@ -332,6 +336,7 @@ class Link {
       return;
     }
     this.socket = socket;
+    this._setPauseOnError(m.pauseOnError === true);
     this._live.runtime.link();
     this._send({
       type: 'welcome', protocol: PROTOCOL,
@@ -352,6 +357,7 @@ class Link {
     } else if (m.type === 'breakpoints') this._setBreakpoints(m.script, m.lines);
     else if (m.type === 'debug') this._debug(m);
     else if (m.type === 'ask') this._ask(m);
+    else if (m.type === 'pauseOnError') this._setPauseOnError(m.value === true);
     else if (m.type === 'save') this._send({ type: 'save-failed', name: m.name, message: 'This application cannot save scripts yet.' });
     else if (m.type === 'create' || m.type === 'delete' || m.type === 'rename') {
       this._send({ type: 'manage-failed', action: m.type, name: m.name, message: 'This application cannot do that yet.' });

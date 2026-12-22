@@ -26,6 +26,10 @@ For whoever continues this (a later session, or a person). README.md says what t
 - **F5 with a host runs the unsaved text, for that run only**; the host's saved scripts and events are unaffected (the user's decision, 2026-12-22).
 - **The host decides when a saved file takes effect**; the Studio tells it what changed (`changed`), and it may reload (the user's decisions, 2026-12-22).
 - **Protocol versions must match exactly** for now (the user's decision, 2026-12-22).
+- **The Runner is the Studio with a command line switch**, not an app of its own (the user's decision, 2026-12-22, in place of the three products' separate Runner).
+- **Finalizing the Library is important** (the user, 2026-12-22): it is the next large piece.
+- **The Library** (the user's decisions, 2026-12-22): it runs in any web page, Electron included; an application gets the whole workbench, with parts it can switch off; it works with **real folders only** (the application does not supply file functions of its own). Chrome, Edge and Electron only is fine: Firefox and Safari lack the folder picker, and get a message.
+- Perhaps one day, not now: a "Debug" button on an application's error popup. A run that has ended cannot be looked into, so the failed run would have to be held while the popup is up and the Studio starts.
 - An unconnected Runner or Studio **ignores any `host.json`** (it is not read at all) and knows no host: the world is empty (`{}`), so the host is undefined; a reference to a host member is a mistake. Host definitions come only from a connection, in the format `src/host-api.js` checks.
 
 ## How it fits together
@@ -56,6 +60,16 @@ See the table in README.md. The parts that are easy to get wrong:
 - Untitled tabs count as part of the program while open, so a scratch file with its own `Main` conflicts with a folder's `Main` when you run. Possibly wrong; decide with the user.
 
 ## Next, in order
+
+**The Library comes first** (see Decisions). Steps, each leaving the Studio working as before:
+
+1. Split `src/main.js`: a workbench that draws into an element it is given and reaches files and dialogs through one internal layer, and a Studio shell around it (startup, native menu, pipe).
+2. Keep the styles inside that element, so that an embedding page is not touched.
+3. Switches for the parts (explorer, outline, output, debugger, ...).
+4. Run and debug against a live `Runtime` in the same page. What `../adapter.js` does with runs and held runs is what is needed; it is Node only today.
+5. The file layer for a plain browser (`showDirectoryPicker`), the message elsewhere, and a sample web page.
+
+After that: the Runner as a command line switch of the Studio.
 
 1. **Working with a host application: the design is agreed (see Decisions); nothing is built.** **The host's half is begun in `../adapter.js`** (handshake, runs, debugger; tests in `../tests/adapter.test.js`). Missing: runs for what the host starts with `runtime.run`, `create` or `callMethod` (not reported, and a breakpoint in it is passed over; handlers of host objects' events are reported, through `host.handle`); breakpoints in folder mode depend on the script names the host loads them under. **The Studio connects** (`src/host-link.js`, `test/host.test.js`, `npm run demo`) and tells the host of files it changes, which the host may reload (not files changed by other programs). Script names are paths within the folder. Breakpoints are sent for the text on screen, so in a file with unsaved changes they can be off for the host's own runs. Stop ends the held run shown, or all runs when none is held. The user has not tried it yet. **The protocol is drafted in `PROTOCOL.md`** (2026-12-22): its open points are all decided (see Decisions). The engine can now stop a single call (`signal`) and name what it prints (`run`). Its debugger reports and steps each held run with the `each` option. Original plan: write the protocol between a front end (Studio, Runner) and a host as a short spec, covering run, stop, breakpoints, stepping, variables, error marks and sending definitions, starting from the messages of `src/worker.js`. The same messages serve the embedded and the connected case. Still open: splitting `editor/` into the library (editor UI, `lang/`, debugger UI) and the Studio shell. Take it in small steps, one question at a time.
 2. JSON mistakes underlined in `.json` files (JSON is only coloured).

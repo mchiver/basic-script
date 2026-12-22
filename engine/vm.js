@@ -122,12 +122,24 @@
       this.finished = false;
       this.aborted = false;
       this.ended = false;
+      /** Where it prints (see printer), and the signals that stop it, with the listener on them. */
+      this.out = null;
+      this.signals = null;
+      this.onAbort = null;
       /** Held by a debugger: since when, and whether it is held because of the error it is about to fail with. */
       this.pausedAt = 0;
       this.failing = false;
       this.resolve = null;
       this.reject = null;
     }
+  }
+
+  /**
+   * Where the threads of one run print: the run the host named (undefined for none), the line
+   * that is still open, and how many threads and run()s are using it.
+   */
+  function printer(run) {
+    return { run: run, line: '', threads: 0, runs: 0 };
   }
 
   /** The operand of MEMGET, MEMSET and MEMLET for a member that the host asks for by name: public members only. */
@@ -1065,8 +1077,8 @@
       /** The thread whose instructions are being executed right now, if any. */
       this._current = null;
       this.debugger = null;
-      this._runs = 0;
-      this._line = '';
+      /* Where everything prints that is not part of a run the host named. */
+      this._out = printer();
       this.rnd = undefined;
       var globals = o.globals || {};
       Object.keys(globals).forEach(function (name) { self.setGlobal(name, globals[name]); });
@@ -1096,7 +1108,8 @@
 
     /**
      * Links, then runs the module-level code of every module that has not run yet, in load order.
-     * limits: { maxSteps, maxMs } for each module, in place of the Runtime's own.
+     * limits: { maxSteps, maxMs } for each module, in place of the Runtime's own; and run and
+     * signal, as for call().
      */
     run(limits) {
       var self = this;
@@ -1107,24 +1120,25 @@
       }
       var units = this._units.filter(function (u) { return !u.hasRun; });
       var index = 0;
+      var out = this._printerFor(limits);
       function next(outcome) {
         if (outcome === STOPPED) return undefined;
         while (index < units.length && units[index].hasRun) index++;
         if (index >= units.length) return undefined;
         var unit = units[index++];
         unit.hasRun = true;
-        return self._start(unit.init, unit.init.localInit.slice(), false, limits).then(next);
+        return self._start(unit.init, unit.init.localInit.slice(), false, limits, out).then(next);
       }
       /* The modules of one run() are one program: a print line left open by one module stays open for the next. */
-      this._runs++;
+      out.runs++;
       return new Promise(function (resolve) { resolve(next(undefined)); }).then(function () {
-        self._runs--;
-        self._flush();
+        out.runs--;
+        self._flush(out);
         return undefined;
       }, function (e) {
-        self._runs--;
+        out.runs--;
         try {
-          self._flush();
+          self._flush(out);
         } catch (ignored) {
           /* the first error is the one to report */
         }
@@ -1137,6 +1151,9 @@
      * JavaScript values. The call starts at once and runs until it finishes or first has to wait.
      * limits: { maxSteps, maxMs } for this call, in place of the Runtime's own. The time counts
      * from now to the end of the call, waits on the host included.
+     * limits.signal, an AbortSignal, stops this call and no other: it rejects with AbortError.
+     * limits.run, any value, names the call: host.print is given it with each line the call prints.
+     * Both pass to the threads the call starts while it executes, such as event handlers.
      * @returns {Promise} of the function's result (undefined for a Sub)
      */
     call(name, args, limits) {
@@ -1180,10 +1197,7 @@
      */
     abort() {
       var self = this;
-      Array.from(this._threads).forEach(function (thread) {
-        thread.aborted = true;
-        if (!thread.running) self._finish(thread, ABORTED);
-      });
+      Array.from(this._threads).forEach(function (thread) { self._abort(thread); });
     }
 
     /**
@@ -1607,29 +1621,47 @@
       return symbol && symbol.kind === 'proc' ? symbol.proc : null;
     }
 
-    _printItem(value) {
-      this._line += value === Null ? 'Null' : B.toStr(value);
+    /** Where a run or a call that starts now prints. */
+    _printerFor(limits) {
+      if (limits && limits.run !== undefined) return printer(limits.run);
+      return this._current !== null ? this._current.out : this._out;
     }
 
-    _printEnd() {
-      var line = this._line;
-      this._line = '';
-      if (typeof this.host.print === 'function') H.callHost(this.host.print, this.host, [line]);
+    /** Where the code that is executing prints. */
+    _printing() {
+      return this._current !== null ? this._current.out : this._out;
+    }
+
+    _printItem(value) {
+      this._printing().line += value === Null ? 'Null' : B.toStr(value);
+    }
+
+    _printEnd(out) {
+      var to = out || this._printing();
+      var line = to.line;
+      to.line = '';
+      if (typeof this.host.print !== 'function') return;
+      H.callHost(this.host.print, this.host, to.run === undefined ? [line] : [line, to.run]);
     }
 
     /** Ends a print line that was left open, once nothing is running any more. */
-    _flush() {
-      if (this._threads.size === 0 && this._runs === 0 && this._line !== '') this._printEnd();
+    _flush(out) {
+      if (out.threads === 0 && out.runs === 0 && out.line !== '') this._printEnd(out);
     }
 
     /** Prints a whole line (MsgBox without a host dialog). */
     printLine(text) {
-      this._line += text;
+      this._printing().line += text;
       this._printEnd();
     }
 
-    _start(proc, locals, raw, limits) {
+    _start(proc, locals, raw, limits, out) {
       var thread = new Thread();
+      var parent = this._current;
+      thread.out = out || this._printerFor(limits);
+      thread.out.threads++;
+      var signals = parent !== null && parent.signals !== null ? parent.signals.slice() : [];
+      if (limits && limits.signal) signals.push(limits.signal);
       thread.raw = raw === true;
       thread.maxSteps = limits && limits.maxSteps !== undefined ? limits.maxSteps : this.maxSteps;
       thread.maxMs = limits && limits.maxMs !== undefined ? limits.maxMs : this.maxMs;
@@ -1640,8 +1672,25 @@
         thread.resolve = resolve;
         thread.reject = reject;
       });
+      if (signals.length) this._watchSignals(thread, signals);
       this._pump(thread);
       return promise;
+    }
+
+    /** Stops the thread when one of the signals is aborted, at once if one is already. */
+    _watchSignals(thread, signals) {
+      var self = this;
+      thread.signals = signals;
+      thread.onAbort = function () { self._abort(thread); };
+      signals.forEach(function (signal) {
+        if (signal.aborted) thread.aborted = true;
+        else signal.addEventListener('abort', thread.onAbort);
+      });
+    }
+
+    _abort(thread) {
+      thread.aborted = true;
+      if (!thread.running) this._finish(thread, ABORTED);
     }
 
     /** Runs slices of a thread until it finishes or has to wait; then arranges to be called again. */
@@ -1725,6 +1774,10 @@
       thread.finished = true;
       if (thread.timer !== null) { clearTimeout(thread.timer); thread.timer = null; }
       this._threads.delete(thread);
+      thread.out.threads--;
+      if (thread.signals !== null) {
+        thread.signals.forEach(function (signal) { signal.removeEventListener('abort', thread.onAbort); });
+      }
       if (this.debugger !== null) this.debugger._gone(thread);
       if (status === ENDED) {
         /* End stops the whole program: everything else in flight ends normally too. */
@@ -1737,7 +1790,7 @@
       }
       var flushError = null;
       try {
-        this._flush();
+        this._flush(thread.out);
       } catch (e) {
         flushError = e;
       }

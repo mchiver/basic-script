@@ -64,6 +64,9 @@ main();
 - `maxSteps` stops a run or a call after so many statements, with error 1001. `maxMs` stops one after so many milliseconds, with error 1002, whether it computes or waits on the host. A script cannot catch either. Each call counts from its own start.
 - A call may bring limits of its own: `runtime.call(name, args, { maxSteps, maxMs })`, and `runtime.run({ maxSteps, maxMs })`.
 - `runtime.abort()` stops everything from outside.
+- One call can be stopped alone: `runtime.call(name, args, { signal })`, or `runtime.run({ signal })`, with the `signal` of an `AbortController`. It rejects with `BasicScript.AbortError`; other calls go on and module variables stay as they are.
+- A call can be named, to tell what it prints from the rest: `runtime.call(name, args, { run: 7 })` makes `host.print(line, 7)`. A named call has a print line of its own.
+- What a call starts while it executes, such as a handler for an event, is stopped with it and prints under its name. What the host starts later, when the script is waiting or has finished, is not part of it.
 - `globals` are the objects the scripts see by name. Members named `constructor`, `prototype`, `__proto__`, or starting with `_`, are never visible to a script.
 
 Requiring the package adds nothing to the globals of the program.

@@ -65,9 +65,7 @@ front → host   { type: 'stop', run }
 
 `stop` ends **that run only**: other runs, held ones included, go on, and module variables are kept (decided 2026-12-22). It works whether the run is executing, waiting or held. A stopped run ends with `{ type: 'done', run, ms, stopped: true }`, not `failed`. A `stop` for a run that has already ended is ignored.
 
-The engine cannot do this yet: `runtime.abort()` stops everything in flight in the `Runtime`. It needs an abort for a single call (for example a signal passed to `call()` with its limits).
-
-`print` names a run, which the engine cannot tell yet either: `host.print` is given only the line, and a `Runtime` has one line buffer for all its runs.
+In the engine, `stop` is the `signal` given to `call()` or `run()`, and the `run` of `print` is the `run` given to them, which `host.print` gets back.
 
 ## The debugger
 
@@ -85,6 +83,7 @@ host → front   { type: 'answer', run, id, result }
 
 All as in `src/worker.js`, with `run`. Notes:
 
+- The engine's debugger is not ready for `run` here: a `Pause` does not say which run is held, and `resume` and the steps act only on the thread held first.
 - **The host keeps running while a run is held.** Only the held run's thread waits (`Debugger` in `engine/vm.js`). The protocol never blocks the host; what the host does in that time (for example a second firing of the same event) is its own business, and the second firing is simply another `started` with another `run`.
 - Several runs may be held at once. The front end shows each; `debug` and `ask` name the run.
 - `ask` for a run that is not held is answered with `result: null`.

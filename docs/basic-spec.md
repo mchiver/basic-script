@@ -10,7 +10,7 @@ Phase 4 adds classes, inheritance, interfaces, events, `Collection` and error ha
 - Pipeline: **lexer -> parser (AST) -> compiler (instructions) -> virtual machine**.
 - **The VM is an explicit instruction loop with its own frame stack.** A BASIC procedure call pushes a frame; it does not recurse in JavaScript. Expressions compile to instructions as well, so a call in the middle of an expression is just another frame.
 - **It can pause anywhere.** When a host call returns a promise, the VM suspends, the driver awaits the promise, and the VM resumes with the result, including in the middle of an expression.
-- **It shares the thread.** The driver runs the VM in time slices (`sliceMs`, default 12 ms) and yields to the event loop between slices, so a long loop does not freeze the page. `abort()` stops a running program at the next slice or suspension. `maxSteps` (default unlimited) stops a runaway script with a runtime error.
+- **It shares the thread.** The driver runs the VM in time slices (`sliceMs`, default 12 ms) and yields to the event loop between slices, so a long loop does not freeze the page. `abort()` stops a running program at the next slice or suspension; a `signal` given to `run()` or `call()` stops that one alone, in the same way. `maxSteps` (default unlimited) stops a runaway script with a runtime error.
 - Every statement records script name, line and column. Runtime errors carry them, plus the BASIC call stack.
 - Must leave room for phase 4 without restructuring: `GoTo` and labels, `On Error GoTo`, `On Error Resume Next`, `Resume`, objects with `Me`, and later a debugger (break, step). With a flat instruction list per procedure these are jumps and handler tables.
 
@@ -181,7 +181,7 @@ Notes:
 
 ## 9. Output
 
-`Debug.Print` writes to `host.print`, one call per finished line.
+`Debug.Print` writes to `host.print`, one call per finished line. A `run()` or `call()` given `{ run }` prints into a line of its own, and `host.print` gets that value as a second argument.
 - Items separated by `;` are joined with nothing between them; items separated by `,` are joined with a tab.
 - A trailing `;` or `,` keeps the line open for the next `Debug.Print`. An open line is flushed when the program ends.
 - Each item is converted as by `CStr`; `Null` prints as `Null`, `Empty` as nothing. (Deviation: VB pads numbers with spaces and uses 14-column print zones.)

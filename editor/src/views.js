@@ -82,20 +82,42 @@ export function explorerView(app) {
 
 export function searchView(app) {
   const input = el('input', { type: 'search', placeholder: 'Find in all files', spellcheck: 'false', 'aria-label': 'Find in files' });
+  const replacement = el('input', { type: 'text', placeholder: 'Replace with', spellcheck: 'false', 'aria-label': 'Replace with' });
+  const replaceAll = el('button', { onClick: () => replace(), text: 'Replace All', title: 'Replaces in every file; nothing is saved until you save' });
   const caseBox = el('input', { type: 'checkbox', id: 'search-case' });
   const wordBox = el('input', { type: 'checkbox', id: 'search-word' });
   const results = el('div', { class: 'results' });
   const element = el('div', { class: 'view search' },
     el('div', { class: 'view-head', text: 'SEARCH' }),
-    el('div', { class: 'form' }, input,
+    el('div', { class: 'form' }, input, el('div', { class: 'replace' }, replacement, replaceAll),
       el('label', { for: 'search-case' }, caseBox, ' Match case'), el('label', { for: 'search-word' }, wordBox, ' Whole word')),
     results);
 
-  function refresh() {
+  /** What is searched for, as a pattern that finds every place, or null. */
+  function wanted() {
     const text = input.value;
-    if (!text) return results.replaceChildren(empty('Type to search every file of the program.'));
+    if (!text) return null;
     const escaped = text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    const pattern = new RegExp(wordBox.checked ? '\\b' + escaped + '\\b' : escaped, caseBox.checked ? 'g' : 'gi');
+    return new RegExp(wordBox.checked ? '\\b' + escaped + '\\b' : escaped, caseBox.checked ? 'g' : 'gi');
+  }
+
+  async function replace() {
+    const pattern = wanted();
+    if (!pattern) return;
+    const edits = [];
+    app.program.names().forEach((key) => {
+      for (const found of app.program.text(key).matchAll(pattern)) edits.push({ file: key, from: found.index, to: found.index + found[0].length, insert: replacement.value });
+    });
+    if (!edits.length) return toast('No results.');
+    const files = await app.applyEdits(edits, 'input.replace');
+    if (files) toast('Replaced ' + edits.length + ' in ' + files + (files === 1 ? ' file' : ' files') + '. Save All keeps it.');
+    refresh();
+  }
+
+  function refresh() {
+    const pattern = wanted();
+    replaceAll.disabled = !pattern;
+    if (!pattern) return results.replaceChildren(empty('Type to search every file of the program.'));
     const groups = [];
     let total = 0;
     app.program.names().forEach((key) => {
@@ -215,6 +237,23 @@ export function problemsView(app) {
   return { element, refresh, focus() {} };
 }
 
+/* ---- References -------------------------------------------------------------------------------------------- */
+
+export function referencesView(app) {
+  const element = el('div', { class: 'list problems references' }, empty('Shift+F12 on a name lists where it is used.'));
+  function set(name, places) {
+    const groups = new Map();
+    places.forEach((p) => { if (!groups.has(p.file)) groups.set(p.file, []); groups.get(p.file).push(p); });
+    element.replaceChildren(el('div', { class: 'empty', text: places.length + (places.length === 1 ? ' place' : ' places') + ' for ' + name }),
+      ...Array.from(groups, ([file, list]) => el('div', { class: 'group' },
+        el('div', { class: 'file', text: shortPath(app, file), title: file }),
+        list.map((p) => el('div', { class: 'hit', tabindex: '0', onClick: () => app.openKey(file, { line: p.line, column: p.column }), onKeydown: (e) => { if (e.key === 'Enter') e.target.click(); } },
+          el('span', { class: 'ln', text: String(p.line) }), el('span', { text: p.text }),
+          p.unsure ? el('span', { class: 'dim', text: ' (perhaps: the type before the dot is not known)' }) : null)))));
+  }
+  return { element, set, refresh() {}, focus() {} };
+}
+
 /* ---- Output --------------------------------------------------------------------------------------------------- */
 
 export function outputView(app) {
@@ -266,6 +305,6 @@ export function welcome(app) {
       el('button', { onClick: () => app.command('palette.open'), text: 'Command Palette' })),
     recent.length ? el('div', { class: 'recent' }, el('h2', { text: 'Recent' }), recent.map((r) => el('a', { href: '#', onClick: (e) => { e.preventDefault(); r.dir ? app.openFolder(r.path) : app.openPath(r.path); }, text: (r.dir ? '📁 ' : '') + baseName(r.path), title: r.path }))) : null,
     el('div', { class: 'keys' }, el('h2', { text: 'Keys' }),
-      [['Ctrl+Space', 'Complete'], ['Ctrl+Shift+Space', 'Parameter help'], ['F12 / Ctrl+Click', 'Go to definition'], ['Ctrl+P', 'Go to file'], ['Ctrl+Shift+O', 'Go to symbol'], ['Ctrl+Shift+P', 'Commands'], ['Shift+Alt+F', 'Format'], ['F5', 'Run']]
+      [['Ctrl+Space', 'Complete'], ['Ctrl+Shift+Space', 'Parameter help'], ['F12 / Ctrl+Click', 'Go to definition'], ['Shift+F12', 'Find all references'], ['F2', 'Rename symbol'], ['Ctrl+P', 'Go to file'], ['Ctrl+Shift+O', 'Go to symbol'], ['Ctrl+Shift+P', 'Commands'], ['Shift+Alt+F', 'Format'], ['F5', 'Run']]
         .map(([k, v]) => el('div', null, el('kbd', { text: k }), ' ' + v))));
 }

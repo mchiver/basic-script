@@ -150,7 +150,8 @@ function menu() {
         item('Find in &Files…', 'search.files', 'CmdOrCtrl+Shift+F'),
         { type: 'separator' },
         item('&Format Document', 'edit.format', 'Shift+Alt+F', { registerAccelerator: false }),
-        item('&Toggle Comment', 'edit.comment', 'CmdOrCtrl+/', { registerAccelerator: false })
+        item('&Toggle Comment', 'edit.comment', 'CmdOrCtrl+/', { registerAccelerator: false }),
+        item('Rename &Symbol…', 'edit.rename', 'F2')
       ]
     },
     {
@@ -158,6 +159,7 @@ function menu() {
         item('Go to &Line…', 'go.line', 'CmdOrCtrl+G'),
         item('Go to &Symbol in File…', 'go.symbol', 'CmdOrCtrl+Shift+O'),
         item('Go to &Definition', 'go.definition', 'F12', { registerAccelerator: false }),
+        item('Find All &References', 'go.references', 'Shift+F12'),
         item('Go to &File…', 'go.file', 'CmdOrCtrl+P'),
         { type: 'separator' },
         item('&Next Problem', 'go.nextProblem', 'F8'),

@@ -116,6 +116,9 @@ kbd { font: 11px var(--mono); background: var(--bg3); border: 1px solid var(--li
 .cm-panel.cm-search input { background: var(--bg); color: var(--fg); border: 1px solid var(--line); border-radius: 3px; }
 .cm-panel.cm-search [name=close] { color: var(--fg); }
 .cm-searchMatch { background: #e5c07b55; } .cm-searchMatch-selected { background: #e5c07baa; }
+#editor .cm-failedLine { background: color-mix(in srgb, var(--err) 22%, transparent); }
+.tok-propertyName { color: var(--tok-type); } .tok-bool, .tok-atom { color: var(--tok-keyword); }
+.replace { display: flex; gap: 4px; } .replace input { flex: 1; min-width: 0; }
 #editor .cm-foldPlaceholder { background: var(--bg3); border: 0; color: var(--dim); }
 
 /* quick pick, menus, dialogs */

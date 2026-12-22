@@ -10,6 +10,7 @@ export class Program {
     this.project = new B.Project(null);
     this.found = new Map();           // key -> { text, errors } what linking found, good for as long as the text is the same
     this.listeners = new Set();
+    this.failure = null;              // the error of the last run: { key, text, line, column, message }
     this.world = null;
   }
 
@@ -29,6 +30,13 @@ export class Program {
   setWorld(world) {
     this.world = world;
     this.project.setWorld(world);
+    this.changed(null);
+  }
+
+  /** The error a run ended with, shown in its file for as long as the text is the one that ran. null takes it away. */
+  setFailure(failure) {
+    if (!failure && !this.failure) return;
+    this.failure = failure;
     this.changed(null);
   }
 
@@ -106,6 +114,10 @@ export class Program {
         const at = this.project.locate(key, error);
         if (!list.some((m) => m.line === at.line && m.message === at.message)) list.push(at);
       });
+    }
+    const failure = this.failure;
+    if (failure && failure.key === key && failure.text === this.text(key)) {
+      list.push({ ...this.project.locate(key, failure), run: true });
     }
     return list.sort((a, b) => a.from - b.from);
   }

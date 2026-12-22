@@ -186,3 +186,74 @@ test('activating the file that is on screen already keeps what was typed', { ski
   assert.strictEqual(await page.evaluate(() => app.view.state.doc.line(1).text), "' typed");
   assert.strictEqual(await page.evaluate(() => app.isDirty(app.active)), true);
 });
+
+/** Closes every tab without asking, and opens one file of the folder as it is now on disk. */
+async function only(name, text) {
+  await page.evaluate(async () => { for (const d of app.docs.slice()) { d.savedDoc = d === app.active ? app.view.state.doc : d.state.doc; await app.closeDoc(d); } });
+  if (text !== undefined) fs.writeFileSync(path.join(folder, name), text);
+  await page.evaluate(async (file) => { await app.reloadFolder(); await app.openPath(file); }, path.join(folder, name));
+  await settle();
+}
+const cursorIn = (word) => page.evaluate((w) => { app.view.dispatch({ selection: { anchor: app.view.state.doc.toString().indexOf(w) + 1 } }); app.view.focus(); }, word);
+
+test('references are listed, and a rename reaches the files that are not open', { skip }, async () => {
+  fs.writeFileSync(path.join(folder, 'Shapes.bas'), 'Public Function CircleArea(ByVal radius As Double) As Double\n    CircleArea = radius\nEnd Function\n');
+  await only('Main.bas', 'Sub Main()\n    Debug.Print CircleArea(2)\nEnd Sub\n');
+  await cursorIn('CircleArea');
+  await page.evaluate(() => { app.command('go.references'); });
+  await until(() => document.querySelectorAll('.references .hit').length === 3, 'three places');
+  await page.evaluate(() => { app.command('edit.rename'); });
+  await until(() => !!document.querySelector('.qp-box input'), 'the question');
+  await page.keyboard.type('Area');
+  await page.keyboard.press('Enter');
+  await until(() => app.docs.length === 2 && app.docs.every((d) => app.isDirty(d)), 'both files changed');
+  assert.match(await page.evaluate(() => app.view.state.doc.toString()), /Debug\.Print Area\(2\)/);
+  assert.ok(await page.evaluate((f) => app.program.text(f + '/Shapes.bas').includes('Function Area('), folder));
+  assert.ok(fs.readFileSync(path.join(folder, 'Shapes.bas'), 'utf8').includes('CircleArea'), 'nothing is written until saved');
+});
+
+test('Replace All changes every file, unsaved', { skip }, async () => {
+  await only('Main.bas');
+  await page.evaluate(() => { app.command('search.files'); });
+  await page.evaluate(() => {
+    const fill = (label, value) => { const i = document.querySelector('[aria-label="' + label + '"]'); i.value = value; i.dispatchEvent(new Event('input')); };
+    fill('Find in files', 'circlearea');
+    fill('Replace with', 'Disc');
+  });
+  await until(() => document.querySelectorAll('.search .hit').length > 0, 'the results');
+  await page.evaluate(() => {
+    Array.from(document.querySelectorAll('.search button')).find((b) => b.textContent === 'Replace All').click();
+  });
+  await until(() => app.docs.length === 2, 'the other file to be opened');
+  await settle(500);
+  assert.ok(await page.evaluate(() => app.program.names().every((k) => !/CircleArea/.test(app.program.text(k)))));
+});
+
+test('a run-time error is marked on its line until the text changes', { skip }, async () => {
+  await only('Shapes.bas', '');
+  await only('Main.bas', 'Sub Main()\n    Dim x As Long\n    x = 1 / 0\nEnd Sub\n');
+  await page.evaluate(() => { app.command('run.start'); });
+  await until(() => !!document.querySelector('.cm-failedLine'), 'the marked line');
+  assert.match(await page.evaluate(() => document.querySelector('.cm-failedLine').textContent), /1 \/ 0/);
+  await until(() => Array.from(app.problems.values()).flat().some((p) => /Run-time error 11/.test(p.message)), 'the problem');
+  await page.evaluate(() => app.view.dispatch({ changes: { from: 0, insert: "' changed\n" } }));
+  await settle(2200);
+  assert.strictEqual(await page.evaluate(() => !!document.querySelector('.cm-failedLine') || app.problems.size > 0), false);
+});
+
+test('a block can be chosen from the list and filled in with Tab', { skip }, async () => {
+  await only('Main.bas', 'Sub Main()\n    \nEnd Sub\n');
+  await page.evaluate(() => { app.view.dispatch({ selection: { anchor: 15 } }); app.view.focus(); });
+  await page.keyboard.type('For');
+  await until(() => Array.from(document.querySelectorAll('.cm-tooltip-autocomplete li')).some((l) => l.textContent.startsWith('For … Next')), 'the snippet');
+  await page.evaluate(() => Array.from(document.querySelectorAll('.cm-tooltip-autocomplete li')).find((l) => l.textContent.startsWith('For … Next')).dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true, button: 0 })));
+  await page.keyboard.type('n');
+  await page.keyboard.press('Tab');
+  await page.keyboard.type('2');
+  assert.match(await page.evaluate(() => app.view.state.doc.toString()), /\n    For n = 2 To count\n +\n    Next\n/);
+});
+
+test('host.json is coloured as JSON', { skip }, async () => {
+  await only('host.json');
+  await until(() => !!document.querySelector('.cm-content .tok-propertyName'), 'the colours');
+});

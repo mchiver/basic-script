@@ -15,8 +15,9 @@ import { history, historyKeymap, defaultKeymap, indentMore, indentLess } from '@
 import { syntaxHighlighting, foldService, foldGutter, foldKeymap, indentService, indentUnit, bracketMatching, indentOnInput } from '@codemirror/language';
 import {
   autocompletion, acceptCompletion, startCompletion, closeCompletion, completionStatus, moveCompletionSelection, pickedCompletion,
-  closeBrackets, closeBracketsKeymap
+  closeBrackets, closeBracketsKeymap, snippetCompletion, hasNextSnippetField, nextSnippetField, prevSnippetField, clearSnippet
 } from '@codemirror/autocomplete';
+import { json } from '@codemirror/lang-json';
 import { search, searchKeymap, highlightSelectionMatches } from '@codemirror/search';
 import { setDiagnostics, lintKeymap, lintGutter } from '@codemirror/lint';
 import { classHighlighter } from '@lezer/highlight';
@@ -38,6 +39,37 @@ export { CAPITALS };
 export const fileFacet = Facet.define({ combine: (values) => values[0] });
 export const basicFacet = Facet.define({ combine: (values) => !!values[0] });
 const setTip = StateEffect.define();
+const setFailedLine = StateEffect.define();
+
+/** The line a run failed on, marked until the text changes. */
+const failedLine = StateField.define({
+  create: () => Decoration.none,
+  update(value, transaction) {
+    const set = transaction.effects.find((e) => e.is(setFailedLine));
+    if (set) return set.value === null ? Decoration.none : Decoration.set([Decoration.line({ class: 'cm-failedLine' }).range(set.value)]);
+    return transaction.docChanged ? Decoration.none : value;
+  },
+  provide: (field) => EditorView.decorations.from(field)
+});
+
+/** Blocks written whole, with places to fill in; Tab goes from one to the next. */
+const snippet = (label, detail, template) => snippetCompletion(template, { label, detail, type: 'text', boost: -2 });
+const STATEMENT_SNIPPETS = [
+  snippet('If … Then', 'block', 'If ${condition} Then\n\t${}\nEnd If'),
+  snippet('If … Else', 'block', 'If ${condition} Then\n\t${}\nElse\n\t\nEnd If'),
+  snippet('For … Next', 'loop', 'For ${i} = ${first} To ${count}\n\t${}\nNext'),
+  snippet('For Each … Next', 'loop', 'For Each ${item} In ${list}\n\t${}\nNext'),
+  snippet('Do While … Loop', 'loop', 'Do While ${condition}\n\t${}\nLoop'),
+  snippet('Select Case …', 'block', 'Select Case ${value}\n\tCase ${match}\n\t\t${}\n\tCase Else\n\t\t\nEnd Select'),
+  snippet('With …', 'block', 'With ${object}\n\t${}\nEnd With'),
+  snippet('On Error …', 'handler', 'On Error GoTo ${Failed}\n${}\nExit ${Sub}\n${Failed}:\n\tDebug.Print Err.Description')
+];
+const DECLARATION_SNIPPETS = [
+  snippet('Sub …', 'procedure', 'Sub ${Name}(${})\n\t\nEnd Sub'),
+  snippet('Function …', 'procedure', 'Function ${Name}(${}) As ${Variant}\n\t\nEnd Function'),
+  snippet('Property Get and Let …', 'property', 'Public Property Get ${Name}() As ${Variant}\n\t${Name} = ${m}\nEnd Property\n\nPublic Property Let ${Name}(ByVal value As ${Variant})\n\t${m} = value\nEnd Property'),
+  snippet('Class …', 'type', 'Class ${Name}\n\t${}\nEnd Class')
+];
 
 function make(tag, className, text) {
   const node = document.createElement(tag);
@@ -129,6 +161,8 @@ export function createKit(env) {
         from: Math.min(m.from, length), to: Math.min(Math.max(m.to, m.from), length), severity: 'error', message: m.message
       }));
       view.dispatch(setDiagnostics(state, diagnostics));
+      const failed = list.find((m) => m.run);
+      view.dispatch({ effects: setFailedLine.of(failed ? view.state.doc.lineAt(Math.min(failed.from, length)).from : null) });
       env.onMarks(state.facet(fileFacet), list);
     }
 
@@ -309,11 +343,12 @@ export function createKit(env) {
         run(view) {
           if (isOpen(view) && acceptCompletion(view)) return true;
           if (view.state.readOnly) return false;
+          if (hasNextSnippetField(view.state)) return nextSnippetField(view);
           if (!view.state.selection.main.empty) return indentMore(view);
           view.dispatch(view.state.replaceSelection(tabText(view.state, knowing(view.state).options)), { userEvent: 'input', scrollIntoView: true });
           return true;
         },
-        shift: (view) => !view.state.readOnly && indentLess(view)
+        shift: (view) => !view.state.readOnly && (prevSnippetField(view) || indentLess(view))
       },
       {
         key: 'Enter',
@@ -331,6 +366,7 @@ export function createKit(env) {
         key: 'Escape',
         run(view) {
           if (closeCompletion(view)) return true;
+          if (clearSnippet(view)) return true;
           if (view.state.field(tipField).tooltip) {
             view.dispatch({ effects: setTip.of(false) });
             return true;
@@ -406,6 +442,12 @@ export function createKit(env) {
     const text = before.text.slice(0, context.pos - before.from);
     const asked = context.explicit || found.from < context.pos || /\.$/.test(text) || ASKING.test(text) || found.items[0].kind === 'value';
     if (!asked) return null;
+    // Where a line begins, whole blocks are offered too.
+    let blocks = [];
+    if (!context.state.sliceDoc(before.from, found.from).trim() && !/\.$/.test(text)) {
+      if (found.items.some((i) => i.label === 'If')) blocks = STATEMENT_SNIPPETS;
+      else if (found.items.some((i) => i.label === 'Private Sub')) blocks = DECLARATION_SNIPPETS;
+    }
     return {
       from: found.from,
       validFor: text.charAt(found.from - before.from) === '"' ? /^"[^"]*$/ : /^\w*$/,
@@ -423,7 +465,7 @@ export function createKit(env) {
             annotations: pickedCompletion.of(completion), userEvent: 'input.complete', scrollIntoView: true
           });
         }
-      }))
+      })).concat(blocks)
     };
   }
 
@@ -476,7 +518,9 @@ export function createKit(env) {
 
   /* ---- a state ------------------------------------------------------------------------------------------ */
 
-  const boxes = { identity: new Compartment(), layout: new Compartment(), wrap: new Compartment() };
+  const boxes = { identity: new Compartment(), language: new Compartment(), layout: new Compartment(), wrap: new Compartment() };
+
+  const jsonFor = (file) => (/\.json$/i.test(file) ? json() : []);
 
   /** A state for a file. "basic" says whether help while writing is for it. */
   function createState(file, text, basic) {
@@ -485,9 +529,10 @@ export function createKit(env) {
       doc: text,
       extensions: [
         boxes.identity.of([fileFacet.of(file), basicFacet.of(basic)]),
+        boxes.language.of(jsonFor(file)),
         boxes.layout.of(layoutOf(layoutFrom(settings))),
         boxes.wrap.of(settings.wordWrap ? EditorView.lineWrapping : []),
-        keys, watch, colours, tipField, folds, basicLanguage, hover,
+        keys, watch, colours, tipField, failedLine, folds, basicLanguage, hover,
         lineNumbers(), foldGutter(), lintGutter(), highlightSpecialChars(), history(), drawSelection(), dropCursor(),
         EditorState.allowMultipleSelections.of(true), rectangularSelection(), crosshairCursor(),
         highlightActiveLine(), highlightActiveLineGutter(), highlightSelectionMatches(),
@@ -525,7 +570,7 @@ export function createKit(env) {
   }
 
   function identify(file, basic) {
-    return boxes.identity.reconfigure([fileFacet.of(file), basicFacet.of(basic)]);
+    return [boxes.identity.reconfigure([fileFacet.of(file), basicFacet.of(basic)]), boxes.language.reconfigure(jsonFor(file))];
   }
 
   return { createState, reconfigure, identify, knowing, format, show, goToItem, goToDefinition, layoutFrom, watching, isBasic };

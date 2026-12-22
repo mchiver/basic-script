@@ -13,7 +13,7 @@ import { Lists } from './lists.js';
 import { HOST_FILE, normalize } from './host-api.js';
 import { el, quickPick, contextMenu, toast } from './ui.js';
 import { SCHEMA, loadSettings, saveSettings } from './settings.js';
-import { explorerView, searchView, outlineView, referenceView, problemsView, outputView, welcome, symbolsOf, baseName } from './views.js';
+import { explorerView, searchView, outlineView, referenceView, referencesView, problemsView, outputView, welcome, symbolsOf, baseName } from './views.js';
 
 const B = globalThis.BasicScript;
 const host = window.host;
@@ -134,6 +134,101 @@ async function openPath(path, where) {
   }
 }
 app.openPath = openPath;
+
+/**
+ * Changes places in several files at once: [{ file, from, to, insert }], with positions in the text the program has.
+ * A file that is not open gets a tab, so that every change can be seen, undone and saved. Nothing is written to disk.
+ * Gives the number of files changed, or 0 if one of them is no longer as the program has it.
+ */
+async function applyEdits(edits, userEvent) {
+  const files = new Map();
+  edits.forEach((e) => { if (!files.has(e.file)) files.set(e.file, []); files.get(e.file).push(e); });
+  const planned = new Map(Array.from(files.keys(), (key) => [key, app.program.text(key)]));
+  const docs = new Map();
+  for (const key of files.keys()) {
+    let doc = app.docs.find((d) => d.key === key);
+    if (!doc) {
+      try {
+        const file = await host.read(key);
+        doc = makeDoc({ path: key, text: file.text, eol: file.eol, mtime: file.mtime });
+        app.docs.push(doc);
+      } catch (error) {
+        toast('Nothing changed: could not open ' + baseName(key) + '.');
+        return 0;
+      }
+    }
+    docs.set(key, doc);
+  }
+  for (const [key, doc] of docs) {
+    if (textOf(doc) !== planned.get(key)) {
+      drawTabs();
+      scheduleCheck(0);
+      toast('Nothing changed: ' + doc.name + ' had changed on disk. Try again.');
+      return 0;
+    }
+  }
+  docs.forEach((doc, key) => {
+    const spec = { changes: files.get(key).map((e) => ({ from: e.from, to: e.to, insert: e.insert })), userEvent };
+    if (doc === app.active) app.view.dispatch(spec);
+    else {
+      doc.state = doc.state.update(spec).state;
+      doc.wasDirty = isDirty(doc);
+      if (doc.basic) app.program.set(doc.key, doc.state.doc.toString());
+      if (doc.key === hostKey()) applyHostApi(textOf(doc));
+    }
+  });
+  if (!app.active && app.docs.length) activate(app.docs[0]);
+  drawTabs();
+  refreshView('explorer');
+  scheduleCheck(0);
+  return files.size;
+}
+app.applyEdits = applyEdits;
+
+/* ---- names ------------------------------------------------------------------------------------------------- */
+
+/** The position of the cursor in a BASIC file that the program knows, or null. */
+function atCursor() {
+  if (!app.active || !app.active.basic) return null;
+  app.kit.knowing(app.view.state);
+  return { key: app.active.key, position: app.view.state.selection.main.head };
+}
+
+async function renameSymbol() {
+  const at = atCursor();
+  if (!at) return;
+  const project = app.program.project;
+  const found = project.references(at.key, at.position);
+  if (!found) return toast('There is no name here that the program declares.');
+  const answer = await quickPick({ items: [], free: 'always', title: 'Rename ' + found.name, placeholder: 'New name', initial: found.name });
+  if (!answer || !answer.value || answer.value === found.name) return;
+  const result = project.rename(at.key, at.position, answer.value);
+  if (result.error) {
+    if (result.unsure) showReferences(found);
+    return toast(result.error);
+  }
+  const files = await applyEdits(result.edits, 'rename');
+  if (files) toast('Renamed ' + result.edits.length + (result.edits.length === 1 ? ' place in ' : ' places in ') + files + (files === 1 ? ' file' : ' files') + '. Save All keeps it.');
+}
+
+function showReferences(found) {
+  const places = found.uses.map((u) => ({ ...u })).concat(found.unsure.map((u) => ({ ...u, unsure: true })));
+  app.views.references.set(found.name, places.map((u) => {
+    const outline = app.program.project.outline(u.file);
+    const start = outline.lineStarts[u.line - 1];
+    const end = outline.lineStarts[u.line] === undefined ? outline.text.length : outline.lineStarts[u.line] - 1;
+    return { file: u.file, line: u.line, column: u.from - start + 1, unsure: !!u.unsure, text: outline.text.slice(start, end).trim().slice(0, 160) };
+  }));
+  showPanel('references', true);
+}
+
+function findReferences() {
+  const at = atCursor();
+  if (!at) return;
+  const found = app.program.project.references(at.key, at.position);
+  if (!found) return toast('There is no name here that the program declares.');
+  showReferences(found);
+}
 
 /** A file of the program, open or not, as the editor goes to it. */
 function openKey(key, where) {
@@ -525,6 +620,7 @@ function buildPanel() {
   const bar = el('div', { id: 'panel-bar' },
     el('button', { 'data-p': 'problems', onClick: () => showPanel('problems', true), text: 'Problems' }),
     el('button', { 'data-p': 'output', onClick: () => showPanel('output', true), text: 'Output' }),
+    el('button', { 'data-p': 'references', onClick: () => showPanel('references', true), text: 'References' }),
     el('span', { class: 'grow' }),
     el('button', { title: 'Clear output', 'aria-label': 'Clear output', onClick: () => app.views.output.clear(), text: '⌫' }),
     el('button', { title: 'Close panel', 'aria-label': 'Close panel', onClick: () => showPanel(app.panel, false), text: '×' }));
@@ -550,6 +646,8 @@ function run(scope, call) {
   if (!keys.length) return toast('There is nothing to run.');
   const s = settings();
   const files = keys.map((key) => ({ name: key, text: app.program.text(key) }));
+  app.program.setFailure(null);
+  scheduleCheck(0);
   const out = app.views.output;
   if (s.clearOutput) out.clear();
   showPanel('output', true);
@@ -561,10 +659,19 @@ function run(scope, call) {
     const m = event.data;
     if (m.type === 'print') out.print(m.lines);
     else if (m.type === 'done') { out.info('✔ Finished in ' + m.ms + ' ms', 'ok'); ended(worker); }
-    else if (m.type === 'failed') { out.failure(m); ended(worker); }
+    else if (m.type === 'failed') { out.failure(m); ended(worker); if (m.kind === 'runtime') showFailure(m.errors[0], files); }
   };
   worker.onerror = (event) => { out.info('The program could not be started: ' + event.message, 'error'); ended(worker); };
   worker.postMessage({ type: 'run', files, call: call || 'Main', optional: !call, maxSteps: s.maxSteps, maxMs: s.maxMs });
+}
+
+/** Marks the line a run failed on and goes to it. */
+async function showFailure(error, files) {
+  const file = files.find((f) => f.name === error.script);
+  if (!file || !error.line) return;
+  app.program.setFailure({ key: file.name, text: file.text, line: error.line, column: error.column, message: 'Run-time error ' + error.number + ': ' + error.message });
+  scheduleCheck(0);
+  await openKey(file.name, { line: error.line, column: error.column || 1 });
 }
 
 function ended(worker) {
@@ -652,6 +759,9 @@ const COMMANDS = {
   'go.line': { title: 'Go: Go to Line…', key: 'Ctrl+G', run: goToLine },
   'go.symbol': { title: 'Go: Go to Symbol in File…', key: 'Ctrl+Shift+O', run: goToSymbol },
   'go.definition': { title: 'Go: Go to Definition', key: 'F12', run: () => view() && app.kit.goToDefinition(app.view, app.view.state.selection.main.head) },
+  'edit.rename': { title: 'Edit: Rename Symbol…', key: 'F2', run: renameSymbol },
+  'go.references': { title: 'Go: Find All References', key: 'Shift+F12', run: findReferences },
+  'view.references': { title: 'View: Show References', run: () => showPanel('references', true) },
   'go.file': { title: 'Go: Go to File…', key: 'Ctrl+P', run: goToFile },
   'go.nextProblem': { title: 'Go: Next Problem', key: 'F8', run: () => view() && nextDiagnostic(app.view) },
   'go.previousProblem': { title: 'Go: Previous Problem', key: 'Shift+F8', run: () => view() && previousDiagnostic(app.view) },
@@ -786,7 +896,7 @@ async function start() {
   });
   app.view = new EditorView({ parent: $('editor'), state: app.kit.createState('untitled-0', '', false) });
   app.lists = new Lists($('lists'), app.kit, () => app.view);
-  app.views = { explorer: explorerView(app), search: searchView(app), outline: outlineView(app), reference: referenceView(app), problems: problemsView(app), output: outputView(app) };
+  app.views = { explorer: explorerView(app), search: searchView(app), outline: outlineView(app), reference: referenceView(app), problems: problemsView(app), output: outputView(app), references: referencesView(app) };
 
   const session = app.store.session || {};
   app.side = session.side || 'explorer';

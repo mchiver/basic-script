@@ -18,7 +18,7 @@ const esbuild = require('esbuild');
 const ROOT = path.resolve(__dirname, '..');
 const DIST = path.join(ROOT, 'renderer', 'dist');
 const BASIC = require(path.join(ROOT, '..', 'index.js'));
-const LANG = ['help', 'outline', 'assist', 'writing'];
+const LANG = ['help', 'outline', 'assist', 'writing', 'refactor'];
 
 function join(files) {
   return files.map(function (file) { return fs.readFileSync(file, 'utf8'); }).join('\n;\n');

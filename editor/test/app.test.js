@@ -78,13 +78,10 @@ test('Ctrl+Space offers what can come next, with help beside it', { skip }, asyn
 
 test('a mistake is underlined, listed in Problems, and goes when it is mended', { skip }, async () => {
   await page.keyboard.type('x = (1 +');
-  await settle(2200);
-  const problems = await page.evaluate(() => Array.from(app.problems.values()).flat().map((p) => p.line));
-  assert.ok(problems.length >= 1);
-  assert.ok(await page.evaluate(() => !!app.root.querySelector('.cm-lintRange-error')));
+  // Waited for, not slept on: the line is judged after a pause, and a busy machine can stretch that.
+  await until(() => app.problems.size > 0 && !!app.root.querySelector('.cm-lintRange-error'), 'the mistake to be underlined and listed');
   await page.keyboard.press('Control+z');
-  await settle(2200);
-  assert.strictEqual(await page.evaluate(() => app.problems.size), 0);
+  await until(() => app.problems.size === 0, 'the mistake to go');
 });
 
 test('a folder is one program: names cross files, and so does a run', { skip }, async () => {

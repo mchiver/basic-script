@@ -52,7 +52,7 @@ See the table in README.md. The parts that are easy to get wrong:
 
 ## Next, in order
 
-1. **Working with a host application: the design is agreed (see Decisions); nothing is built.** Suggested first step: write the protocol between a front end (Studio, Runner) and a host as a short spec, covering run, stop, breakpoints, stepping, variables, error marks and sending definitions, starting from the messages of `src/worker.js`. The same messages serve the embedded and the connected case. Still open: how scripts held by the host are saved back; splitting `editor/` into the library (editor UI, `lang/`, debugger UI) and the Studio shell. Take it in small steps, one question at a time.
+1. **Working with a host application: the design is agreed (see Decisions); nothing is built.** **The protocol is drafted in `PROTOCOL.md`** (2026-12-22): review it with the user, one open item at a time (its **(open)** marks). Original plan: write the protocol between a front end (Studio, Runner) and a host as a short spec, covering run, stop, breakpoints, stepping, variables, error marks and sending definitions, starting from the messages of `src/worker.js`. The same messages serve the embedded and the connected case. Still open: how scripts held by the host are saved back; splitting `editor/` into the library (editor UI, `lang/`, debugger UI) and the Studio shell. Take it in small steps, one question at a time.
 2. JSON mistakes underlined in `.json` files (JSON is only coloured).
 3. Debugger, later and only if the user wants them: watch expressions (the hard one: compiling inside a held frame), changing values, conditional breakpoints.
 4. Bigger: packaging with electron-builder and a file association, promoting `lang/` to a shared place.

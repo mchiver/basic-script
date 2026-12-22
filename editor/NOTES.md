@@ -21,6 +21,13 @@ For whoever continues this (a later session, or a person). README.md says what t
 - **The pipe is named on the command line** (`--pipe <name>`; the user's decision, 2026-12-22): a Unix socket on Linux and macOS, a named pipe on Windows, no open port. Without it the front end has no host.
 - **Breakpoints hit in scripts the host starts itself** on an application event, not only on F5 (the user's decision, 2026-12-22). The debugger attaches to the host's `Runtime`, over the pipe when connected, and the front end shows the paused state.
 - **While a host-started script is held, the host keeps running, and decides** what that means for itself (for example a second firing of the same event). The protocol only reports the held state and takes continue/step; it does not block the host (the user's decision, 2026-12-22). The engine already holds only the thread, not the process (`Debugger` in `engine/vm.js`).
+- **Stop ends one run**, not everything in the `Runtime` (the user's decision, 2026-12-22). The engine needs a per-call abort for it (`runtime.abort()` stops all of them); not built.
+- **When the pipe closes, held runs are stopped** (not resumed), and breakpoints are dropped (the user's decision, 2026-12-22).
+- **F5 with a host runs the unsaved text, for that run only**; the host's saved scripts and events are unaffected (the user's decision, 2026-12-22).
+- **The host decides when saved text takes effect**; `saved` only says it was accepted (the user's decision, 2026-12-22).
+- **Create, delete and rename of host-held scripts only if the host says it can** (`canManage`; the user's decision, 2026-12-22).
+- **Host script names are shown as a flat list, exactly as given** (the user's decision, 2026-12-22).
+- **Protocol versions must match exactly** for now (the user's decision, 2026-12-22).
 - An unconnected Runner or Studio **ignores any `host.json`** (it is not read at all) and knows no host: the world is empty (`{}`), so the host is undefined; a reference to a host member is a mistake. Host definitions come only from a connection, in the format `src/host-api.js` checks.
 
 ## How it fits together
@@ -52,7 +59,7 @@ See the table in README.md. The parts that are easy to get wrong:
 
 ## Next, in order
 
-1. **Working with a host application: the design is agreed (see Decisions); nothing is built.** **The protocol is drafted in `PROTOCOL.md`** (2026-12-22): review it with the user, one open item at a time (its **(open)** marks). Original plan: write the protocol between a front end (Studio, Runner) and a host as a short spec, covering run, stop, breakpoints, stepping, variables, error marks and sending definitions, starting from the messages of `src/worker.js`. The same messages serve the embedded and the connected case. Still open: how scripts held by the host are saved back; splitting `editor/` into the library (editor UI, `lang/`, debugger UI) and the Studio shell. Take it in small steps, one question at a time.
+1. **Working with a host application: the design is agreed (see Decisions); nothing is built.** **The protocol is drafted in `PROTOCOL.md`** (2026-12-22): its open points are all decided (see Decisions). Two things it needs are missing from the engine: stopping a single run, and telling which run printed. Original plan: write the protocol between a front end (Studio, Runner) and a host as a short spec, covering run, stop, breakpoints, stepping, variables, error marks and sending definitions, starting from the messages of `src/worker.js`. The same messages serve the embedded and the connected case. Still open: splitting `editor/` into the library (editor UI, `lang/`, debugger UI) and the Studio shell. Take it in small steps, one question at a time.
 2. JSON mistakes underlined in `.json` files (JSON is only coloured).
 3. Debugger, later and only if the user wants them: watch expressions (the hard one: compiling inside a held frame), changing values, conditional breakpoints.
 4. Bigger: packaging with electron-builder and a file association, promoting `lang/` to a shared place.

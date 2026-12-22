@@ -1,0 +1,16 @@
+/* The Runner's page: a row of buttons and the console. It follows the system's light or dark. */
+:root { color-scheme: light dark; --bg: #ffffff; --bg2: #f3f4f6; --fg: #24272d; --dim: #6b7280; --line: #d9dbe0; --err: #c62f2b; --ok: #2e7d46; }
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #1e1f22; --bg2: #26282c; --fg: #d7dae0; --dim: #8b919c; --line: #393b41; --err: #f2605c; --ok: #5fba7d; }
+}
+html, body { height: 100%; margin: 0; overflow: hidden; }
+body { display: flex; flex-direction: column; background: var(--bg); color: var(--fg); font: 13px/1.4 system-ui, sans-serif; }
+header { display: flex; gap: 8px; align-items: center; padding: 6px 8px; background: var(--bg2); border-bottom: 1px solid var(--line); }
+#state { color: var(--dim); }
+#console { flex: 1; min-height: 0; }
+.output { height: 100%; overflow: auto; padding: 6px 0; box-sizing: border-box; font: 14px/1.4 "JetBrains Mono", "Cascadia Code", Consolas, "DejaVu Sans Mono", monospace; user-select: text; }
+.output .line { padding: 0 12px; white-space: pre-wrap; word-break: break-word; }
+.output .line.info { color: var(--dim); }
+.output .line.ok { color: var(--ok); }
+.output .line.error { color: var(--err); }
+.output .line.stack { color: var(--dim); padding-left: 28px; }

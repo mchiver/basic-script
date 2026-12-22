@@ -8,6 +8,7 @@
   "scripts": {
     "build": "node tools/build.js",
     "start": "node tools/start.js",
+    "runner": "node tools/start.js --runner",
     "demo": "node tools/host-demo.js",
     "web": "node tools/build.js && node web/serve.js",
     "test": "node --test --test-concurrency=1 \"test/*.test.js\""

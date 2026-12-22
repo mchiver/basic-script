@@ -24,6 +24,7 @@ contextBridge.exposeInMainWorld('host', {
   readSettings: invoke('settings:read'),
   writeSettings: invoke('settings:write'),
   paths: invoke('app:path'),
+  runnerFolder: invoke('runner:folder'),
   pipe: {
     connect: invoke('pipe:connect'),
     send: function (message) { ipcRenderer.send('pipe:send', message); },

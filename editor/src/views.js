@@ -338,6 +338,7 @@ export function outputView(app) {
 
   /** The text of a message with "file:line" parts made into links. */
   function link(key, line, column, text) {
+    if (!app.openKey) return el('span', { text: text || (baseName(key) + ':' + line) });     // the Runner has no editor
     return el('a', { href: '#', class: 'where', onClick: (e) => { e.preventDefault(); app.openKey(key, { line, column }); }, text: text || (baseName(key) + ':' + line) });
   }
 

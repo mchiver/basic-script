@@ -1,6 +1,9 @@
 /*
  * The main process: the window, the menu, files and settings. Everything the window may do
  * outside itself goes through the handlers below, by the names preload.js gives it.
+ *
+ * With --runner the window is the Runner's (src/runner.js): a console, no editor. --folder <path>
+ * says what it runs when no host launched it.
  */
 'use strict';
 
@@ -19,6 +22,9 @@ let pipe = null;
 /* A host application launches the editor with --pipe <name> (PROTOCOL.md). */
 const pipeAt = process.argv.indexOf('--pipe');
 const pipeName = pipeAt >= 0 ? process.argv[pipeAt + 1] : null;
+const RUNNER = process.argv.includes('--runner');
+const folderAt = process.argv.indexOf('--folder');
+const runnerFolder = folderAt >= 0 && process.argv[folderAt + 1] ? path.resolve(process.argv[folderAt + 1]) : null;
 
 /* ---- files ----------------------------------------------------------------------- */
 
@@ -111,6 +117,7 @@ function register() {
     fs.writeFileSync(settingsFile(), JSON.stringify(value, null, 2));
   });
   ipcMain.handle('app:path', function () { return { home: app.getPath('home'), docs: app.getPath('documents'), sep: path.sep }; });
+  ipcMain.handle('runner:folder', function () { return runnerFolder; });
   ipcMain.handle('pipe:connect', function () { return connectPipe(); });
   ipcMain.on('pipe:send', function (event, message) { if (pipe) pipe.write(JSON.stringify(message) + '\n'); });
   ipcMain.on('pipe:close', function () { if (pipe) pipe.end(); });
@@ -252,21 +259,35 @@ function menu() {
   ]);
 }
 
+function runnerMenu() {
+  const item = function (label, command, accelerator) {
+    return { label: label, accelerator: accelerator, click: function () { send(command); } };
+  };
+  const mac = process.platform === 'darwin';
+  return Menu.buildFromTemplate([
+    ...(mac ? [{ role: 'appMenu' }] : []),
+    { label: '&File', submenu: [item('Open &Folder…', 'folder.open', 'CmdOrCtrl+O'), { type: 'separator' }, mac ? { role: 'close' } : { role: 'quit' }] },
+    { label: '&Edit', submenu: [{ role: 'copy' }, { role: 'selectAll' }] },
+    { label: '&Run', submenu: [item('&Run', 'run.start', 'F5'), item('&Stop', 'run.stop', 'Shift+F5'), item('&Clear Output', 'output.clear')] },
+    { label: '&View', submenu: [{ role: 'zoomIn' }, { role: 'zoomOut' }, { role: 'resetZoom' }, { type: 'separator' }, { role: 'toggleDevTools' }, { role: 'togglefullscreen' }] }
+  ]);
+}
+
 function open() {
   win = new BrowserWindow({
-    width: 1280, height: 820, minWidth: 640, minHeight: 420, show: false, title: 'BasicScript Editor',
+    width: RUNNER ? 800 : 1280, height: RUNNER ? 560 : 820, minWidth: RUNNER ? 360 : 640, minHeight: RUNNER ? 240 : 420, show: false, title: RUNNER ? 'BasicScript Runner' : 'BasicScript Editor',
     backgroundColor: '#1e1f22',
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: false }
   });
   win.setMenuBarVisibility(true);
-  win.loadFile(path.join(__dirname, 'renderer', 'index.html'));
+  win.loadFile(path.join(__dirname, 'renderer', RUNNER ? 'runner.html' : 'index.html'));
   // "ready-to-show" waits for a first frame, which does not always come (seen under Wayland): the page having loaded will do.
   const show = function () { if (win && !win.isDestroyed() && !win.isVisible()) win.show(); };
   win.once('ready-to-show', show);
   win.webContents.once('did-finish-load', show);
   // Dirty tabs get their question first: the window asks, and answers app:close-ok when it may go.
   win.on('close', function (event) {
-    if (closing) return;
+    if (closing || RUNNER) return;          // the Runner has nothing to save
     event.preventDefault();
     send('app.closing');
   });
@@ -281,7 +302,7 @@ function open() {
 
 app.whenReady().then(function () {
   register();
-  Menu.setApplicationMenu(menu());
+  Menu.setApplicationMenu(RUNNER ? runnerMenu() : menu());
   open();
   app.on('activate', function () { if (!BrowserWindow.getAllWindows().length) open(); });
 });

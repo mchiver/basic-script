@@ -1,6 +1,6 @@
 # Front end ↔ host protocol (draft)
 
-**Status: draft, 2026-12-22.** Built in `../link.js` (the host, with `../adapter.js` for the pipe and `src/page-link.js` for the same page) and `src/host-link.js` (the front end), except for the Runner. Agreed design is in NOTES.md ("Decisions the user made"); this turns it into messages. The draft's open points were decided on 2026-12-22.
+**Status: draft, 2026-12-22.** The Runner is `src/runner.js`. Built in `../link.js` (the host, with `../adapter.js` for the pipe and `src/page-link.js` for the same page) and `src/host-link.js` (the front end). Agreed design is in NOTES.md ("Decisions the user made"); this turns it into messages. The draft's open points were decided on 2026-12-22.
 
 ## Who talks to whom
 

@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; worker-src 'self'">
+  <title>BasicScript Runner</title>
+  <link rel="stylesheet" href="runner.css">
+</head>
+<body>
+  <header>
+    <button id="open">Open Folder…</button>
+    <button id="run" title="F5">▶ Run</button>
+    <button id="stop" title="Shift+F5" disabled>■ Stop</button>
+    <button id="clear">Clear</button>
+    <span id="state" role="status"></span>
+  </header>
+  <div id="forms" hidden></div>   <!-- where Forms will be drawn -->
+  <div id="console"></div>
+  <script src="dist/engine.js"></script>
+  <script src="dist/runner.js"></script>
+</body>
+</html>

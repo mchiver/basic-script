@@ -6,6 +6,7 @@
  *   lang.js       what an editor knows of the language: lang/*.js, after the engine
  *   worker.js     the engine and src/worker.js: where programs run, so that the window never waits for one
  *   renderer.js   src/studio.js, the workbench and CodeMirror, bundled
+ *   runner.js     src/runner.js, the Runner's window
  *
  * and web/dist/, the library for a web page: engine.js, lang.js and worker.js as above, and basic-editor.js
  * (src/web.js) in the place of renderer.js.
@@ -37,6 +38,10 @@ function build() {
   esbuild.buildSync({
     absWorkingDir: ROOT, entryPoints: ['src/studio.js'], outfile: 'renderer/dist/renderer.js',
     bundle: true, loader: { '.css': 'text' }, format: 'iife', target: 'chrome140', charset: 'utf8', sourcemap: true, logLevel: 'warning'
+  });
+  esbuild.buildSync({
+    absWorkingDir: ROOT, entryPoints: ['src/runner.js'], outfile: 'renderer/dist/runner.js',
+    bundle: true, format: 'iife', target: 'chrome140', charset: 'utf8', sourcemap: true, logLevel: 'warning'
   });
   fs.writeFileSync(path.join(DIST, 'engine-version.json'), JSON.stringify({ version: BASIC.version }) + '\n');
   const web = path.join(ROOT, 'web', 'dist');

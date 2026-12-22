@@ -2,7 +2,7 @@
  * The views at the side (explorer, search, outline, reference) and under the text (problems, output).
  * Each is made with the app (workbench.js) and returns { element, refresh(), focus() }.
  */
-import { el, contextMenu, quickPick, toast } from './ui.js';
+import { el } from './ui.js';
 
 const B = globalThis.BasicScript;
 
@@ -43,7 +43,7 @@ export function explorerView(app) {
         onKeydown: (e) => { if (e.key === 'Enter') row.click(); },
         onContextmenu: (e) => {
           e.preventDefault();
-          contextMenu(e.clientX, e.clientY, [
+          app.popups.contextMenu(e.clientX, e.clientY, [
             entry.dir ? { label: 'New File…', run: () => app.newFileIn(entry.path) } : null,
             entry.dir ? null : { label: 'Rename…', run: () => app.renameFile(entry.path) },
             entry.dir ? null : { label: 'Delete', run: () => app.deleteFile(entry.path) },
@@ -108,9 +108,9 @@ export function searchView(app) {
     app.program.names().forEach((key) => {
       for (const found of app.program.text(key).matchAll(pattern)) edits.push({ file: key, from: found.index, to: found.index + found[0].length, insert: replacement.value });
     });
-    if (!edits.length) return toast('No results.');
+    if (!edits.length) return app.popups.toast('No results.');
     const files = await app.applyEdits(edits, 'input.replace');
-    if (files) toast('Replaced ' + edits.length + ' in ' + files + (files === 1 ? ' file' : ' files') + '. Save All keeps it.');
+    if (files) app.popups.toast('Replaced ' + edits.length + ' in ' + files + (files === 1 ? ' file' : ' files') + '. Save All keeps it.');
     refresh();
   }
 

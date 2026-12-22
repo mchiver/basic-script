@@ -33,7 +33,7 @@ function build() {
   fs.writeFileSync(path.join(DIST, 'worker.js'), engine + '\n;\n' + fs.readFileSync(path.join(ROOT, 'src', 'worker.js'), 'utf8'));
   esbuild.buildSync({
     absWorkingDir: ROOT, entryPoints: ['src/studio.js'], outfile: 'renderer/dist/renderer.js',
-    bundle: true, format: 'iife', target: 'chrome140', charset: 'utf8', sourcemap: true, logLevel: 'warning'
+    bundle: true, loader: { '.css': 'text' }, format: 'iife', target: 'chrome140', charset: 'utf8', sourcemap: true, logLevel: 'warning'
   });
   fs.writeFileSync(path.join(DIST, 'engine-version.json'), JSON.stringify({ version: BASIC.version }) + '\n');
 }

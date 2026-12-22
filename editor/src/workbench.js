@@ -10,7 +10,8 @@
  * platform is how it reaches what a page cannot: { host, setTitle, workerUrl }. host has the file,
  * folder, dialog and settings functions that preload.js names.
  *
- * Still the whole page's, and not yet the element's: the styles, the theme, dialogs and messages.
+ * It draws into a shadow root of the element, styles, theme, dialogs and messages included, so that
+ * the page around it is left as it is. The element needs a height.
  */
 import { EditorView } from '@codemirror/view';
 import { Text } from '@codemirror/state';
@@ -20,8 +21,9 @@ import { toggleComment } from '@codemirror/commands';
 import { createKit } from './editor.js';
 import { Program } from './program.js';
 import { Lists } from './lists.js';
-import { el, quickPick, contextMenu, toast } from './ui.js';
+import { el, createPopups } from './ui.js';
 import { SCHEMA, loadSettings, saveSettings } from './settings.js';
+import styles from './workbench.css';
 import { explorerView, searchView, outlineView, referenceView, referencesView, debugView, problemsView, outputView, welcome, symbolsOf, baseName } from './views.js';
 
 const B = globalThis.BasicScript;
@@ -45,7 +47,18 @@ const MARKUP = `
 export function createWorkbench(root, platform) {
   const host = platform.host;
 
+  /* The editor's own styles are added by CodeMirror before this one, which so has the last word. */
+  const shadow = root.attachShadow({ mode: 'open' });
+  const sheet = new CSSStyleSheet();
+  sheet.replaceSync(styles);
+  shadow.adoptedStyleSheets = [sheet];
+  const frame = el('div', { class: 'bsw' });
+  shadow.append(frame);
+  const popups = createPopups(frame);
+  const { quickPick, contextMenu, toast } = popups;
+
   const app = {
+    root: shadow, popups,
     host, program: null, kit: null, view: null, store: null, docs: [], active: null, folder: null,
     problems: new Map(), views: {}, side: 'explorer', panel: 'output', worker: null, running: false,
     breakpoints: new Map(),        // key -> [line]
@@ -55,7 +68,7 @@ export function createWorkbench(root, platform) {
     paused: null                   // while the debugger holds the program: { reason, stack, frame }
   };
 
-  const $ = (id) => root.querySelector('#' + id);
+  const $ = (id) => frame.querySelector('#' + id);
   const settings = () => app.store.values;
   const isUntitled = (doc) => !doc.path;
 
@@ -80,8 +93,8 @@ export function createWorkbench(root, platform) {
   function applyLooks() {
     const s = settings();
     const dark = s.theme === 'Dark' || (s.theme === 'System' && matchMedia('(prefers-color-scheme: dark)').matches);
-    document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-    document.documentElement.style.setProperty('--code-size', s.fontSize + 'px');
+    frame.dataset.theme = dark ? 'dark' : 'light';
+    frame.style.setProperty('--code-size', s.fontSize + 'px');
     app.program.setOptions({ tabs: s.indentWith === 'Tabs', width: s.indentWidth, indentCase: s.indentCase });
     if (app.view) app.view.dispatch({ effects: app.kit.reconfigure(s) });
     app.docs.forEach((d) => { if (d !== app.active) d.state = d.state.update({ effects: app.kit.reconfigure(s) }).state; });
@@ -930,7 +943,7 @@ export function createWorkbench(root, platform) {
     'view.zoomIn': { title: 'View: Zoom In', key: 'Ctrl+=', run: () => zoom(1) },
     'view.zoomOut': { title: 'View: Zoom Out', key: 'Ctrl+-', run: () => zoom(-1) },
     'view.zoomReset': { title: 'View: Reset Zoom', key: 'Ctrl+0', run: () => change('fontSize', 14) },
-    'view.theme': { title: 'View: Toggle Light/Dark Theme', run: () => change('theme', document.documentElement.dataset.theme === 'dark' ? 'Light' : 'Dark') },
+    'view.theme': { title: 'View: Toggle Light/Dark Theme', run: () => change('theme', frame.dataset.theme === 'dark' ? 'Light' : 'Dark') },
     'help.reference': { title: 'Help: Language Reference for the Word at the Cursor', key: 'F1', run: helpAtCursor },
     'help.about': { title: 'Help: About', run: () => toast('BasicScript Editor · engine ' + B.version) }
   };
@@ -976,7 +989,7 @@ export function createWorkbench(root, platform) {
   /* ---- the settings page ------------------------------------------------------------------------------------------------------------ */
 
   function openSettings() {
-    const before = document.activeElement;
+    const before = shadow.activeElement;
     const rows = SCHEMA.map((item) => {
       if (item.group) return el('h3', { text: item.group });
       const id = 'set-' + item.key;
@@ -994,7 +1007,7 @@ export function createWorkbench(root, platform) {
       el('div', { class: 'dialog', role: 'dialog', 'aria-label': 'Settings', onKeydown: (e) => { if (e.key === 'Escape') close(); } },
         el('div', { class: 'dialog-head' }, el('span', { text: 'Settings' }), el('button', { 'aria-label': 'Close', onClick: close, text: '×' })),
         el('div', { class: 'dialog-body' }, rows)));
-    document.body.append(veil);
+    frame.append(veil);
     veil.querySelector('select, input').focus();
   }
 
@@ -1023,7 +1036,7 @@ export function createWorkbench(root, platform) {
   }
 
   async function start() {
-    root.innerHTML = MARKUP;
+    frame.innerHTML = MARKUP;
     app.store = await loadSettings(host);
     app.program = new Program(B);
     app.kit = createKit({

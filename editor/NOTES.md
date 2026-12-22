@@ -63,8 +63,8 @@ See the table in README.md. The parts that are easy to get wrong:
 
 **The Library comes first** (see Decisions). Steps, each leaving the Studio working as before:
 
-1. **Done** (`src/workbench.js`, `src/studio.js`; the theme, dialogs and messages are still the whole page's, for step 2). Split `src/main.js`: a workbench that draws into an element it is given and reaches files and dialogs through one internal layer, and a Studio shell around it (startup, native menu, pipe).
-2. Keep the styles inside that element, so that an embedding page is not touched.
+1. **Done** (`src/workbench.js`, `src/studio.js`). Split `src/main.js`: a workbench that draws into an element it is given and reaches files and dialogs through one internal layer, and a Studio shell around it (startup, native menu, pipe).
+2. **Done** (a shadow root on the element; `src/workbench.css`; `ui.js` draws into the workbench). Keep the styles inside that element, so that an embedding page is not touched.
 3. Switches for the parts (explorer, outline, output, debugger, ...).
 4. Run and debug against a live `Runtime` in the same page. What `../adapter.js` does with runs and held runs is what is needed; it is Node only today.
 5. The file layer for a plain browser (`showDirectoryPicker`), the message elsewhere, and a sample web page.

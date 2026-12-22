@@ -69,10 +69,10 @@ test('a new file takes typing, lays out blocks and closes them', { skip }, async
 test('Ctrl+Space offers what can come next, with help beside it', { skip }, async () => {
   await page.keyboard.type('Debug.Print Le');
   await page.keyboard.press('Control+Space');
-  await until(() => !!document.querySelector('.cm-tooltip-autocomplete li'), 'the list');
-  const items = await page.evaluate(() => Array.from(document.querySelectorAll('.cm-tooltip-autocomplete li')).map((l) => l.textContent));
+  await until(() => !!app.root.querySelector('.cm-tooltip-autocomplete li'), 'the list');
+  const items = await page.evaluate(() => Array.from(app.root.querySelectorAll('.cm-tooltip-autocomplete li')).map((l) => l.textContent));
   assert.ok(items.some((i) => i.startsWith('Left')), items.join('|'));
-  await until(() => !!document.querySelector('.cm-completionInfo'), 'the help beside the list');
+  await until(() => !!app.root.querySelector('.cm-completionInfo'), 'the help beside the list');
   await page.keyboard.press('Escape');
 });
 
@@ -81,7 +81,7 @@ test('a mistake is underlined, listed in Problems, and goes when it is mended', 
   await settle(2200);
   const problems = await page.evaluate(() => Array.from(app.problems.values()).flat().map((p) => p.line));
   assert.ok(problems.length >= 1);
-  assert.ok(await page.evaluate(() => !!document.querySelector('.cm-lintRange-error')));
+  assert.ok(await page.evaluate(() => !!app.root.querySelector('.cm-lintRange-error')));
   await page.keyboard.press('Control+z');
   await settle(2200);
   assert.strictEqual(await page.evaluate(() => app.problems.size), 0);
@@ -112,8 +112,8 @@ test('a hover tells what a name is', { skip }, async () => {
   await page.evaluate((f) => app.openPath(f + '/Main.bas'), folder);
   const at = await page.evaluate(() => { const c = app.view.coordsAtPos(app.view.state.doc.toString().indexOf('CircleArea') + 3); return { x: c.left, y: (c.top + c.bottom) / 2 }; });
   await page.mouse.move(at.x, at.y);
-  await until(() => !!document.querySelector('.cm-tooltip-hover'), 'the hover');
-  assert.match(await page.evaluate(() => document.querySelector('.cm-tooltip-hover').innerText), /Function CircleArea\(radius As Double\) As Double/);
+  await until(() => !!app.root.querySelector('.cm-tooltip-hover'), 'the hover');
+  assert.match(await page.evaluate(() => app.root.querySelector('.cm-tooltip-hover').innerText), /Function CircleArea\(radius As Double\) As Double/);
 });
 
 test('without a host, a host object is undefined and nothing about it is known', { skip }, async () => {
@@ -143,7 +143,7 @@ test('saving writes the file and clears the mark of a changed one', { skip }, as
 
 test('the settings page changes how code is laid out', { skip }, async () => {
   await page.evaluate(() => app.command('settings.open'));
-  await page.evaluate(() => { const s = document.getElementById('set-indentWidth'); s.value = '2'; s.dispatchEvent(new Event('change')); });
+  await page.evaluate(() => { const s = app.root.getElementById('set-indentWidth'); s.value = '2'; s.dispatchEvent(new Event('change')); });
   await page.keyboard.press('Escape');
   await page.evaluate(() => { app.command('file.new'); });
   await focusEditor();
@@ -155,7 +155,7 @@ test('activating the file that is on screen already keeps what was typed', { ski
   await page.evaluate(() => {
     app.command('file.new');
     app.view.dispatch({ changes: { from: 0, insert: "' typed\nx = 1\n" } });
-    document.querySelector('.tab.on').click();
+    app.root.querySelector('.tab.on').click();
     app.openKey(app.active.key, { line: 2 });
   });
   await settle(300);
@@ -177,9 +177,9 @@ test('references are listed, and a rename reaches the files that are not open', 
   await only('Main.bas', 'Sub Main()\n    Debug.Print CircleArea(2)\nEnd Sub\n');
   await cursorIn('CircleArea');
   await page.evaluate(() => { app.command('go.references'); });
-  await until(() => document.querySelectorAll('.references .hit').length === 3, 'three places');
+  await until(() => app.root.querySelectorAll('.references .hit').length === 3, 'three places');
   await page.evaluate(() => { app.command('edit.rename'); });
-  await until(() => !!document.querySelector('.qp-box input'), 'the question');
+  await until(() => !!app.root.querySelector('.qp-box input'), 'the question');
   await page.keyboard.type('Area');
   await page.keyboard.press('Enter');
   await until(() => app.docs.length === 2 && app.docs.every((d) => app.isDirty(d)), 'both files changed');
@@ -192,13 +192,13 @@ test('Replace All changes every file, unsaved', { skip }, async () => {
   await only('Main.bas');
   await page.evaluate(() => { app.command('search.files'); });
   await page.evaluate(() => {
-    const fill = (label, value) => { const i = document.querySelector('[aria-label="' + label + '"]'); i.value = value; i.dispatchEvent(new Event('input')); };
+    const fill = (label, value) => { const i = app.root.querySelector('[aria-label="' + label + '"]'); i.value = value; i.dispatchEvent(new Event('input')); };
     fill('Find in files', 'circlearea');
     fill('Replace with', 'Disc');
   });
-  await until(() => document.querySelectorAll('.search .hit').length > 0, 'the results');
+  await until(() => app.root.querySelectorAll('.search .hit').length > 0, 'the results');
   await page.evaluate(() => {
-    Array.from(document.querySelectorAll('.search button')).find((b) => b.textContent === 'Replace All').click();
+    Array.from(app.root.querySelectorAll('.search button')).find((b) => b.textContent === 'Replace All').click();
   });
   await until(() => app.docs.length === 2, 'the other file to be opened');
   await settle(500);
@@ -209,20 +209,20 @@ test('a run-time error is marked on its line until the text changes', { skip }, 
   await only('Shapes.bas', '');
   await only('Main.bas', 'Sub Main()\n    Dim x As Long\n    x = 1 / 0\nEnd Sub\n');
   await page.evaluate(() => { app.command('run.start'); });
-  await until(() => !!document.querySelector('.cm-failedLine'), 'the marked line');
-  assert.match(await page.evaluate(() => document.querySelector('.cm-failedLine').textContent), /1 \/ 0/);
+  await until(() => !!app.root.querySelector('.cm-failedLine'), 'the marked line');
+  assert.match(await page.evaluate(() => app.root.querySelector('.cm-failedLine').textContent), /1 \/ 0/);
   await until(() => Array.from(app.problems.values()).flat().some((p) => /Run-time error 11/.test(p.message)), 'the problem');
   await page.evaluate(() => { app.command('run.stop'); app.view.dispatch({ changes: { from: 0, insert: "' changed\n" } }); });
   await settle(2200);
-  assert.strictEqual(await page.evaluate(() => !!document.querySelector('.cm-failedLine') || app.problems.size > 0), false);
+  assert.strictEqual(await page.evaluate(() => !!app.root.querySelector('.cm-failedLine') || app.problems.size > 0), false);
 });
 
 test('a block can be chosen from the list and filled in with Tab', { skip }, async () => {
   await only('Main.bas', 'Sub Main()\n    \nEnd Sub\n');
   await page.evaluate(() => { app.view.dispatch({ selection: { anchor: 15 } }); app.view.focus(); });
   await page.keyboard.type('For');
-  await until(() => Array.from(document.querySelectorAll('.cm-tooltip-autocomplete li')).some((l) => l.textContent.startsWith('For … Next')), 'the snippet');
-  await page.evaluate(() => Array.from(document.querySelectorAll('.cm-tooltip-autocomplete li')).find((l) => l.textContent.startsWith('For … Next')).dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true, button: 0 })));
+  await until(() => Array.from(app.root.querySelectorAll('.cm-tooltip-autocomplete li')).some((l) => l.textContent.startsWith('For … Next')), 'the snippet');
+  await page.evaluate(() => Array.from(app.root.querySelectorAll('.cm-tooltip-autocomplete li')).find((l) => l.textContent.startsWith('For … Next')).dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true, button: 0 })));
   await page.keyboard.type('n');
   await page.keyboard.press('Tab');
   await page.keyboard.type('2');
@@ -231,7 +231,7 @@ test('a block can be chosen from the list and filled in with Tab', { skip }, asy
 
 test('a .json file is coloured as JSON', { skip }, async () => {
   await only('data.json', '{ "name": "x", "list": [1, 2] }\n');
-  await until(() => !!document.querySelector('.cm-content .tok-propertyName'), 'the colours');
+  await until(() => !!app.root.querySelector('.cm-content .tok-propertyName'), 'the colours');
 });
 
 const DEBUGGED = [
@@ -255,7 +255,7 @@ test('a breakpoint holds the program; stepping goes through it, with its variabl
   await page.evaluate(() => { app.view.dispatch({ selection: { anchor: app.view.state.doc.line(5).from } }); app.command('debug.toggle'); });
   await page.evaluate(() => { app.command('run.start'); });
   await pausedOn(6);
-  await until(() => document.querySelector('.cm-pausedLine').textContent.includes('total = 3'), 'the line');
+  await until(() => app.root.querySelector('.cm-pausedLine').textContent.includes('total = 3'), 'the line');
   assert.deepStrictEqual(await page.evaluate(() => app.breakpoints.get(app.active.key)), [6]);
   await page.evaluate(() => { app.command('debug.stepOver'); });
   await pausedOn(7);
@@ -266,19 +266,19 @@ test('a breakpoint holds the program; stepping goes through it, with its variabl
   await page.evaluate(() => { app.command('debug.stepOut'); });
   await pausedOn(8);
   await until(() => /list = \(1 To 2\)/.test(app.views.debug.element.innerText), 'the array');
-  await page.evaluate(() => Array.from(document.querySelectorAll('.variable')).find((r) => r.textContent.includes('list')).click());
+  await page.evaluate(() => Array.from(app.root.querySelectorAll('.variable')).find((r) => r.textContent.includes('list')).click());
   await until(() => /\(2\) = 6/.test(app.views.debug.element.innerText), 'its elements');
 });
 
 test('while held, a hover tells what a name holds', { skip }, async () => {
   const at = await page.evaluate(() => { const c = app.view.coordsAtPos(app.view.state.doc.toString().indexOf('total = 3') + 2); return { x: c.left, y: (c.top + c.bottom) / 2 }; });
   await page.mouse.move(at.x, at.y);
-  await until(() => !!document.querySelector('.bs-tip-value'), 'the value');
-  assert.strictEqual(await page.evaluate(() => document.querySelector('.bs-tip-value').textContent), 'total = 3');
+  await until(() => !!app.root.querySelector('.bs-tip-value'), 'the value');
+  assert.strictEqual(await page.evaluate(() => app.root.querySelector('.bs-tip-value').textContent), 'total = 3');
   await page.evaluate(() => { app.command('run.start'); });
   await until(() => !app.running && /Finished/.test(app.views.output.element.innerText), 'the end');
   assert.ok(await page.evaluate(() => Array.from(app.views.output.element.children).some((line) => line.textContent === '6')), 'what was printed');
-  assert.strictEqual(await page.evaluate(() => !!document.querySelector('.cm-pausedLine')), false);
+  assert.strictEqual(await page.evaluate(() => !!app.root.querySelector('.cm-pausedLine')), false);
 });
 
 test('an error holds the program where it happened; Stop ends it', { skip }, async () => {
@@ -326,4 +326,39 @@ test('a folder with one script is opened without an error in the main process', 
   await page.evaluate((f) => app.openFolder(f), bare);
   await settle();
   assert.doesNotMatch(mainErrors, /Error occurred in handler/);
+});
+
+test('the page around the workbench and the workbench leave each other\'s styles alone', { skip }, async () => {
+  const seen = await page.evaluate(() => {
+    const look = () => ['#status', '#tabs', 'button'].map((s) => { const c = getComputedStyle(app.root.querySelector(s)); return [c.display, c.color, c.fontSize, c.padding].join(' '); });
+    const outside = document.body.appendChild(document.createElement('button'));
+    const plain = getComputedStyle(outside).cursor;
+    const before = look();
+    const sheet = new CSSStyleSheet();
+    sheet.replaceSync('body { color: red; font-size: 40px; } #status, #tabs { display: none; } button { padding: 30px !important; }');
+    document.adoptedStyleSheets = [sheet];
+    const after = look();
+    const styled = getComputedStyle(outside).padding;
+    document.adoptedStyleSheets = [];
+    outside.remove();
+    return { before, after, plain, styled };
+  });
+  assert.deepStrictEqual(seen.after, seen.before);
+  assert.strictEqual(seen.styled, '30px');
+  assert.strictEqual(seen.plain, 'default');       // the workbench's buttons are pointers; the page's are not
+});
+
+test('an item of a menu runs when it is pressed', { skip }, async () => {
+  await page.evaluate(() => app.command('file.new'));
+  const tabs = () => page.evaluate(() => app.docs.length);
+  const had = await tabs();
+  await page.evaluate(() => app.root.querySelector('.tab.on').dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, clientX: 200, clientY: 80 })));
+  await settle(200);
+  await page.evaluate(() => {
+    const item = Array.from(app.root.querySelectorAll('.ctx-item')).find((i) => i.textContent === 'Close');
+    item.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, composed: true }));
+    item.click();
+  });
+  await until(() => !app.root.querySelector('.ctx-menu'), 'the menu to go');
+  assert.strictEqual(await tabs(), had - 1);
 });

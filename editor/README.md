@@ -41,7 +41,8 @@ Not yet: more than one held run on screen at a time (they are shown one after an
 | Path | Content |
 |---|---|
 | `main.js`, `preload.js` | The main process: window, menu, files, settings. The window is sandboxed, with context isolation; `preload.js` is the only way out of it. |
-| `renderer/` | `index.html` and `style.css`. `renderer/dist/` is built, and not kept in git. |
+| `renderer/` | The Studio's page: `index.html` and `style.css`. `renderer/dist/` is built, and not kept in git. |
+| `src/workbench.css` | The workbench's styles. They live in its shadow root, apart from the page's. Tests reach inside through `app.root`. |
 | `src/workbench.js` | The workbench, drawn into an element it is given: tabs, files, commands, panels, running. |
 | `src/studio.js` | The Studio's window around it: native menu, title, closing, the pipe, the last session. |
 | `src/editor.js` | One CodeMirror view for many files, with everything above wired in. |

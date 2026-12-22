@@ -374,6 +374,7 @@ export function welcome(app) {
       el('button', { onClick: () => app.command('palette.open'), text: 'Command Palette' })),
     recent.length ? el('div', { class: 'recent' }, el('h2', { text: 'Recent' }), recent.map((r) => el('a', { href: '#', onClick: (e) => { e.preventDefault(); r.dir ? app.openFolder(r.path) : app.openPath(r.path); }, text: (r.dir ? '📁 ' : '') + baseName(r.path), title: r.path }))) : null,
     el('div', { class: 'keys' }, el('h2', { text: 'Keys' }),
-      [['Ctrl+Space', 'Complete'], ['Ctrl+Shift+Space', 'Parameter help'], ['F12 / Ctrl+Click', 'Go to definition'], ['Shift+F12', 'Find all references'], ['F2', 'Rename symbol'], ['Ctrl+P', 'Go to file'], ['Ctrl+Shift+O', 'Go to symbol'], ['Ctrl+Shift+P', 'Commands'], ['Shift+Alt+F', 'Format'], ['F5', 'Run / Continue'], ['F9', 'Breakpoint'], ['F10 / F11', 'Step over / into']]
+      [['Ctrl+Space', 'Complete'], ['Ctrl+Shift+Space', 'Parameter help'], ['F12 / Ctrl+Click', 'Go to definition'], ['Shift+F12', 'Find all references', 'go.references'], ['F2', 'Rename symbol'], ['Ctrl+P', 'Go to file'], ['Ctrl+Shift+O', 'Go to symbol'], ['Ctrl+Shift+P', 'Commands'], ['Shift+Alt+F', 'Format'], ['F5', 'Run / Continue', 'run.start'], ['F9', 'Breakpoint', 'debug.toggle'], ['F10 / F11', 'Step over / into', 'debug.stepOver']]
+        .filter(([, , command]) => !command || app.allowed(command))
         .map(([k, v]) => el('div', null, el('kbd', { text: k }), ' ' + v))));
 }

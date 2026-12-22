@@ -1,6 +1,6 @@
 # Front end ↔ host protocol (draft)
 
-**Status: draft, 2026-12-22. Nothing here is built.** Agreed design is in NOTES.md ("Decisions the user made"); this turns it into messages. The draft's open points were decided on 2026-12-22.
+**Status: draft, 2026-12-22.** Built in `../adapter.js` (the host) and `src/host-link.js` (the Studio), except for the Runner. Agreed design is in NOTES.md ("Decisions the user made"); this turns it into messages. The draft's open points were decided on 2026-12-22.
 
 ## Who talks to whom
 

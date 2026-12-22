@@ -9,7 +9,7 @@
     "build": "node tools/build.js",
     "start": "node tools/start.js",
     "demo": "node tools/host-demo.js",
-    "test": "node --test \"test/*.test.js\""
+    "test": "node --test --test-concurrency=1 \"test/*.test.js\""
   },
   "devDependencies": {
     "@codemirror/autocomplete": "6.20.4",

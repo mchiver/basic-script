@@ -4,11 +4,14 @@ For whoever continues this (a later session, or a person). README.md says what t
 
 ## State
 
-- The first version is committed (`7a8fd6e`). The work of 2026-12-22 (rename, references, run-time error marks, snippets, replace in files, JSON colours, close-prompt test, the fix below) is committed on `main`, the fix in a commit of its own.
-- `cd editor && npm install && npm start`. `npm test` runs 45 tests: unit tests, and tests that drive the real window. The root suite runs 1,925.
-- The **debugger** (breakpoints, stepping, variables, hover values, pause on error) is done and committed on `main`. It changed the engine (`engine/vm.js`, `engine/compiler.js`), which other applications embed. The user has used it; screenshots time out on this machine, so it cannot be checked visually from a session.
-- Done: colours, completion, hover and parameter tips, mistakes (parser, compiler, linker) in the text and under Problems, auto-indent and auto-`End`, capitals, format, tabs, explorer, outline, search in files, reference panel, command palette, settings, run in a worker, session restore, find all references, rename, run-time error marks, block snippets, replace in files, JSON colours.
-- `host.json` is **gone** (2026-12-22, by the user's decision, see below). `src/host-api.js` stays as the checker of host definitions, unused until a host can be connected.
+Where the last session stopped (2026-12-22). Everything below is committed on `main`; nothing has been pushed.
+
+- **Next: step 4 of the Library** (see "Next, in order"). Steps 1 to 3 are done.
+- `cd editor && npm install && npm start`. `npm test` runs 57 tests, one file at a time (the window tests each rebuild `renderer/dist/`, and failed now and then side by side). `npm run demo` opens the Studio connected to a sample application. The root suite runs 1,952.
+- **Two root tests are timing-sensitive** and fail now and then on a busy machine: "the limits of the Runtime hold for every call that brings none of its own" (`tests/limits.test.js`, a 40 ms limit) and "long work inside methods is sliced, and abort stops it" (`tests/objects-vm.test.js`). Both failed before the work of this day touched what they test, or without it. `npm run test:browser` was not run: `playwright` is not installed at the root.
+- The user has tried the host connection, the reload on save and steps 1 and 2 of the Library; step 3 has only the tests.
+- The **debugger** (breakpoints, stepping, variables, hover values, pause on error) changed the engine (`engine/vm.js`, `engine/compiler.js`), which other applications embed. Screenshots time out on this machine, so the window cannot be checked visually from a session.
+- The editor has: colours, completion, hover and parameter tips, mistakes in the text and under Problems, auto-indent and auto-`End`, capitals, format, tabs, explorer, outline, search and replace in files, reference panel, command palette, settings, session restore, references, rename, run-time error marks, block snippets, JSON colours, and the connection to a host.
 
 ## Decisions the user made
 
@@ -65,13 +68,13 @@ See the table in README.md. The parts that are easy to get wrong:
 
 1. **Done** (`src/workbench.js`, `src/studio.js`). Split `src/main.js`: a workbench that draws into an element it is given and reaches files and dialogs through one internal layer, and a Studio shell around it (startup, native menu, pipe).
 2. **Done** (a shadow root on the element; `src/workbench.css`; `ui.js` draws into the workbench). Keep the styles inside that element, so that an embedding page is not touched.
-3. Switches for the parts (explorer, outline, output, debugger, ...).
+3. **Done** (`options.parts`, `PARTS` in `src/workbench.js`; `options.keys`; `test/embed.test.js` puts a second workbench on the Studio's page). Switches for the parts (explorer, outline, output, debugger, ...).
 4. Run and debug against a live `Runtime` in the same page. What `../adapter.js` does with runs and held runs is what is needed; it is Node only today.
 5. The file layer for a plain browser (`showDirectoryPicker`), the message elsewhere, and a sample web page.
 
 After that: the Runner as a command line switch of the Studio.
 
-1. **Working with a host application: the design is agreed (see Decisions); nothing is built.** **The host's half is begun in `../adapter.js`** (handshake, runs, debugger; tests in `../tests/adapter.test.js`). Missing: runs for what the host starts with `runtime.run`, `create` or `callMethod` (not reported, and a breakpoint in it is passed over; handlers of host objects' events are reported, through `host.handle`); breakpoints in folder mode depend on the script names the host loads them under. **The Studio connects** (`src/host-link.js`, `test/host.test.js`, `npm run demo`) and tells the host of files it changes, which the host may reload (not files changed by other programs). Script names are paths within the folder. Breakpoints are sent for the text on screen, so in a file with unsaved changes they can be off for the host's own runs. Stop ends the held run shown, or all runs when none is held. The user has not tried it yet. **The protocol is drafted in `PROTOCOL.md`** (2026-12-22): its open points are all decided (see Decisions). The engine can now stop a single call (`signal`) and name what it prints (`run`). Its debugger reports and steps each held run with the `each` option. Original plan: write the protocol between a front end (Studio, Runner) and a host as a short spec, covering run, stop, breakpoints, stepping, variables, error marks and sending definitions, starting from the messages of `src/worker.js`. The same messages serve the embedded and the connected case. Still open: splitting `editor/` into the library (editor UI, `lang/`, debugger UI) and the Studio shell. Take it in small steps, one question at a time.
+1. **Working with a host application** (`PROTOCOL.md`, `../adapter.js`, `src/host-link.js`). Built and in use with `npm run demo`. Missing: runs for what the host starts with `runtime.run`, `create` or `callMethod` (a breakpoint in it is passed over); only one held run is on screen at a time; breakpoints in a file with unsaved changes can be off for the host's own runs; files changed by other programs are not told to the host. Stop ends the held run shown, or all runs when none is held.
 2. JSON mistakes underlined in `.json` files (JSON is only coloured).
 3. Debugger, later and only if the user wants them: watch expressions (the hard one: compiling inside a held frame), changing values, conditional breakpoints.
 4. Bigger: packaging with electron-builder and a file association, promoting `lang/` to a shared place.

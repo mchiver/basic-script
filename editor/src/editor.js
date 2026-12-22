@@ -614,7 +614,7 @@ export function createKit(env) {
         boxes.layout.of(layoutOf(layoutFrom(settings))),
         boxes.wrap.of(settings.wordWrap ? EditorView.lineWrapping : []),
         keys, watch, colours, tipField, failedLine, folds, basicLanguage, hover,
-        breakpointField.init((state) => linesAt(state.doc, basic ? env.breakpoints(file) : [])), pausedLine, basic ? breakpointGutter : [],
+        breakpointField.init((state) => linesAt(state.doc, basic ? env.breakpoints(file) : [])), pausedLine, basic && env.debugging ? breakpointGutter : [],
         lineNumbers(), foldGutter(), lintGutter(), highlightSpecialChars(), history(), drawSelection(), dropCursor(),
         EditorState.allowMultipleSelections.of(true), rectangularSelection(), crosshairCursor(),
         highlightActiveLine(), highlightActiveLineGutter(), highlightSelectionMatches(),

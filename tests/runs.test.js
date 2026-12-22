@@ -138,7 +138,8 @@ test('a line left open by a named call is printed when that call ends, others st
 });
 
 const STEPS = 'Sub Job(name)\n  x = 1\n  Debug.Print name; x\nEnd Sub';
-const turn = () => new Promise((resolve) => setTimeout(resolve, 5));
+/* A held thread goes on by setImmediate: one asked for afterwards comes after it, however busy the machine. */
+const turn = () => new Promise((resolve) => setImmediate(resolve));
 
 test('with each, every held call is reported, and resumed and stepped on its own', async () => {
   const t = make(STEPS);

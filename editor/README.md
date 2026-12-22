@@ -44,6 +44,7 @@ Not yet: more than one held run on screen at a time (they are shown one after an
 | `renderer/` | The Studio's page: `index.html` and `style.css`. `renderer/dist/` is built, and not kept in git. |
 | `src/workbench.css` | The workbench's styles. They live in its shadow root, apart from the page's. Tests reach inside through `app.root`. |
 | `src/workbench.js` | The workbench, drawn into an element it is given: tabs, files, commands, panels, running. |
+| `options` of `createWorkbench` | `parts` switches parts off (`{ parts: { explorer: false } }`); `keys: false` leaves the commands' keys to a menu. |
 | `src/studio.js` | The Studio's window around it: native menu, title, closing, the pipe, the last session. |
 | `src/editor.js` | One CodeMirror view for many files, with everything above wired in. |
 | `src/program.js` | The files of the program in one `BasicScript.Project`, and what linking finds. |

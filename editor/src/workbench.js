@@ -3,12 +3,18 @@
  * it is given. The text itself is editor.js; what is known of the language is lang/*.js, through
  * program.js. The Studio (studio.js) is one user of it.
  *
- *   const workbench = createWorkbench(element, platform);
+ *   const workbench = createWorkbench(element, platform, options);
  *   await workbench.start();             // draws it
  *   await workbench.restore();           // opens what was open the last time
  *
  * platform is how it reaches what a page cannot: { host, setTitle, workerUrl }. host has the file,
  * folder, dialog and settings functions that preload.js names.
+ *
+ * options.parts switches parts off, each with false: see PARTS. A part that is off is not drawn, its
+ * commands are not there, and nothing opens it. "run" off takes the debugger with it.
+ * options.keys, on unless false, has the workbench take the commands' keys while the focus is in it;
+ * the Studio turns it off, its menu having them. A browser keeps some for itself (Ctrl+N, Ctrl+W,
+ * Ctrl+PageUp and PageDown), which the palette (Ctrl+Shift+P) still reaches.
  *
  * It draws into a shadow root of the element, styles, theme, dialogs and messages included, so that
  * the page around it is left as it is. The element needs a height.
@@ -44,8 +50,40 @@ const MARKUP = `
 <footer id="status"></footer>
 `;
 
-export function createWorkbench(root, platform) {
+/** The parts an application can switch off. */
+export const PARTS = ['explorer', 'search', 'outline', 'reference', 'problems', 'output', 'debug', 'references', 'tabs', 'lists', 'status', 'run'];
+
+/* The part a command belongs to. A command that is not here is always there. */
+const PART_OF = {
+  'view.explorer': 'explorer', 'search.files': 'search', 'view.outline': 'outline', 'view.reference': 'reference', 'help.reference': 'reference',
+  'view.problems': 'problems', 'run.check': 'problems', 'view.output': 'output', 'output.clear': 'output', 'view.references': 'references', 'go.references': 'references',
+  'view.debug': 'debug', 'debug.stepOver': 'debug', 'debug.stepInto': 'debug', 'debug.stepOut': 'debug', 'debug.continue': 'debug', 'debug.pause': 'debug',
+  'debug.toggle': 'debug', 'debug.clear': 'debug', 'run.start': 'run', 'run.file': 'run', 'run.procedure': 'run', 'run.stop': 'run'
+};
+
+/** A key press as the commands write their keys: "Ctrl+Shift+P". */
+function comboOf(event) {
+  const code = /^(?:Key|Digit)(.)$/.exec(event.code || '');
+  const key = code ? code[1] : event.key.length === 1 ? event.key.toUpperCase() : event.key;
+  return (event.ctrlKey || event.metaKey ? 'Ctrl+' : '') + (event.altKey ? 'Alt+' : '') + (event.shiftKey ? 'Shift+' : '') + key;
+}
+
+/** The same order of the modifiers, however a command lists them. */
+function sameOrder(combo) {
+  const keys = combo.split('+');
+  const key = keys.pop();
+  return ['Ctrl', 'Alt', 'Shift'].filter((m) => keys.includes(m)).concat(key).join('+');
+}
+
+export function createWorkbench(root, platform, options = {}) {
   const host = platform.host;
+
+  const parts = options.parts || {};
+  Object.keys(parts).forEach((name) => { if (!PARTS.includes(name)) throw new Error('The workbench has no part "' + name + '". It has: ' + PARTS.join(', ') + '.'); });
+  const on = (name) => parts[name] !== false && (name !== 'debug' || parts.run !== false);
+  const SIDES = ['explorer', 'search', 'outline', 'reference'].filter(on);
+  const PANELS = ['problems', 'output', 'debug', 'references'].filter(on);
+  const allowed = (id) => (id === 'view.sidebar' ? SIDES.length > 0 : !PART_OF[id] || on(PART_OF[id]));
 
   /* The editor's own styles are added by CodeMirror before this one, which so has the last word. */
   const shadow = root.attachShadow({ mode: 'open' });
@@ -58,7 +96,7 @@ export function createWorkbench(root, platform) {
   const { quickPick, contextMenu, toast } = popups;
 
   const app = {
-    root: shadow, popups,
+    root: shadow, popups, allowed,
     host, program: null, kit: null, view: null, store: null, docs: [], active: null, folder: null,
     problems: new Map(), views: {}, side: 'explorer', panel: 'output', worker: null, running: false,
     breakpoints: new Map(),        // key -> [line]
@@ -69,7 +107,7 @@ export function createWorkbench(root, platform) {
   };
 
   const $ = (id) => frame.querySelector('#' + id);
-  const settings = () => app.store.values;
+  const settings = () => (on('debug') ? app.store.values : { ...app.store.values, pauseOnError: false });
   const isUntitled = (doc) => !doc.path;
 
   /* ---- settings and looks ------------------------------------------------------------------------ */
@@ -83,7 +121,7 @@ export function createWorkbench(root, platform) {
       active: app.launched ? was.active : app.active && app.active.path,
       side: app.side, sideOpen: !$('sidebar').hidden, panel: app.panel, panelOpen: !$('panel').hidden,
       sideWidth: $('sidebar').offsetWidth, panelHeight: $('panel').offsetHeight,
-      breakpoints: Object.fromEntries(Array.from(app.breakpoints).filter(([key]) => !/^untitled/.test(key)))
+      breakpoints: !on('debug') ? was.breakpoints : Object.fromEntries(Array.from(app.breakpoints).filter(([key]) => !/^untitled/.test(key)))
     };
     return saveSettings(host, app.store);
   }
@@ -103,7 +141,7 @@ export function createWorkbench(root, platform) {
 
   function change(key, value) {
     app.store.values[key] = value;
-    if (key === 'pauseOnError' && connected()) app.link.pauseOnError(value);
+    if (key === 'pauseOnError' && on('debug') && connected()) app.link.pauseOnError(value);
     applyLooks();
     persistSoon();
   }
@@ -137,7 +175,7 @@ export function createWorkbench(root, platform) {
     app.active = doc;
     $('welcome').hidden = !!doc;
     $('editor').hidden = !doc;
-    $('lists').hidden = !doc;
+    $('lists').hidden = !doc || !on('lists');
     if (doc) {
       app.view.setState(doc.state);
       app.view.dispatch({ effects: app.kit.reconfigure(settings()) });
@@ -564,7 +602,7 @@ export function createWorkbench(root, platform) {
   ];
 
   function drawActivity() {
-    $('activity').replaceChildren(...SIDE.map((s) => el('button', {
+    $('activity').replaceChildren(...SIDE.filter((s) => on(s.id)).map((s) => el('button', {
       class: 'act' + (s.id === app.side && !$('sidebar').hidden ? ' on' : ''), title: s.title, 'aria-label': s.title, onClick: () => showSide(s.id, $('sidebar').hidden || app.side !== s.id)
     }, svg(s.path))));
   }
@@ -583,6 +621,7 @@ export function createWorkbench(root, platform) {
 
   function showSide(id, visible) {
     const side = $('sidebar');
+    if (visible !== false && !SIDES.includes(id)) return;
     if (visible === false) side.hidden = true;
     else {
       app.side = id;
@@ -604,12 +643,14 @@ export function createWorkbench(root, platform) {
     const bar = $('panel-bar');
     if (!bar) return;
     const errors = problemCount();
-    bar.querySelector('[data-p="problems"]').textContent = 'Problems' + (errors ? ' (' + errors + ')' : '');
+    const problems = bar.querySelector('[data-p="problems"]');
+    if (problems) problems.textContent = 'Problems' + (errors ? ' (' + errors + ')' : '');
     bar.querySelectorAll('[data-p]').forEach((b) => b.classList.toggle('on', b.dataset.p === app.panel));
   }
 
   function showPanel(id, visible) {
     const panel = $('panel');
+    if (visible !== false && !PANELS.includes(id)) return;
     if (visible === false) panel.hidden = true;
     else {
       app.panel = id;
@@ -623,13 +664,11 @@ export function createWorkbench(root, platform) {
   }
 
   function buildPanel() {
+    const titles = { problems: 'Problems', output: 'Output', debug: 'Debug', references: 'References' };
     const bar = el('div', { id: 'panel-bar' },
-      el('button', { 'data-p': 'problems', onClick: () => showPanel('problems', true), text: 'Problems' }),
-      el('button', { 'data-p': 'output', onClick: () => showPanel('output', true), text: 'Output' }),
-      el('button', { 'data-p': 'debug', onClick: () => showPanel('debug', true), text: 'Debug' }),
-      el('button', { 'data-p': 'references', onClick: () => showPanel('references', true), text: 'References' }),
+      PANELS.map((id) => el('button', { 'data-p': id, onClick: () => showPanel(id, true), text: titles[id] })),
       el('span', { class: 'grow' }),
-      el('button', { title: 'Clear output', 'aria-label': 'Clear output', onClick: () => app.views.output.clear(), text: '⌫' }),
+      on('output') ? el('button', { title: 'Clear output', 'aria-label': 'Clear output', onClick: () => app.views.output.clear(), text: '⌫' }) : null,
       el('button', { title: 'Close panel', 'aria-label': 'Close panel', onClick: () => showPanel(app.panel, false), text: '×' }));
     $('panel').replaceChildren(bar, el('div', { id: 'panel-body' }));
   }
@@ -894,15 +933,15 @@ export function createWorkbench(root, platform) {
   const zoom = (by) => change('fontSize', Math.max(8, Math.min(40, settings().fontSize + by)));
 
   const COMMANDS = {
-    'file.new': { title: 'File: New File', run: () => newFile() },
-    'file.open': { title: 'File: Open File…', run: async () => { for (const p of await host.chooseFiles()) await openPath(p); } },
+    'file.new': { title: 'File: New File', key: 'Ctrl+N', run: () => newFile() },
+    'file.open': { title: 'File: Open File…', key: 'Ctrl+O', run: async () => { for (const p of await host.chooseFiles()) await openPath(p); } },
     'folder.open': { title: 'File: Open Folder…', key: 'Ctrl+Alt+O', run: async () => { const f = await host.chooseFolder(); if (f) await openFolder(f); } },
     'file.save': { title: 'File: Save', key: 'Ctrl+S', run: () => save(app.active) },
     'file.saveAs': { title: 'File: Save As…', key: 'Ctrl+Shift+S', run: () => save(app.active, true) },
-    'file.saveAll': { title: 'File: Save All', run: async () => { for (const d of app.docs) if (isDirty(d)) await save(d); } },
+    'file.saveAll': { title: 'File: Save All', key: 'Ctrl+Alt+S', run: async () => { for (const d of app.docs) if (isDirty(d)) await save(d); } },
     'tab.close': { title: 'View: Close Tab', key: 'Ctrl+W', run: () => app.active && closeDoc(app.active) },
-    'tab.next': { title: 'View: Next Tab', run: () => step(1) },
-    'tab.previous': { title: 'View: Previous Tab', run: () => step(-1) },
+    'tab.next': { title: 'View: Next Tab', key: 'Ctrl+PageDown', run: () => step(1) },
+    'tab.previous': { title: 'View: Previous Tab', key: 'Ctrl+PageUp', run: () => step(-1) },
     'settings.open': { title: 'Preferences: Settings', key: 'Ctrl+,', run: openSettings },
     'edit.find': { title: 'Edit: Find', key: 'Ctrl+F', run: () => view() && openSearchPanel(app.view) },
     'edit.replace': { title: 'Edit: Replace', key: 'Ctrl+H', run: () => view() && openSearchPanel(app.view) },
@@ -934,11 +973,11 @@ export function createWorkbench(root, platform) {
     'run.check': { title: 'Run: Check Program', key: 'F7', run: () => { check(); showPanel('problems', true); } },
     'output.clear': { title: 'View: Clear Output', run: () => app.views.output.clear() },
     'palette.open': { title: 'View: Command Palette…', key: 'Ctrl+Shift+P', run: palette },
-    'view.explorer': { title: 'View: Show Explorer', run: () => showSide('explorer', true) },
-    'view.outline': { title: 'View: Show Outline', run: () => showSide('outline', true) },
-    'view.reference': { title: 'View: Show Reference', run: () => showSide('reference', true) },
-    'view.problems': { title: 'View: Show Problems', run: () => showPanel('problems', true) },
-    'view.output': { title: 'View: Show Output', run: () => showPanel('output', true) },
+    'view.explorer': { title: 'View: Show Explorer', key: 'Ctrl+Shift+E', run: () => showSide('explorer', true) },
+    'view.outline': { title: 'View: Show Outline', key: 'Ctrl+Shift+U', run: () => showSide('outline', true) },
+    'view.reference': { title: 'View: Show Reference', key: 'Ctrl+Shift+R', run: () => showSide('reference', true) },
+    'view.problems': { title: 'View: Show Problems', key: 'Ctrl+Shift+M', run: () => showPanel('problems', true) },
+    'view.output': { title: 'View: Show Output', key: 'Ctrl+Shift+Y', run: () => showPanel('output', true) },
     'view.sidebar': { title: 'View: Toggle Sidebar', key: 'Ctrl+B', run: () => showSide(app.side, $('sidebar').hidden) },
     'view.zoomIn': { title: 'View: Zoom In', key: 'Ctrl+=', run: () => zoom(1) },
     'view.zoomOut': { title: 'View: Zoom Out', key: 'Ctrl+-', run: () => zoom(-1) },
@@ -965,15 +1004,27 @@ export function createWorkbench(root, platform) {
   }
 
   async function palette() {
-    const items = Object.keys(COMMANDS).map((id) => ({ label: COMMANDS[id].title, hint: COMMANDS[id].key, value: id }));
+    const items = Object.keys(COMMANDS).filter(allowed).map((id) => ({ label: COMMANDS[id].title, hint: COMMANDS[id].key, value: id }));
     const pick = await quickPick({ items, placeholder: 'Type a command', title: 'Command Palette' });
     if (pick) COMMANDS[pick.value].run();
   }
 
   app.command = (id, argument) => {
-    const command = COMMANDS[id];
+    const command = allowed(id) ? COMMANDS[id] : null;
     if (command) return command.run(argument);
   };
+
+  /* The commands' keys, for a page with no menu to have them. What the editor itself takes, it keeps. */
+  function onKey(event) {
+    if (event.defaultPrevented || (event.getModifierState && event.getModifierState('AltGraph'))) return;
+    if (event.composedPath().some((n) => n.classList && n.classList.contains('qp-veil'))) return;
+    const combo = comboOf(event);
+    const id = Object.keys(COMMANDS).find((c) => COMMANDS[c].key && allowed(c) && sameOrder(COMMANDS[c].key) === combo);
+    if (!id) return;
+    event.preventDefault();
+    event.stopPropagation();
+    app.command(id);
+  }
 
   /** Asks about changed files and keeps the session. False if the user backs out. */
   async function close() {
@@ -990,7 +1041,7 @@ export function createWorkbench(root, platform) {
 
   function openSettings() {
     const before = shadow.activeElement;
-    const rows = SCHEMA.map((item) => {
+    const rows = SCHEMA.filter((item) => item.key !== 'pauseOnError' || on('debug')).map((item) => {
       if (item.group) return el('h3', { text: item.group });
       const id = 'set-' + item.key;
       let control;
@@ -1044,6 +1095,7 @@ export function createWorkbench(root, platform) {
       onJump: (key, line, from) => openKey(key, { line, from }),
       breakpoints: (key) => app.breakpoints.get(key) || [],
       onBreakpoints,
+      debugging: on('debug'),
       debugValue: (name) => (app.paused ? ask('lookup', { frame: app.paused.frame, name }) : null),
       onUpdate,
       onMarks: (key, list) => {
@@ -1062,16 +1114,25 @@ export function createWorkbench(root, platform) {
     app.views = { explorer: explorerView(app), search: searchView(app), outline: outlineView(app), reference: referenceView(app), problems: problemsView(app), output: outputView(app), references: referencesView(app), debug: debugView(app) };
 
     const session = app.store.session || {};
-    app.breakpoints = new Map(Object.entries(session.breakpoints || {}));
-    app.side = session.side || 'explorer';
-    app.panel = session.panel || 'output';
+    app.breakpoints = new Map(on('debug') ? Object.entries(session.breakpoints || {}) : []);
+    app.side = SIDES.includes(session.side) ? session.side : SIDES[0];
+    app.panel = [session.panel, 'output'].find((id) => PANELS.includes(id)) || PANELS[0];
     buildPanel();
     applyLooks();
     matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyLooks);
     if (session.sideWidth) $('sidebar').style.width = session.sideWidth + 'px';
     if (session.panelHeight) $('panel').style.height = session.panelHeight + 'px';
-    showSide(app.side, session.sideOpen !== false);
-    showPanel(app.panel, !!session.panelOpen);
+    showSide(app.side, SIDES.length > 0 && session.sideOpen !== false);
+    showPanel(app.panel, PANELS.length > 0 && !!session.panelOpen);
+    $('activity').hidden = !SIDES.length;
+    frame.classList.toggle('no-activity', !SIDES.length);
+    $('tabs').hidden = !on('tabs');
+    $('status').hidden = !on('status');
+    frame.classList.toggle('no-status', !on('status'));
+    if (options.keys !== false) {
+      frame.tabIndex = -1;            // so that a press on nothing in particular leaves the focus inside
+      frame.addEventListener('keydown', onKey);
+    }
     splitter($('splitter-side'), (e) => { $('sidebar').style.width = Math.max(160, Math.min(600, e.clientX - $('activity').offsetWidth)) + 'px'; });
     splitter($('splitter-panel'), (e) => {
       const box = $('main').getBoundingClientRect();

@@ -10,7 +10,7 @@ const workbench = createWorkbench(document.getElementById('app'), {
   host,
   setTitle: (title) => { document.title = title; },
   workerUrl: 'dist/worker.js'
-});
+}, { keys: false });          // the native menu has them
 
 async function start() {
   await workbench.start();

@@ -24,9 +24,12 @@ button:focus-visible, [tabindex]:focus-visible, input:focus-visible, select:focu
 input[type=text], input[type=search], select { font: inherit; color: var(--fg); background: var(--bg2); border: 1px solid var(--line); border-radius: 4px; padding: 3px 6px; }
 kbd { font: 11px var(--mono); background: var(--bg3); border: 1px solid var(--line); border-radius: 3px; padding: 0 4px; color: var(--dim); }
 [hidden] { display: none !important; }
+.bsw:focus, .bsw:focus-visible { outline: 0; }
 .dim { color: var(--dim); }
 
 .bsw { display: grid; box-sizing: border-box; height: 100%; overflow: hidden; background: var(--bg); color: var(--fg); font: 13px/1.4 var(--ui); grid-template-columns: 44px auto 4px 1fr; grid-template-rows: 1fr 24px; grid-template-areas: "activity sidebar split main" "status status status status"; }
+.bsw.no-activity { grid-template-columns: 0 auto 4px 1fr; }
+.bsw.no-status { grid-template-rows: 1fr 0; }
 #activity { grid-area: activity; background: var(--bg2); display: flex; flex-direction: column; align-items: center; padding-top: 4px; border-right: 1px solid var(--line); }
 .act { width: 40px; height: 40px; color: var(--dim); border-radius: 0; border-left: 2px solid transparent; }
 .act.on { color: var(--fg); border-left-color: var(--accent); }

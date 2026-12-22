@@ -1,6 +1,6 @@
 /*
  * The views at the side (explorer, search, outline, reference) and under the text (problems, output).
- * Each is made with the app (main.js) and returns { element, refresh(), focus() }.
+ * Each is made with the app (workbench.js) and returns { element, refresh(), focus() }.
  */
 import { el, contextMenu, quickPick, toast } from './ui.js';
 

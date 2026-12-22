@@ -5,7 +5,7 @@
  *   engine.js     the nine engine files of the repository, joined in load order (they are plain scripts)
  *   lang.js       what an editor knows of the language: lang/*.js, after the engine
  *   worker.js     the engine and src/worker.js: where programs run, so that the window never waits for one
- *   renderer.js   src/main.js and CodeMirror, bundled
+ *   renderer.js   src/studio.js, the workbench and CodeMirror, bundled
  *
  * The engine is read from the repository (../engine), not from npm: the editor is a part of it.
  */
@@ -32,7 +32,7 @@ function build() {
   fs.writeFileSync(path.join(DIST, 'lang.js'), join(LANG.map(function (name) { return path.join(ROOT, 'lang', name + '.js'); })));
   fs.writeFileSync(path.join(DIST, 'worker.js'), engine + '\n;\n' + fs.readFileSync(path.join(ROOT, 'src', 'worker.js'), 'utf8'));
   esbuild.buildSync({
-    absWorkingDir: ROOT, entryPoints: ['src/main.js'], outfile: 'renderer/dist/renderer.js',
+    absWorkingDir: ROOT, entryPoints: ['src/studio.js'], outfile: 'renderer/dist/renderer.js',
     bundle: true, format: 'iife', target: 'chrome140', charset: 'utf8', sourcemap: true, logLevel: 'warning'
   });
   fs.writeFileSync(path.join(DIST, 'engine-version.json'), JSON.stringify({ version: BASIC.version }) + '\n');

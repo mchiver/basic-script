@@ -42,7 +42,8 @@ Not yet: more than one held run on screen at a time (they are shown one after an
 |---|---|
 | `main.js`, `preload.js` | The main process: window, menu, files, settings. The window is sandboxed, with context isolation; `preload.js` is the only way out of it. |
 | `renderer/` | `index.html` and `style.css`. `renderer/dist/` is built, and not kept in git. |
-| `src/main.js` | The window: tabs, files, commands, panels, running. |
+| `src/workbench.js` | The workbench, drawn into an element it is given: tabs, files, commands, panels, running. |
+| `src/studio.js` | The Studio's window around it: native menu, title, closing, the pipe, the last session. |
 | `src/editor.js` | One CodeMirror view for many files, with everything above wired in. |
 | `src/program.js` | The files of the program in one `BasicScript.Project`, and what linking finds. |
 | `src/host-api.js` | Checks the definitions a host sends, and gives the language service the world it takes. |

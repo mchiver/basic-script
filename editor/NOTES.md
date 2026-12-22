@@ -4,7 +4,7 @@ For whoever continues this (a later session, or a person). README.md says what t
 
 ## State
 
-- The first version is committed (`7a8fd6e`). The work of 2026-12-22 (rename, references, run-time error marks, snippets, replace in files, JSON colours, close-prompt test, the fix below) is committed on the branch `editor-rename-references`, the fix in a commit of its own.
+- The first version is committed (`7a8fd6e`). The work of 2026-12-22 (rename, references, run-time error marks, snippets, replace in files, JSON colours, close-prompt test, the fix below) is committed on `main`, the fix in a commit of its own.
 - `cd editor && npm install && npm start`. `npm test` runs 39 tests: unit tests, and tests that drive the real window. The engine was not changed.
 - Done: colours, completion, hover and parameter tips, mistakes (parser, compiler, linker) in the text and under Problems, auto-indent and auto-`End`, capitals, format, tabs, explorer, outline, search in files, reference panel, command palette, settings, run in a worker, session restore, the **host API file** (`host.json`, editing help only), find all references, rename, run-time error marks, block snippets, replace in files, JSON colours.
 

@@ -79,7 +79,8 @@ const textOf = (doc) => stateOf(doc).doc.toString();
 const isDirty = (doc) => !stateOf(doc).doc.eq(doc.savedDoc);
 
 function activate(doc) {
-  if (app.active && app.active !== doc && app.view) {
+  // The view holds the live state, also when "doc" is the one on screen already: it must be kept before it is set again.
+  if (app.active && app.view) {
     app.active.state = app.view.state;
     app.active.scroll = app.view.scrollDOM.scrollTop;
   }

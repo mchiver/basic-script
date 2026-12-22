@@ -174,3 +174,15 @@ test('the settings page changes how code is laid out', { skip }, async () => {
   await page.keyboard.type('Sub A()\nx = 1');
   assert.strictEqual(await page.evaluate(() => app.view.state.doc.line(2).text), '  x = 1');
 });
+
+test('activating the file that is on screen already keeps what was typed', { skip }, async () => {
+  await page.evaluate(() => {
+    app.command('file.new');
+    app.view.dispatch({ changes: { from: 0, insert: "' typed\nx = 1\n" } });
+    document.querySelector('.tab.on').click();
+    app.openKey(app.active.key, { line: 2 });
+  });
+  await settle(300);
+  assert.strictEqual(await page.evaluate(() => app.view.state.doc.line(1).text), "' typed");
+  assert.strictEqual(await page.evaluate(() => app.isDirty(app.active)), true);
+});

@@ -6,11 +6,11 @@ For whoever continues this (a later session, or a person). README.md says what t
 
 Where the last session stopped (2026-12-22). Everything below is committed on `main`; nothing has been pushed.
 
-- **Next: step 4 of the Library** (see "Next, in order"). Steps 1 to 3 are done.
-- `cd editor && npm install && npm start`. `npm test` runs 57 tests, one file at a time (the window tests each rebuild `renderer/dist/`, and failed now and then side by side). `npm run demo` opens the Studio connected to a sample application. The root suite runs 1,952.
+- **Next: step 5 of the Library** (see "Next, in order"). Steps 1 to 4 are done.
+- `cd editor && npm install && npm start`. `npm test` runs 61 tests, one file at a time (the window tests each rebuild `renderer/dist/`, and failed now and then side by side). `npm run demo` opens the Studio connected to a sample application. The root suite runs 1,952.
 - **Two root tests are timing-sensitive** and fail now and then on a busy machine: "the limits of the Runtime hold for every call that brings none of its own" (`tests/limits.test.js`, a 40 ms limit) and "long work inside methods is sliced, and abort stops it" (`tests/objects-vm.test.js`). Both failed before the work of this day touched what they test, or without it. `npm run test:browser` was not run: `playwright` is not installed at the root.
-- One editor test, "Ctrl+Space offers what can come next, with help beside it" (`test/app.test.js`), failed once at the end of the session and passed the next five runs. Cause not looked into; it came after the workbench moved into a shadow root, so do not assume it is old.
-- The user has tried the host connection, the reload on save and steps 1 and 2 of the Library; step 3 has only the tests.
+- "Ctrl+Space offers what can come next, with help beside it" (`test/app.test.js`) failed once and **the cause is not known**: it did not recur in 12 runs of the file or 80 repeats of its steps. In those, the list once took 1.9 s (usually under 0.1 s; the test allows 6 s). The next test, on underlining a mistake, did fail once in 12 runs: it slept 2.2 s for something that takes 1.5 s and once took 2.7 s. It waits for the result now. What stalls is not known.
+- The user has tried the host connection, the reload on save and steps 1 and 2 of the Library; steps 3 and 4 have only the tests.
 - The **debugger** (breakpoints, stepping, variables, hover values, pause on error) changed the engine (`engine/vm.js`, `engine/compiler.js`), which other applications embed. Screenshots time out on this machine, so the window cannot be checked visually from a session.
 - The editor has: colours, completion, hover and parameter tips, mistakes in the text and under Problems, auto-indent and auto-`End`, capitals, format, tabs, explorer, outline, search and replace in files, reference panel, command palette, settings, session restore, references, rename, run-time error marks, block snippets, JSON colours, and the connection to a host.
 
@@ -70,7 +70,7 @@ See the table in README.md. The parts that are easy to get wrong:
 1. **Done** (`src/workbench.js`, `src/studio.js`). Split `src/main.js`: a workbench that draws into an element it is given and reaches files and dialogs through one internal layer, and a Studio shell around it (startup, native menu, pipe).
 2. **Done** (a shadow root on the element; `src/workbench.css`; `ui.js` draws into the workbench). Keep the styles inside that element, so that an embedding page is not touched.
 3. **Done** (`options.parts`, `PARTS` in `src/workbench.js`; `options.keys`; `test/embed.test.js` puts a second workbench on the Studio's page). Switches for the parts (explorer, outline, output, debugger, ...).
-4. Run and debug against a live `Runtime` in the same page. What `../adapter.js` does with runs and held runs is what is needed; it is Node only today.
+4. **Done** (`workbench.attach`, `src/page-link.js`, `test/attach.test.js`). Run and debug against a live `Runtime` in the same page. The host's half of the protocol moved from `../adapter.js` to `../link.js` (in the npm package), which needs only the engine; both transports use it. The application's `Runtime` must come from the same engine as the workbench's (`globalThis.BasicScript`). What is missing with a pipe (below) is missing here too.
 5. The file layer for a plain browser (`showDirectoryPicker`), the message elsewhere, and a sample web page.
 
 After that: the Runner as a command line switch of the Studio.

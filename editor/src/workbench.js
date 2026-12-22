@@ -7,6 +7,14 @@
  *   await workbench.start();             // draws it
  *   await workbench.restore();           // opens what was open the last time
  *
+ * An application in the same page gives the workbench its scripts, in place of restore():
+ *
+ *   const link = await workbench.attach({ runtime, folder, name, version, world, createRuntime, reload });
+ *   link.call('Button_Click', [], { event: 'click' });   // in place of runtime.call, so that it is seen
+ *
+ * The options and the link are those of adapter.js (link.setWorld, link.setRuntime), and link.close()
+ * detaches: held runs are stopped. folder is what platform.host's functions take.
+ *
  * platform is how it reaches what a page cannot: { host, setTitle, workerUrl }. host has the file,
  * folder, dialog and settings functions that preload.js names.
  *
@@ -25,6 +33,8 @@ import { openSearchPanel, closeSearchPanel, replaceNext } from '@codemirror/sear
 import { nextDiagnostic, previousDiagnostic } from '@codemirror/lint';
 import { toggleComment } from '@codemirror/commands';
 import { createKit } from './editor.js';
+import { hostLink } from './host-link.js';
+import { pageLink } from './page-link.js';
 import { Program } from './program.js';
 import { Lists } from './lists.js';
 import { el, createPopups } from './ui.js';
@@ -708,6 +718,23 @@ export function createWorkbench(root, platform, options = {}) {
     return app.launched;
   }
 
+  let attached = null;           // the application in this page, while it is attached
+
+  async function attach(application) {
+    if (attached || connected()) throw new Error('The workbench has an application already.');
+    const page = attached = pageLink(application);
+    try {
+      await connect((a, ui) => hostLink(a, ui, page.bridge));
+      if (!(await app.link.welcomed)) throw new Error('The workbench could not take the application.');
+    } catch (error) {
+      page.close();
+      attached = null;
+      throw error;
+    }
+    const { call, setWorld, setRuntime } = page;
+    return { call, setWorld, setRuntime, close: () => { page.close(); if (attached === page) attached = null; } };
+  }
+
   /* ---- running ------------------------------------------------------------------------------------------------------------ */
 
   function run(scope, call) {
@@ -1032,7 +1059,8 @@ export function createWorkbench(root, platform, options = {}) {
       activate(doc);
       if (!(await settle(doc))) return false;
     }
-    if (!connected()) stop();          // closing the pipe stops what the editor holds
+    if (attached) { attached.close(); attached = null; }
+    else if (!connected()) stop();     // closing the pipe stops what the editor holds
     await persist();
     return true;
   }
@@ -1156,5 +1184,5 @@ export function createWorkbench(root, platform, options = {}) {
     scheduleCheck(0);
   }
 
-  return { app, start, restore, connect, close };
+  return { app, start, restore, connect, attach, close };
 }

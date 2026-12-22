@@ -45,11 +45,12 @@ Not yet: more than one held run on screen at a time (they are shown one after an
 | `src/workbench.css` | The workbench's styles. They live in its shadow root, apart from the page's. Tests reach inside through `app.root`. |
 | `src/workbench.js` | The workbench, drawn into an element it is given: tabs, files, commands, panels, running. |
 | `options` of `createWorkbench` | `parts` switches parts off (`{ parts: { explorer: false } }`); `keys: false` leaves the commands' keys to a menu. |
+| `src/page-link.js` | An application in the same page: `workbench.attach({ runtime, folder, ... })` runs and debugs its live `Runtime`, with the messages of the protocol and no pipe. `../link.js` is the application's half, shared with `../adapter.js`. |
 | `src/studio.js` | The Studio's window around it: native menu, title, closing, the pipe, the last session. |
 | `src/editor.js` | One CodeMirror view for many files, with everything above wired in. |
 | `src/program.js` | The files of the program in one `BasicScript.Project`, and what linking finds. |
 | `src/host-api.js` | Checks the definitions a host sends, and gives the language service the world it takes. |
-| `src/host-link.js` | The window's side of a connected host: its runs, held runs, output. The pipe itself is in `main.js`. |
+| `src/host-link.js` | The front end's side of a connected host: its runs, held runs, output. It reaches the host over a bridge: the pipe (held by `main.js`) or `page-link.js`. |
 | `src/views.js`, `src/lists.js`, `src/ui.js`, `src/settings.js` | The side views, the object lists, small pieces of interface, the settings. |
 | `src/worker.js` | Where programs run, and the debugger's messages; the debugger itself is the engine's (`runtime.debug`). |
 | `lang/` | What an editor knows of the language: `outline`, `assist` (completion, tips, definitions, mistakes), `writing` (layout), `help` (the built-ins), copied from WebStarter's `lang/basic/`, and `refactor` (references and rename), written here. They need only the engine. |

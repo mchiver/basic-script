@@ -1,23 +1,26 @@
 /*
- * The window's side of a connected host (PROTOCOL.md): the Studio was launched with --pipe.
- * The main process holds the pipe; this turns its messages into what the window shows, and the
- * window's commands into messages. Unlike the worker, a host has several runs at once, and starts
+ * The front end's side of a connected host (PROTOCOL.md). The messages come over a bridge: the
+ * pipe the main process holds, when the Studio was launched with --pipe, or page-link.js, when the
+ * application is in the same page. This turns them into what the window shows, and the window's
+ * commands into messages. Unlike the worker, a host has several runs at once, and starts
  * some itself. One held run is shown at a time, the others after it.
  */
 import { normalize } from './host-api.js';
 
 export const PROTOCOL = 1;
 
-export function hostLink(app, ui) {
-  const bridge = app.host.pipe;
+export function hostLink(app, ui, bridge = app.host.pipe) {
   const runs = new Map();      // run id -> { id, call, mine, files }
   const held = [];             // the paused messages; the first is the one shown
   let sent = null;             // the files of the F5 that has not started yet
   let request = 0;
+  let greeted = () => {};      // ends the wait for the host's welcome
   const touched = new Set();   // names of files changed, not yet told
 
   const link = {
     ready: false,
+    /** Settles when the host's folder is open and it has the breakpoints: false if it refused. */
+    welcomed: new Promise((resolve) => { greeted = resolve; }),
     /** Is anything going on in the host? */
     get running() { return runs.size > 0; }
   };
@@ -77,9 +80,10 @@ export function hostLink(app, ui) {
       return ui.openFolder(m.folder).then(() => {
         link.world(m.world);
         app.breakpoints.forEach((lines, key) => link.breakpoints(key, lines));
+        greeted(true);
       });
     },
-    refused(m) { app.views.output.info(m.message, 'error'); },
+    refused(m) { app.views.output.info(m.message, 'error'); greeted(false); },
     reloaded() { app.views.output.info('The application reloaded the scripts', 'ok'); },
     'reload-failed'(m) {
       app.views.output.info('The application could not reload the scripts, and still runs the old ones.', 'error');

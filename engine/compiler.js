@@ -44,7 +44,7 @@
     'REDIM', 'ERASE', 'MKARRAY', 'FEINIT', 'FENEXT', 'PRINT', 'YIELD', 'END',
     'LDFLD', 'STFLD', 'REFFLD', 'REFLOCC', 'CHKTYPE', 'TYPEOF',
     'ONERR', 'ONERRGO', 'RESUME', 'RESUMEL', 'LDERR', 'RETN', 'RETV',
-    'CALLM', 'NEWOBJ', 'CTORPRE', 'CTORROOT', 'CTORINIT', 'ENDNEW', 'RAISEEV', 'STWE', 'SPREAD', 'ADDCHILD', 'ENDLINE'
+    'CALLM', 'NEWOBJ', 'CTORPRE', 'CTORROOT', 'CTORINIT', 'ENDNEW', 'RAISEEV', 'STWE', 'SPREAD', 'ADDCHILD', 'ENDLINE', 'STOP'
   ];
   var OP = {};
   OP_NAMES.forEach(function (name, code) { OP[name] = code; });
@@ -1278,6 +1278,7 @@
         case 'With': this.emit(OP.STMT); this.withBlock(s); return;
         case 'Exit': this.emit(OP.STMT); this.exitStatement(s); return;
         case 'End': this.emit(OP.STMT); this.emit(OP.END); return;
+        case 'Stop': this.emit(OP.STMT); this.emit(OP.STOP); return;
         case 'Print': this.emit(OP.STMT); this.print(s); return;
         case 'ReDim': this.emit(OP.STMT); this.redim(s); return;
         case 'Erase': this.emit(OP.STMT); this.erase(s); return;

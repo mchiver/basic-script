@@ -256,7 +256,7 @@ export function referencesView(app) {
 
 /* ---- Debug ----------------------------------------------------------------------------------------------------- */
 
-const REASONS = { breakpoint: 'Stopped at a breakpoint', step: 'Stepped', pause: 'Paused', error: 'Stopped on an error' };
+const REASONS = { stop: 'Stopped at a Stop statement', breakpoint: 'Stopped at a breakpoint', step: 'Stepped', pause: 'Paused', error: 'Stopped on an error' };
 
 export function debugView(app) {
   const button = (command, label, title) => el('button', { 'data-command': command, title, onClick: () => app.command(command), text: label });

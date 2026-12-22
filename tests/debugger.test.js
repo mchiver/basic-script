@@ -47,6 +47,32 @@ const PROGRAM = [
   'End Sub'                                     // 9
 ].join('\n');
 
+const STOPS = [
+  'Sub Main()',                 // 1
+  '    Debug.Print 1',          // 2
+  '    Stop',                   // 3
+  '    Debug.Print 2',          // 4
+  'End Sub'                     // 5
+].join('\n');
+
+test('Stop holds the program under a debugger, and it goes on or steps from there', async () => {
+  const out = await debug(STOPS, {}, [go('stepOver')]);
+  assert.deepStrictEqual(out.pauses, ['stop a.bas:3', 'step a.bas:4']);
+  assert.deepStrictEqual(out.lines, ['1', '2']);
+});
+
+test('a Stop that a breakpoint or a step already holds does not hold twice', async () => {
+  const broken = await debug(STOPS, { 'a.bas': [3] }, []);
+  assert.deepStrictEqual(broken.pauses, ['breakpoint a.bas:3']);
+  const stepped = await debug(STOPS, { 'a.bas': [2] }, [go('stepOver'), go('stepOver')]);
+  assert.deepStrictEqual(stepped.pauses, ['breakpoint a.bas:2', 'step a.bas:3', 'step a.bas:4']);
+});
+
+test('a Stop in a loop holds each time round', async () => {
+  const out = await debug('Sub Main()\n  For i = 1 To 3\n    Stop\n  Next\nEnd Sub', {}, []);
+  assert.deepStrictEqual(out.pauses, ['stop a.bas:3', 'stop a.bas:3', 'stop a.bas:3']);
+});
+
 test('a breakpoint holds the program, and a line with nothing on it moves down', async () => {
   let moved;
   const out = await debug(PROGRAM, {}, []);

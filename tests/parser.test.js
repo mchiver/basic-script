@@ -330,7 +330,6 @@ const NOT_YET = [
   ['GoTo 100', 'Line numbers are not supported yet', 1],
   ['On Error GoTo 100', 'line numbers and On Error GoTo -1 are not supported', 1],
   ['Resume 10', 'Line numbers are not supported yet', 1],
-  ['Stop', 'Stop is not supported yet', 1],
   ['Dim s As String * 10', 'fixed-length string (String * n) is not supported yet', 1],
   ['Static Sub S()\nEnd Sub', 'Static procedures are not supported yet', 1],
   ['Friend Sub S()\nEnd Sub', 'Friend is not supported yet', 1]

@@ -52,7 +52,7 @@
     LDFLD: 71, STFLD: 72, REFFLD: 73, REFLOCC: 74, CHKTYPE: 75, TYPEOF: 76,
     ONERR: 77, ONERRGO: 78, RESUME: 79, RESUMEL: 80, LDERR: 81, RETN: 82,
     RETV: 83, CALLM: 84, NEWOBJ: 85, CTORPRE: 86, CTORROOT: 87, CTORINIT: 88,
-    ENDNEW: 89, RAISEEV: 90, STWE: 91, SPREAD: 92, ADDCHILD: 93, ENDLINE: 94
+    ENDNEW: 89, RAISEEV: 90, STWE: 91, SPREAD: 92, ADDCHILD: 93, ENDLINE: 94, STOP: 95
   };
   if (Object.keys(OPCODES).length !== B.opNames.length) throw new Error('engine/vm.js and compiler.js disagree about the number of opcodes');
   Object.keys(OPCODES).forEach(function (name) {
@@ -122,6 +122,10 @@
       this.finished = false;
       this.aborted = false;
       this.ended = false;
+      /** Where this thread ran End, { script, line }, for host.ended; null if it did not. */
+      this.saidEnd = null;
+      /** The statement it was last held before, so that a Stop there does not hold it twice. */
+      this.heldAt = null;
       /** Where it prints (see printer), and the signals that stop it, with the listener on them. */
       this.out = null;
       this.signals = null;
@@ -819,6 +823,7 @@
               status = YIELD;
               break run;
             case 70: /* END */
+              thread.saidEnd = { script: proc.script, line: proc.lines[pc - 1] };
               status = ENDED;
               break run;
 
@@ -967,6 +972,13 @@
                 frame.pc = pc;
                 thread.sp = sp;
                 if (rt.debugger._statement(thread, frame)) { pc--; status = PAUSE; break run; }
+              }
+              break;
+            case 95: /* STOP: holds the program under a debugger; without one it does nothing */
+              if (rt.debugger !== null) {
+                frame.pc = pc;
+                thread.sp = sp;
+                if (rt.debugger._stop(thread, frame)) { status = PAUSE; break run; }
               }
               break;
             case 0: /* NOP */
@@ -1611,6 +1623,16 @@
       }
     }
 
+    /* A script ran End: the host is told once, before the call that ran it settles. */
+    _ended(thread) {
+      if (typeof this.host.ended !== 'function') return;
+      try {
+        this.host.ended({ runtime: this, run: thread.out.run, script: thread.saidEnd.script, line: thread.saidEnd.line });
+      } catch (e) {
+        /* what the host does about it must not change how the script ended */
+      }
+    }
+
     /** The host class of that name (options hostClasses and resolveHostClass) as { name, def }, or null. */
     _hostClass(name) {
       var entry = this._hostClasses.get(String(name).toLowerCase());
@@ -1823,6 +1845,7 @@
         }
       }
       this._activity();
+      if (thread.saidEnd !== null) this._ended(thread);
       if (status === FAILED) thread.reject(thread.error);
       else if (flushError) thread.reject(flushError);
       else if (status === DONE) thread.resolve(result);
@@ -1854,7 +1877,7 @@
    * next when that one goes on. With options.each it is called for every thread as it is held, and
    * the host lets each go on through its Pause. options.resume is given the Pause that is over.
    *
-   * A Pause is { reason: 'breakpoint'|'step'|'pause'|'error', run, script, line, stack: [{ procedure,
+   * A Pause is { reason: 'breakpoint'|'step'|'pause'|'stop' (a Stop statement)|'error', run, script, line, stack: [{ procedure,
    * script, line }], error }, innermost first; run is what call() or run() was given. It has
    *   resume() / stepInto() / stepOver() / stepOut()   for its own thread; nothing once that went on
    *   variables(frame)      [{ scope: 'Locals'|'Me'|'Module', items: [variable] }] of stack[frame]
@@ -1980,6 +2003,7 @@
       /* The statement a held thread was stopped before, coming round again as it goes on. */
       if (thread.skip === frame && thread.skipPc === pc) {
         thread.skip = null;
+        thread.heldAt = pc;
         return false;
       }
       var line = proc.lines[pc];
@@ -2010,6 +2034,21 @@
       return true;
     }
 
+    /** A Stop statement was reached; true holds the thread after it. */
+    _stop(thread, frame) {
+      var proc = frame.proc;
+      var at = frame.pc - 2;          // the statement: its STMT comes right before STOP
+      var held = thread.heldAt;
+      thread.heldAt = null;
+      /* A breakpoint or a step held it on this very statement a moment ago. */
+      if (proc.hidden || held === at) return false;
+      frame.dbgLine = proc.lines[at];
+      frame.dbgPc = at;
+      this._unstep(thread);
+      thread.reason = 'stop';
+      return true;
+    }
+
     _hold(thread) {
       if (thread.failing) thread.reason = 'error';
       this._held.push(thread);
@@ -2036,7 +2075,7 @@
       var top = thread.frames[thread.frames.length - 1];
       var stack = frames.map(function (f) {
         /* The frame that was stopped before a statement stands on it; the others, and a failed one, are past the instruction. */
-        var at = f === top && !thread.failing ? f.pc : Math.max(f.pc - 1, 0);
+        var at = f === top && !thread.failing && thread.reason !== 'stop' ? f.pc : Math.max(f.pc - 1, 0);
         return { procedure: f.proc.title, script: f.proc.script, line: f.proc.lines[at] };
       });
       var at = stack[0] || { script: undefined, line: undefined };

@@ -783,7 +783,7 @@ export function createWorkbench(root, platform, options = {}) {
       } else if (m.type === 'resumed') released();
     };
     worker.onerror = (event) => { out.info('The program could not be started: ' + event.message, 'error'); ended(worker); };
-    worker.postMessage({ type: 'run', files, call: call || 'Main', optional: !call, maxSteps: s.maxSteps, maxMs: s.maxMs, breakpoints, pauseOnError: s.pauseOnError });
+    worker.postMessage({ type: 'run', files, call: call || 'Main', optional: !call, maxSteps: s.maxSteps, maxMs: s.maxMs, breakpoints, pauseOnError: s.pauseOnError, debug: on('debug') });
   }
 
   /** Marks the line a run failed on and goes to it. */

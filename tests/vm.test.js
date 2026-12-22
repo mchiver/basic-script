@@ -357,6 +357,26 @@ test('End in one module stops the modules after it, and everything in flight', a
   assert.deepEqual(t.printed, []);
 });
 
+test('Stop does nothing when no debugger is attached', async function () {
+  assert.deepEqual(await lines('Debug.Print "a"\nStop\nDebug.Print "b"'), ['a', 'b']);
+});
+
+test('the host is told of End, once, before the call settles', async function () {
+  const told = [];
+  let release = null;
+  const Host = { Wait: function () { return new Promise(function (resolve) { release = resolve; }); } };
+  const runtime = new BasicScript.Runtime({ host: { ended: function (info) { told.push(info); } }, globals: { Host: Host } });
+  runtime.load(BasicScript.compile('Sub Waiter()\n  x = Host.Wait\nEnd Sub\nSub Quit()\n  End\nEnd Sub\nSub Plain()\nEnd Sub', { name: 'a.bas' }));
+  await runtime.run();
+  await runtime.call('Plain', []);
+  assert.equal(told.length, 0);
+  const waiter = runtime.call('Waiter', []);
+  await runtime.call('Quit', [], { run: 'r1' }).then(function () { assert.equal(told.length, 1); });
+  await waiter;
+  release(1);
+  assert.deepEqual(told.map(function (i) { return [i.runtime === runtime, i.run, i.script, i.line]; }), [[true, 'r1', 'a.bas', 5]]);
+});
+
 test('Debug.Print: separators, open lines and the flush at the end', async function () {
   assert.deepEqual(await lines([
     'Debug.Print "a"; "b"; 1; 2',

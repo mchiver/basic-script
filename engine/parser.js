@@ -48,7 +48,7 @@
   /** Single statements the engine does not have. */
   var LATER_STATEMENTS = {
     'declare': 'Declare', 'gosub': 'GoSub', 'return': 'Return (GoSub)',
-    'stop': 'Stop', 'lset': 'LSet', 'rset': 'RSet', 'friend': 'Friend'
+    'lset': 'LSet', 'rset': 'RSet', 'friend': 'Friend'
   };
   /** Declarations that are only legal in one place, and what to say when they turn up elsewhere. */
   var MISPLACED = {
@@ -1158,6 +1158,7 @@
           case 'with': return this.parseWith();
           case 'exit': return this.parseExit();
           case 'end': return this.parseEnd();
+          case 'stop': this.next(); return this.node('Stop', t);
           case 'set': this.next(); return this.parseAssignment(true, t);
           case 'let': this.next(); return this.parseAssignment(false, t);
           case 'call': return this.parseCall();

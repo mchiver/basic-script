@@ -7,12 +7,19 @@ For whoever continues this (a later session, or a person). README.md says what t
 Where the last session stopped (2026-12-22). Everything below is committed on `main`; nothing has been pushed.
 
 - **The five steps of the Library are done** (see "Next, in order"). So is the Runner (`--runner`, `src/runner.js`).
-- `cd editor && npm install && npm start`. `npm test` runs 70 tests (the browser ones want Google Chrome, and are skipped without it), one file at a time (the window tests each rebuild `renderer/dist/`, and failed now and then side by side). `npm run demo` opens the Studio connected to a sample application. The root suite runs 1,952.
+- `cd editor && npm install && npm start`. `npm test` runs 72 tests (the browser ones want Google Chrome, and are skipped without it), one file at a time (the window tests each rebuild `renderer/dist/`, and failed now and then side by side). `npm run demo` opens the Studio connected to a sample application. The root suite runs 1,952.
 - **Two root tests are timing-sensitive** and fail now and then on a busy machine: "the limits of the Runtime hold for every call that brings none of its own" (`tests/limits.test.js`, a 40 ms limit) and "long work inside methods is sliced, and abort stops it" (`tests/objects-vm.test.js`). Both failed before the work of this day touched what they test, or without it. `npm run test:browser` was not run: `playwright` is not installed at the root.
 - "Ctrl+Space offers what can come next, with help beside it" (`test/app.test.js`) failed once and **the cause is not known**: it did not recur in 12 runs of the file or 80 repeats of its steps. In those, the list once took 1.9 s (usually under 0.1 s; the test allows 6 s). The next test, on underlining a mistake, did fail once in 12 runs: it slept 2.2 s for something that takes 1.5 s and once took 2.7 s. It waits for the result now. What stalls is not known.
 - The user has tried the host connection, the reload on save and steps 1 and 2 of the Library; steps 3 and 4 have only the tests; step 5 (`npm run web`) the user has tried by hand and found working.
 - The **debugger** (breakpoints, stepping, variables, hover values, pause on error) changed the engine (`engine/vm.js`, `engine/compiler.js`), which other applications embed. Screenshots of the Electron window time out on this machine; the web sample can be photographed with headless Chrome.
 - The editor has: colours, completion, hover and parameter tips, mistakes in the text and under Problems, auto-indent and auto-`End`, capitals, format, tabs, explorer, outline, search and replace in files, reference panel, command palette, settings, session restore, references, rename, run-time error marks, block snippets, JSON colours, and the connection to a host.
+
+- **`Stop` and `End`** (2026-12-22, asked for by the user): `Stop` holds under a debugger; where nobody can debug (no debugger, the Runner, the debug panel off) it does nothing (the user's decision); `host.ended` tells a host that a script ran `End`. 
+- **Window tests still fail now and then.** After the `Stop` work, "a new file takes typing, lays out blocks and closes them" failed once in the full suite, and a test of `test/app.test.js` not identified (`true` where `false` was wanted) once in 8 runs of the file. 20 more runs of the file then passed. Causes not known; neither is known to be new or old.
+
+## Testing (the user's wish, 2026-12-22)
+
+While working, run only the tests aimed at the change (`node --test test/runner.test.js`, or `--test-name-pattern`). Run the whole suites once, as the last step. Do not repeat runs to chase a test that fails now and then unless the user asks: report it, note it here and go on.
 
 ## Decisions the user made
 

@@ -82,6 +82,7 @@ host → front   { type: 'answer', run, id, result }
 
 All as in `src/worker.js`, with `run`. Notes:
 
+- `reason` `'stop'` is a `Stop` statement in the script. A front end with no debugger (the Runner, or a workbench with it switched off) answers it with `resume` at once.
 - In the engine this is `runtime.debug({ each: true })`: each `Pause` says its `run` and is resumed or stepped on its own, and `pause` with a `run` is `debug.pause(run)`. A run can have two threads held (a handler it started, and then itself): the host reports them one after the other, so that the front end sees one pause per run.
 - **The host keeps running while a run is held.** Only the held run's thread waits (`Debugger` in `engine/vm.js`). The protocol never blocks the host; what the host does in that time (for example a second firing of the same event) is its own business, and the second firing is simply another `started` with another `run`.
 - Several runs may be held at once. The front end shows each; `debug` and `ask` name the run.

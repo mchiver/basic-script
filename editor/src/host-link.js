@@ -119,6 +119,8 @@ export function hostLink(app, ui, bridge = app.host.pipe) {
       ui.changedState();
     },
     paused(m) {
+      // With the debugger switched off, nobody could continue a Stop statement.
+      if (!app.allowed('debug.continue')) return send({ type: 'debug', run: m.run, action: 'resume' });
       const run = runs.get(m.run);
       if (run && m.error) run.reported = true;
       held.push(m);

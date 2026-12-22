@@ -125,3 +125,18 @@ test('detaching stops a held run, and the application can attach again', { skip 
   await page.evaluate(() => window.sample.workbench.app.command('run.stop'));
   assert.deepStrictEqual(await ended(), { error: 'AbortError' });
 });
+
+test('a Stop statement holds the run for the debugger', { skip }, async () => {
+  await page.evaluate(() => {
+    const B = window.BasicScript;
+    const runtime = new B.Runtime({ host: { print: () => {} } });
+    runtime.load(B.compile('Sub Halt()\n    Stop\nEnd Sub\n', { name: 'App.bas' }));
+    window.sample.link.setRuntime(runtime);
+    window.outcome = null;
+    window.sample.link.call('Halt', []).then(() => { window.outcome = { done: true }; });
+  });
+  await held();
+  assert.strictEqual(await page.evaluate(() => window.sample.workbench.app.paused.reason), 'stop');
+  await page.evaluate(() => window.sample.workbench.app.command('debug.continue'));
+  assert.deepStrictEqual(await ended(), { done: true });
+});

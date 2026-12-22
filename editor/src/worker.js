@@ -1,7 +1,7 @@
 /*
  * Where a program runs. build.js puts the engine in front of this file; BasicScript is a global here.
  *
- *   in   { type: 'run', files: [{ name, text }], call: 'Main' | '', optional, maxSteps, maxMs, breakpoints: { file: [line] }, pauseOnError }
+ *   in   { type: 'run', files: [{ name, text }], call: 'Main' | '', optional, maxSteps, maxMs, breakpoints: { file: [line] }, pauseOnError, debug }
  *   out  { type: 'print', lines: [text] }                     Debug.Print, a few at a time
  *        { type: 'done', ms }                                  the program ended
  *        { type: 'failed', kind: 'compile' | 'runtime' | 'other', errors: [{ script, line, column, message, number? }], stack }
@@ -80,7 +80,8 @@
     var started = Date.now();
     try {
       var runtime = new BasicScript.Runtime({ maxSteps: job.maxSteps || Infinity, maxMs: job.maxMs || Infinity, host: { print: print } });
-      debug = runtime.debug({ pause: paused, resume: resumed, pauseOnError: job.pauseOnError });
+      // With no debugger attached, a Stop statement goes past: for where there is nobody to continue.
+      if (job.debug !== false) debug = runtime.debug({ pause: paused, resume: resumed, pauseOnError: job.pauseOnError });
       job.files.forEach(function (file) { runtime.load(BasicScript.compile(file.text, { name: file.name })); });
       // Linked before anything runs, so that breakpoints can be put on lines that have statements.
       runtime.link();

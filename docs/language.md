@@ -1056,6 +1056,22 @@ Debug.Print "not reached"
 stopping
 ```
 
+A host that wants to know, for example to shut the engine down, gives `host.ended`. It is called once for each `End` that runs, with `{ runtime, run, script, line }`, before the call that ran it settles. That call still ends as if it had returned. `runtime` says which Runtime ran it, which matters when one host serves several (the editor runs unsaved text in a Runtime of its own).
+
+### Stop
+
+`Stop` is a breakpoint written into the script. Under a debugger (the editor, or `runtime.debug`) it holds the script there, to be looked at and continued. Where there is nobody to debug it (no debugger, or the editor's Runner) it does nothing, so it does not end the program (a compiled Visual Basic program would).
+
+```vb run
+Debug.Print "before"
+Stop
+Debug.Print "after"
+```
+```text
+before
+after
+```
+
 ## Procedures
 
 ### Sub and Function
@@ -2462,7 +2478,6 @@ Each of these is refused when the file is compiled, with the message shown. Noth
 | `GoSub` and `Return` | `GoSub Totals` | GoSub is not supported yet | a `Sub` |
 | `Return` with a value (VB.NET) | `Return 5` | Return (GoSub) is not supported yet | assigning to the function's name, then `Exit Function` |
 | `On ... GoTo`, `On ... GoSub` | `On n GoTo First, Second` | On ... GoTo / GoSub is not supported yet | `Select Case` |
-| `Stop` | `Stop` | Stop is not supported yet |  |
 | File statements | `Open "data.txt" For Input As #1` | Open is not supported yet (file statements) | an object the host provides |
 |  | `Close #1` | Close is not supported yet (file statements) |  |
 |  | `Kill "data.txt"` | Kill is not supported yet (file statements) |  |

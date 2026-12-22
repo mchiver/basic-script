@@ -81,3 +81,18 @@ test('launched by a host, it shows the host\'s runs and stops them', { skip }, a
   await r.until(/Host disconnected/);
   assert.deepStrictEqual(printed, ['hello']);
 });
+
+test('a Stop statement holds nothing in the Runner, on its own or with a host', { skip }, async (t) => {
+  const source = 'Sub Main()\n    Stop\n    Debug.Print "past it"\nEnd Sub\n';
+  const folder = temp('basic-runner-');
+  fs.writeFileSync(path.join(folder, 'Main.bas'), source);
+  await (await runner(t, ['--folder', folder])).until(/past it\n.*Finished/s);
+  const runtime = new BasicScript.Runtime({ host: { print: () => {} } });
+  runtime.load(BasicScript.compile(source, { name: 'Main.bas' }));
+  const link = await adapter.listen({ path: adapter.pipeName(), runtime, name: 'Test', folder });
+  t.after(() => link.close());
+  const r = await runner(t, ['--pipe', link.path]);
+  await r.until(/Connected to Test/);
+  await link.call('Main', []);
+  await r.until(/past it\n.*Main finished/s);
+});

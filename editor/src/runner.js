@@ -62,7 +62,7 @@ async function run() {
     else if (m.type === 'failed') { out.failure(m); end(); }
   };
   it.onerror = (event) => { out.info('The program could not be started: ' + event.message, 'error'); end(); };
-  it.postMessage({ type: 'run', files, call: 'Main', optional: true, breakpoints: {}, pauseOnError: false });
+  it.postMessage({ type: 'run', files, call: 'Main', optional: true, breakpoints: {}, pauseOnError: false, debug: false });
   draw();
 }
 
@@ -103,6 +103,7 @@ const RECEIVE = {
   failed(m) {
     if (runs.delete(m.run)) out.failure(m);
   },
+  paused(m) { host.pipe.send({ type: 'debug', run: m.run, action: 'resume' }); },     // a Stop statement: nobody debugs here
   reloaded() { out.info('The application reloaded the scripts', 'ok'); },
   'reload-failed'(m) {
     out.info('The application could not reload the scripts, and still runs the old ones.', 'error');

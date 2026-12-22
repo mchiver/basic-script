@@ -136,3 +136,81 @@ test('a line left open by a named call is printed when that call ends, others st
   t.open('a');
   await waiting;
 });
+
+const STEPS = 'Sub Job(name)\n  x = 1\n  Debug.Print name; x\nEnd Sub';
+const turn = () => new Promise((resolve) => setTimeout(resolve, 5));
+
+test('with each, every held call is reported, and resumed and stepped on its own', async () => {
+  const t = make(STEPS);
+  const paused = [];
+  const over = [];
+  t.runtime.debug({ each: true, pause: (at) => paused.push(at), resume: (at) => over.push(at.run) }).breakpoints('Runs.bas', [2]);
+  const a = t.runtime.call('Job', ['a'], { run: 'a' });
+  const b = t.runtime.call('Job', ['b'], { run: 'b' });
+  assert.deepEqual(paused.map((at) => at.run), ['a', 'b']);
+  paused[1].stepOver();
+  await turn();
+  assert.deepEqual(over, ['b']);
+  assert.deepEqual(paused.map((at) => [at.run, at.reason, at.line]), [['a', 'breakpoint', 2], ['b', 'breakpoint', 2], ['b', 'step', 3]]);
+  paused[1].resume();                       // over already: nothing happens
+  await turn();
+  assert.deepEqual(over, ['b']);
+  assert.equal(paused[0].lookup(0, 'name').value, '"a"');
+  assert.equal(paused[2].lookup(0, 'x').value, '1');
+  paused[0].resume();
+  await a;
+  paused[2].resume();
+  await b;
+  assert.deepEqual(t.printed, [['a1', 'a'], ['b1', 'b']]);
+});
+
+test('two steps under way do not cancel one another', async () => {
+  const t = make('Sub Job()\n  x = Host.Wait("w")\n  y = 2\nEnd Sub\nSub Other()\n  y = 2\nEnd Sub');
+  const paused = [];
+  const debug = t.runtime.debug({ each: true, pause: (at) => paused.push(at) });
+  debug.breakpoints('Runs.bas', [2, 6]);
+  const a = t.runtime.call('Job', [], { run: 'a' });
+  paused[0].stepOver();                     // waits on the host with the step under way
+  await turn();
+  const b = t.runtime.call('Other', [], { run: 'b' });
+  paused[1].stepOver();
+  await turn();
+  paused[2].resume();
+  await b;
+  t.open('w');
+  await turn();
+  assert.deepEqual(paused.map((at) => [at.run, at.line]), [['a', 2], ['b', 6], ['b', 7], ['a', 3]]);
+  paused[3].resume();
+  await a;
+});
+
+test('a held call that is stopped ends its pause', async () => {
+  const t = make(STEPS);
+  const paused = [];
+  const over = [];
+  t.runtime.debug({ each: true, pause: (at) => paused.push(at), resume: (at) => over.push(at.run) }).breakpoints('Runs.bas', [2]);
+  const stop = new AbortController();
+  const a = t.runtime.call('Job', ['a'], { run: 'a' });
+  const b = t.runtime.call('Job', ['b'], { run: 'b', signal: stop.signal });
+  stop.abort();
+  await assert.rejects(b, BasicScript.AbortError);
+  assert.deepEqual(over, ['b']);
+  paused[0].resume();
+  await a;
+});
+
+test('pause with a run holds that one only', async () => {
+  const t = make('Sub Job()\n  Do\n    x = x + 1\n  Loop\nEnd Sub', { sliceMs: 1 });
+  const paused = [];
+  const debug = t.runtime.debug({ each: true, pause: (at) => paused.push(at.run) });
+  const stop = new AbortController();
+  const a = t.runtime.call('Job', [], { run: 'a', signal: stop.signal });
+  const b = t.runtime.call('Job', [], { run: 'b', signal: stop.signal });
+  debug.pause('nobody');
+  debug.pause('b');
+  await new Promise((resolve) => setTimeout(resolve, 40));
+  assert.deepEqual(paused, ['b']);
+  stop.abort();
+  await assert.rejects(a, BasicScript.AbortError);
+  await assert.rejects(b, BasicScript.AbortError);
+});

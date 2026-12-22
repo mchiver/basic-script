@@ -129,6 +129,9 @@
       /** Held by a debugger: since when, and whether it is held because of the error it is about to fail with. */
       this.pausedAt = 0;
       this.failing = false;
+      /** The debugger's: the step under way, and the Pause while it is held. */
+      this.step = null;
+      this.at = null;
       this.resolve = null;
       this.reject = null;
     }
@@ -1831,8 +1834,13 @@
    * methods above is called, or runtime.abort(). Time spent held does not count against maxMs.
    * A thread that is held because of an error fails with it when it goes on, however it goes on.
    *
-   * A Pause is { reason: 'breakpoint'|'step'|'pause'|'error', script, line, stack: [{ procedure,
-   * script, line }], error }, innermost first, and has
+   * With one thread held at a time, options.pause is called for the one held first, and for the
+   * next when that one goes on. With options.each it is called for every thread as it is held, and
+   * the host lets each go on through its Pause. options.resume is given the Pause that is over.
+   *
+   * A Pause is { reason: 'breakpoint'|'step'|'pause'|'error', run, script, line, stack: [{ procedure,
+   * script, line }], error }, innermost first; run is what call() or run() was given. It has
+   *   resume() / stepInto() / stepOver() / stepOut()   for its own thread; nothing once that went on
    *   variables(frame)      [{ scope: 'Locals'|'Me'|'Module', items: [variable] }] of stack[frame]
    *   lookup(frame, name)   the variable that name stands for there, or null
    *   expand(ref)           the parts of a variable that has one
@@ -1846,12 +1854,14 @@
       this.onPause = typeof o.pause === 'function' ? o.pause : function () {};
       this.onResume = typeof o.resume === 'function' ? o.resume : function () {};
       this.pauseOnError = o.pauseOnError !== false;
+      this.each = o.each === true;
       this._points = new Map();        // script -> Set of lines
       this._count = 0;
       this._wanted = false;            // pause at the next statement
-      this._step = null;               // { thread, kind, depth, frame, line, pc }
-      this._held = [];                 // the threads that are paused; the first is the one shown
-      this._refs = [];
+      this._pausing = new Set();       // the runs to be held at their next statement
+      this._stepping = new Set();      // the threads with a step under way
+      this._held = [];                 // the threads that are paused, the one held first first
+      this._refs = [];                 // where _describe puts the parts of what it describes
     }
 
     /** The lines of a script that the program can be held on (statements, and the ends of procedures), in order. The script must be linked. */
@@ -1885,49 +1895,65 @@
       return used;
     }
 
-    pause() {
-      this._wanted = true;
+    /** Holds whatever runs next; with a run, only that one, and nothing if it is not in flight. */
+    pause(run) {
+      if (run === undefined) this._wanted = true;
+      else if (Array.from(this.runtime._threads).some(function (t) { return t.out.run === run; })) this._pausing.add(run);
     }
 
+    /* These four act on the thread held first; a Pause has the same four for its own. */
     resume() {
-      this._go(null);
+      this._go(this._held[0], null);
     }
 
     stepInto() {
-      this._go('into');
+      this._go(this._held[0], 'into');
     }
 
     stepOver() {
-      this._go('over');
+      this._go(this._held[0], 'over');
     }
 
     stepOut() {
-      this._go('out');
+      this._go(this._held[0], 'out');
     }
 
     get paused() {
       return this._held.length > 0;
     }
 
-    _go(kind) {
-      var thread = this._held.shift();
-      if (!thread) return;
-      this._refs = [];
-      this._step = null;
+    _go(thread, kind) {
+      var index = this._held.indexOf(thread);
+      if (index < 0) return;
+      this._held.splice(index, 1);
+      this._unstep(thread);
       if (kind !== null && !thread.failing) {
         var frame = thread.frames[thread.frames.length - 1];
-        this._step = { thread: thread, kind: kind, depth: thread.frames.length, frame: frame, line: frame.dbgLine, pc: frame.dbgPc };
+        thread.step = { kind: kind, depth: thread.frames.length, frame: frame, line: frame.dbgLine, pc: frame.dbgPc };
+        this._stepping.add(thread);
       }
       if (thread.deadline !== Infinity) thread.deadline += now() - thread.pausedAt;
-      this.onResume();
       var rt = this.runtime;
-      var self = this;
       later(function () { rt._pump(thread); });
-      if (this._held.length) later(function () { self._show(); });
+      this._over(thread);
+      var self = this;
+      if (!this.each && index === 0 && this._held.length) later(function () { self._show(self._held[0]); });
+    }
+
+    /** A held thread is held no longer: tells the host, if it was told of the pause. */
+    _over(thread) {
+      var at = thread.at;
+      thread.at = null;
+      if (at !== null) this.onResume(at);
+    }
+
+    _unstep(thread) {
+      thread.step = null;
+      this._stepping.delete(thread);
     }
 
     _watching() {
-      return this._count > 0 || this._wanted || this._step !== null;
+      return this._count > 0 || this._wanted || this._pausing.size > 0 || this._stepping.size > 0;
     }
 
     /** Called before a statement runs; true holds the thread there. */
@@ -1946,11 +1972,12 @@
       frame.dbgLine = line;
       frame.dbgPc = pc;
       var reason = null;
-      var step = this._step;
+      var step = thread.step;
       var points = this._points.get(proc.script);
-      if (this._wanted) reason = 'pause';
+      var asked = this._pausing.has(thread.out.run);
+      if (this._wanted || asked) reason = 'pause';
       else if (arrived && points && points.has(line)) reason = 'breakpoint';
-      else if (step !== null && step.thread === thread) {
+      else if (step !== null) {
         var depth = thread.frames.length;
         var moved = frame !== step.frame || line !== step.line || pc <= step.pc;
         if (step.kind === 'into' ? moved : step.kind === 'over' ? depth < step.depth || (depth === step.depth && moved) : depth < step.depth) reason = 'step';
@@ -1958,8 +1985,9 @@
         else if (frame === step.frame) step.pc = pc;
       }
       if (reason === null) return false;
-      this._wanted = false;
-      this._step = null;
+      if (asked) this._pausing.delete(thread.out.run);
+      else this._wanted = false;
+      this._unstep(thread);
       thread.reason = reason;
       thread.skip = frame;
       thread.skipPc = pc;
@@ -1969,26 +1997,25 @@
     _hold(thread) {
       if (thread.failing) thread.reason = 'error';
       this._held.push(thread);
-      if (this._held.length === 1) this._show();
+      if (this.each || this._held.length === 1) this._show(thread);
     }
 
     /** A thread that ended, or was stopped. */
     _gone(thread) {
-      if (this._step !== null && this._step.thread === thread) this._step = null;
-      var at = this._held.indexOf(thread);
-      if (at < 0) return;
-      this._held.splice(at, 1);
-      if (at === 0) {
-        this._refs = [];
-        this.onResume();
-        if (this._held.length) this._show();
-      }
+      this._unstep(thread);
+      if (thread.out.threads === 0) this._pausing.delete(thread.out.run);
+      var index = this._held.indexOf(thread);
+      if (index < 0) return;
+      this._held.splice(index, 1);
+      this._over(thread);
+      if (!this.each && index === 0 && this._held.length) this._show(this._held[0]);
     }
 
-    _show() {
+    _show(thread) {
       var self = this;
-      var thread = this._held[0];
-      if (!thread) return;
+      /* It may have gone on, or been stopped, since this was arranged. */
+      if (!thread || thread.at !== null || this._held.indexOf(thread) < 0) return;
+      var refs = [];
       var frames = thread.frames.filter(function (f) { return !f.proc.hidden; }).reverse();
       var top = thread.frames[thread.frames.length - 1];
       var stack = frames.map(function (f) {
@@ -1997,25 +2024,36 @@
         return { procedure: f.proc.title, script: f.proc.script, line: f.proc.lines[at] };
       });
       var at = stack[0] || { script: undefined, line: undefined };
-      this._refs = [];
-      this.onPause({
+      var pause = thread.at = {
         reason: thread.reason,
+        run: thread.out.run,
         script: at.script,
         line: at.line,
         stack: stack,
         error: thread.failing ? thread.error : null,
-        variables: function (frame) { return self._variables(frames[frame || 0]); },
+        resume: function () { if (thread.at === pause) self._go(thread, null); },
+        stepInto: function () { if (thread.at === pause) self._go(thread, 'into'); },
+        stepOver: function () { if (thread.at === pause) self._go(thread, 'over'); },
+        stepOut: function () { if (thread.at === pause) self._go(thread, 'out'); },
+        variables: function (frame) {
+          self._refs = refs;
+          return self._variables(frames[frame || 0]);
+        },
         lookup: function (frame, name) {
           var key = String(name).toLowerCase();
-          var groups = self._variables(frames[frame || 0]);
+          var groups = pause.variables(frame);
           for (var i = 0; i < groups.length; i++) {
             var found = groups[i].items.find(function (v) { return v.name.toLowerCase() === key; });
             if (found) return found;
           }
           return null;
         },
-        expand: function (ref) { return self._refs[ref] ? self._refs[ref]() : []; }
-      });
+        expand: function (ref) {
+          self._refs = refs;
+          return refs[ref] ? refs[ref]() : [];
+        }
+      };
+      this.onPause(pause);
     }
 
     _variables(frame) {

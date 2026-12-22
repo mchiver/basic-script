@@ -174,6 +174,73 @@ test('bad messages are ignored', async (t) => {
   assert.deepEqual(await s.client.next(), { type: 'answer', run: 99, id: 1, result: null });
 });
 
+const HANDLER = 'Dim WithEvents button As Object\nSub button_Click(n)\n  Debug.Print "click " & n\n  If n = 0 Then x = 1 / 0\nEnd Sub\nSet button = OkButton';
+
+/* A host object with one event; emit gives what the handler's promise gives. */
+function button() {
+  let listener = null;
+  return {
+    emit: (n) => listener(n),
+    [BasicScript.hostListen]: (event, callback) => { listener = callback; return () => {}; }
+  };
+}
+
+async function withButton(t, host) {
+  const own = [];
+  const ok = button();
+  const runtime = new BasicScript.Runtime({ host: Object.assign({ print: (line) => own.push(line) }, host), globals: { OkButton: ok } });
+  runtime.load(BasicScript.compile(HANDLER, { name: 'Form.bas' }));
+  await runtime.run();
+  const link = await adapter.listen({ path: adapter.pipeName(), runtime });
+  t.after(() => link.close());
+  const client = await front(link.path);
+  t.after(() => client.socket.destroy());
+  client.send({ type: 'hello', protocol: 1 });
+  await client.next();
+  return { own, ok, runtime, link, client };
+}
+
+test('the handler of a host object\'s event is a run, and can be held', async (t) => {
+  const s = await withButton(t);
+  s.client.send({ type: 'breakpoints', script: 'Form.bas', lines: [3] });
+  await s.client.next();
+  const emitted = s.ok.emit(1);
+  assert.deepEqual(await s.client.next(), { type: 'started', run: 1, cause: 'event', call: 'button_Click', event: 'Click' });
+  assert.deepEqual([(await s.client.next()).line, s.own], [3, []]);
+  s.client.send({ type: 'debug', run: 1, action: 'resume' });
+  await s.client.next();                                              // resumed
+  assert.deepEqual((await s.client.next()).lines, ['click 1']);
+  assert.equal((await s.client.next()).type, 'done');
+  await emitted;
+});
+
+test('a handler that fails tells both sides; one the front end stops tells whoever raised it nothing', async (t) => {
+  const s = await withButton(t);
+  await assert.rejects(s.ok.emit(0), BasicScript.RuntimeError);
+  await s.client.next();
+  await s.client.next();
+  assert.equal((await s.client.next()).type, 'failed');
+  s.client.send({ type: 'breakpoints', script: 'Form.bas', lines: [3] });
+  await s.client.next();
+  const emitted = s.ok.emit(2);
+  await s.client.next();
+  await s.client.next();                                              // paused
+  s.client.send({ type: 'stop', run: 2 });
+  assert.equal(await emitted, undefined);
+});
+
+test('a host that has a handle of its own keeps it, and gets it back', async (t) => {
+  const seen = [];
+  const handle = (info, start) => { seen.push(info.procedure); return start(); };
+  const s = await withButton(t, { handle });
+  await s.ok.emit(1);
+  assert.equal((await s.client.next()).type, 'started');
+  assert.deepEqual((await s.client.next()).lines, ['click 1']);
+  assert.deepEqual(seen, ['button_Click']);
+  await s.link.close();
+  assert.equal(s.runtime.host.handle, handle);
+});
+
 test('when the pipe closes, held runs stop, others go on, and nothing is held after', async (t) => {
   const s = await setup(t);
   s.client.send({ type: 'breakpoints', script: 'App.bas', lines: [3] });

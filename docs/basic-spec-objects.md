@@ -352,6 +352,7 @@ End Class
 | `runtime.hasClass(name)`, `runtime.classNames()` | what the loaded modules define |
 | `runtime.hostObjectOf(instance)`, `runtime.scriptObjectOf(hostObject)`, `runtime.rebind(instance)` | host base classes |
 | options `types`, `resolveType`, `hostClasses` | sections 9.2 and 9.4 |
+| option `host.handle(info, start)` | how the handler of a host object's event is started, unless the event is raised during a named run: `info` is `{ event, procedure, script, runtime }`; `start(limits)`, limits as for `call()`, runs the handler and gives its promise, which `handle` returns |
 | `runtime.warnings`, option `host.warn(warning)` | non-fatal findings from linking and event binding, each `{ message, script, line, column }`; `host.warn` is called for each as it is found |
 | `BasicScript.hostListen`, `BasicScript.scriptSelf` | symbols, sections 9.3 and 9.4 |
 

@@ -1531,7 +1531,12 @@
       if (x instanceof Instance) O.rebind(this, x);
     }
 
-    /** Runs a handler procedure for an event that a host object raised, as a thread of its own. */
+    /**
+     * Runs a handler procedure for an event that a host object raised, as a thread of its own.
+     * When the event is no part of a named run, a host that has handle(info, start) starts it:
+     * info = { event, procedure, script, runtime }, and start(limits), with limits as for call(),
+     * runs the handler and gives its promise, which handle returns or one that follows from it.
+     */
     _handle(me, handler, args) {
       var proc = O.handlerProc(me, handler);
       var locals;
@@ -1545,9 +1550,20 @@
         }
         return Promise.reject(e);
       }
-      return this._start(proc, locals).then(function (outcome) {
-        return outcome === STOPPED ? undefined : outcome;
-      });
+      var self = this;
+      function start(limits) {
+        return self._start(proc, locals, false, limits).then(function (outcome) {
+          return outcome === STOPPED ? undefined : outcome;
+        });
+      }
+      var named = this._current !== null && this._current.out.run !== undefined;
+      if (named || typeof this.host.handle !== 'function') return start();
+      var info = { event: handler.name, procedure: proc.title, script: proc.script, runtime: this };
+      try {
+        return Promise.resolve(H.callHost(this.host.handle, this.host, [info, start]));
+      } catch (e) {
+        return Promise.reject(e);
+      }
     }
 
     /* ---- Used by the compiler and the virtual machine ---- */

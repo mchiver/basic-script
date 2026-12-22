@@ -15,7 +15,8 @@
  *   link.setWorld(world);
  *   await link.close();
  *
- * Only what goes through link.call, or is asked for by the front end, is a run the front end sees.
+ * The front end sees as runs what goes through link.call, what it asks for itself, and the handlers
+ * of events that host objects raise. It does not see runtime.run, create or callMethod.
  * Not yet here: saving, creating, deleting and renaming scripts the host holds (they are refused).
  */
 'use strict';
@@ -64,29 +65,39 @@ class Link {
     this._runs = new Map();        // id -> run in flight
     this._nextRun = 1;
     this._breakpoints = new Map(); // script -> lines asked for
-    this._hosts = new Map();       // a Runtime's host -> { users, restore }, while its print is ours
+    this._hosts = new Map();       // a Runtime's host -> { users, restore }, while its print and handle are ours
     this._pauseOnError = false;
     this._live = this._attach(options.runtime);
     this._attached = new Set([this._live]);
   }
 
-  /* Takes over a host's print, once however many Runtimes share the host. Returns what gives it back. */
-  _takePrint(host) {
+  /* Takes over a host's print and handle, once however many Runtimes share the host. Returns what gives them back. */
+  _takeHost(host) {
     const self = this;
     let taken = this._hosts.get(host);
     if (!taken) {
-      const had = Object.prototype.hasOwnProperty.call(host, 'print');
+      const own = ['print', 'handle'].filter(function (key) { return Object.prototype.hasOwnProperty.call(host, key); });
       const print = host.print;
+      const handle = host.handle;
       host.print = function (line, run) {
         const mine = self._runs.get(run);
         if (mine) self._print(mine, line);
         if (typeof print === 'function') return print.apply(host, arguments);
       };
+      host.handle = function (info, start) {
+        const inner = typeof handle !== 'function' ? start : function (limits) {
+          return handle.call(host, info, function (theirs) { return start(Object.assign({}, theirs, limits)); });
+        };
+        const attached = Array.from(self._attached).find(function (a) { return a.runtime === info.runtime; });
+        return attached ? self._event(attached, info, inner) : inner();
+      };
       taken = {
         users: 0,
         restore: function () {
-          if (had) host.print = print;
+          if (own.indexOf('print') >= 0) host.print = print;
           else delete host.print;
+          if (own.indexOf('handle') >= 0) host.handle = handle;
+          else delete host.handle;
         }
       };
       this._hosts.set(host, taken);
@@ -102,7 +113,7 @@ class Link {
   /* Takes over a Runtime's print and debugger. */
   _attach(runtime) {
     const self = this;
-    const attached = { runtime: runtime, restore: this._takePrint(runtime.host) };
+    const attached = { runtime: runtime, restore: this._takeHost(runtime.host) };
     attached.debug = runtime.debug({
       each: true,
       pauseOnError: this._pauseOnError,
@@ -136,14 +147,19 @@ class Link {
     this._send(Object.assign({ run: run.id }, message));
   }
 
-  /* Reports how a run turned out. */
+  /*
+   * Reports how a run turned out. What it returns fails as the run did, so that a host which
+   * leaves a failure unhandled still hears of it.
+   */
   _follow(run, promise) {
     const self = this;
-    promise.then(function () {
+    return promise.then(function (value) {
       self._end(run, { type: 'done', ms: Date.now() - run.began });
+      return value;
     }, function (error) {
       if (error instanceof BasicScript.AbortError) self._end(run, { type: 'done', ms: Date.now() - run.began, stopped: true });
       else self._end(run, Object.assign({ type: 'failed' }, failure(error)));
+      throw error;
     });
   }
 
@@ -160,9 +176,16 @@ class Link {
     delete given.event;
     given.run = run.id;
     given.signal = run.control.signal;
-    const promise = this._live.runtime.call(name, args, given);
-    this._follow(run, promise);
-    return promise;
+    return this._follow(run, this._live.runtime.call(name, args, given));
+  }
+
+  /* A handler of an event that a host object raised, as a run of its own. */
+  _event(attached, info, start) {
+    const run = this._begin(attached, { cause: 'event', call: info.procedure, event: info.event });
+    return this._follow(run, start({ run: run.id, signal: run.control.signal })).catch(function (error) {
+      /* The front end stopped it: whoever raised the event has nothing to hear of. */
+      if (!(error instanceof BasicScript.AbortError)) throw error;
+    });
   }
 
   /* The front end's F5. */
@@ -190,7 +213,7 @@ class Link {
         attached.restore();
         this._attached.delete(attached);
       }
-    }));
+    })).catch(function () {});       // the front end has been told
   }
 
   async _execute(run, m) {

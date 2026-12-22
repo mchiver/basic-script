@@ -32,9 +32,9 @@ On Linux, Electron wants `chrome-sandbox` owned by root with mode 4755. `npm sta
 
 A script sees the language and whatever objects its host hands it (`Plan`, `Files`, ...). Started on its own, the editor knows none: under `Option Explicit` a host object is an undefined variable, and Run (F5) gives scripts only what the engine has.
 
-An application connects by launching the editor with `--pipe <name>` (`PROTOCOL.md`; `../adapter.js` is its half). The editor then opens the application's folder, knows its objects, shows the runs it starts, holds them at breakpoints, and F5 runs in the application. `npm run demo` tries it with a small one: press Enter in the terminal to click its button.
+An application connects by launching the editor with `--pipe <name>` (`PROTOCOL.md`; `../adapter.js` is its half). The editor then opens the application's folder, knows its objects, shows the runs it starts, holds them at breakpoints, and F5 runs in the application. It tells the application what it saves, so that it can load the scripts again. `npm run demo` tries it with a small one: press Enter in the terminal to click its button.
 
-Not yet: scripts that the application holds itself (no folder), and more than one held run on screen at a time (they are shown one after another).
+Not yet: more than one held run on screen at a time (they are shown one after another).
 
 ## How it is put together
 

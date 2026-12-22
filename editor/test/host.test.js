@@ -22,6 +22,7 @@ let folder;
 let userData;
 let click = null;
 const printed = [];
+const changes = [];
 
 test.before(async () => {
   if (skip) return;
@@ -35,8 +36,10 @@ test.before(async () => {
   runtime.load(BasicScript.compile(FORM, { name: 'Form.bas' }));
   await runtime.run();
   link = await adapter.listen({
-    path: adapter.pipeName(), runtime, name: 'Test', source: { kind: 'folder', path: folder },
-    world: { globals: [{ name: 'OkButton' }] }, createRuntime: () => new BasicScript.Runtime({ host: { print: () => {} }, globals: { OkButton: { [BasicScript.hostListen]: () => () => {} } } })
+    path: adapter.pipeName(), runtime, name: 'Test', folder,
+    world: { globals: [{ name: 'OkButton' }] },
+    reload: (names) => { changes.push(names); return new BasicScript.Runtime({ host: { print: () => {} } }); },
+    createRuntime: () => new BasicScript.Runtime({ host: { print: () => {} }, globals: { OkButton: { [BasicScript.hostListen]: () => () => {} } } })
   });
   app = await _electron.launch({ executablePath: require('electron'), args: [ROOT, '--no-sandbox', '--disable-gpu', '--user-data-dir=' + userData, '--pipe', link.path] });
   page = await app.firstWindow();
@@ -101,4 +104,10 @@ test('F5 runs unsaved text in the host, apart from its scripts', { skip }, async
   await until(() => /edited/.test(app.views.output.element.innerText) && !app.running, 'the run', 8000);
   assert.match(await output(), /Main finished/);
   assert.deepStrictEqual(printed, ['click 1']);       // the live scripts did not run it
+});
+
+test('saving tells the host, which may load the scripts again', { skip }, async () => {
+  await page.evaluate(() => app.command('file.save'));
+  await until(() => /reloaded the scripts/.test(app.views.output.element.innerText), 'the reload');
+  assert.deepStrictEqual(changes, [['Form.bas']]);
 });

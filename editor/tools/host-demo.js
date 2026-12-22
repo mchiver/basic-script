@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /*
  * A small application with scripts, to try the editor connected to a host. It loads demo/*.bas,
- * launches the editor on a pipe, and raises its button's Click each time Enter is pressed.
+ * launches the editor on a pipe, and raises its button's Click each time Enter is pressed. It loads the
+ * scripts again when the editor saves one.
  */
 'use strict';
 
@@ -31,15 +32,29 @@ function createRuntime() {
   return new BasicScript.Runtime({ host: { print: (line) => console.log('unsaved: ' + line) }, globals: { OkButton: button } });
 }
 
-async function main() {
+/* The folder's scripts in a new Runtime, their module code run: what the application runs from now on. */
+async function load() {
   const runtime = new BasicScript.Runtime({ host: { print: (line) => console.log('script: ' + line) }, globals: { OkButton } });
-  const files = fs.readdirSync(folder).filter((name) => name.endsWith('.bas'));
+  const files = fs.readdirSync(folder).filter((name) => /\.(bas|cls|bs)$/i.test(name));
   files.forEach((name) => runtime.load(BasicScript.compile(fs.readFileSync(path.join(folder, name), 'utf8'), { name })));
-  await runtime.run();
+  runtime.link();
+  const before = click;
+  click = null;                      // the new scripts say afresh whether they handle it
+  try {
+    await runtime.run();
+  } catch (error) {
+    click = before;
+    throw error;
+  }
+  return runtime;
+}
+
+async function main() {
+  const runtime = await load();
 
   const link = await adapter.listen({
     path: adapter.pipeName(), runtime, createRuntime, name: 'Demo', version: '1',
-    source: { kind: 'folder', path: folder },
+    folder, reload: load,
     world: { globals: [{ name: 'OkButton', description: 'The demo button. Its event is Click.' }] }
   });
   /* start.js builds first, and sees to Electron's sandbox. */

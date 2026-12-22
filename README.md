@@ -146,7 +146,7 @@ debug.breakpoints('Example.bas', [3]);   // returns the lines used: one with not
 
 ## Working with the editor
 
-Under Node, `require('@mchiver/basic-script/adapter')` lets an application give a front end its runs and its debugger over a pipe (`editor/PROTOCOL.md`). It is not finished: it refuses to save or manage scripts the application holds, and the editor connects only to an application whose scripts are in a folder. The head of `adapter.js` says how it is used.
+Under Node, `require('@mchiver/basic-script/adapter')` lets an application give a front end its runs and its debugger over a pipe (`editor/PROTOCOL.md`). The application's scripts are files in a folder. The head of `adapter.js` says how it is used.
 
 ## The command line
 

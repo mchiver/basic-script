@@ -3,8 +3,6 @@
  * The main process holds the pipe; this turns its messages into what the window shows, and the
  * window's commands into messages. Unlike the worker, a host has several runs at once, and starts
  * some itself. One held run is shown at a time, the others after it.
- *
- * Scripts held by the host (source.kind 'files') are not built yet.
  */
 import { normalize } from './host-api.js';
 
@@ -16,6 +14,7 @@ export function hostLink(app, ui) {
   const held = [];             // the paused messages; the first is the one shown
   let sent = null;             // the files of the F5 that has not started yet
   let request = 0;
+  const touched = new Set();   // names of files changed, not yet told
 
   const link = {
     ready: false,
@@ -73,18 +72,19 @@ export function hostLink(app, ui) {
 
   const RECEIVE = {
     welcome(m) {
-      if (m.source && m.source.kind === 'folder') {
-        link.ready = true;
-        app.views.output.info('Connected to ' + ((m.host && m.host.name) || 'the application'), 'ok');
-        return ui.openFolder(m.source.path).then(() => {
-          link.world(m.world);
-          app.breakpoints.forEach((lines, key) => link.breakpoints(key, lines));
-        });
-      }
-      app.views.output.info('This application holds its scripts itself, which the editor cannot work with yet.', 'error');
-      bridge.close();
+      link.ready = true;
+      app.views.output.info('Connected to ' + ((m.host && m.host.name) || 'the application'), 'ok');
+      return ui.openFolder(m.folder).then(() => {
+        link.world(m.world);
+        app.breakpoints.forEach((lines, key) => link.breakpoints(key, lines));
+      });
     },
     refused(m) { app.views.output.info(m.message, 'error'); },
+    reloaded() { app.views.output.info('The application reloaded the scripts', 'ok'); },
+    'reload-failed'(m) {
+      app.views.output.info('The application could not reload the scripts, and still runs the old ones.', 'error');
+      failed(null, m);
+    },
     world(m) { link.world(m.world); },
     started(m) {
       const mine = m.request !== undefined && m.request === request;
@@ -177,6 +177,14 @@ export function hostLink(app, ui) {
   link.ask = (id, what, more) => send({ type: 'ask', run: held[0] && held[0].run, id, what, ...more });
   link.breakpoints = (key, lines) => send({ type: 'breakpoints', script: nameOf(key), lines });
   link.pauseOnError = (value) => send({ type: 'pauseOnError', value });
+
+  /** Files were written, renamed or deleted: those of the folder are told to the host, together. */
+  link.changed = (...paths) => {
+    paths.filter((p) => p.startsWith(app.folder + link.sep)).forEach((p) => {
+      if (!touched.size) setTimeout(() => { if (link.ready) send({ type: 'changed', names: Array.from(touched) }); touched.clear(); }, 50);
+      touched.add(nameOf(p));
+    });
+  };
 
   return link;
 }

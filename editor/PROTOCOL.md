@@ -18,16 +18,14 @@ UTF-8 JSON, one message per line (`\n`). `JSON.stringify` never writes a raw new
 
 ```
 front → host   { type: 'hello', protocol: 1, role: 'studio' | 'runner', pauseOnError }
-host → front   { type: 'welcome', protocol: 1, host: { name, version }, source, world }
+host → front   { type: 'welcome', protocol: 1, host: { name, version }, folder, world }
 ```
 
 - If the protocols differ, the host sends `{ type: 'refused', message }` and closes. The versions must match exactly: a lower one is not served, and `message` says which side is older (decided 2026-12-22; to be looked at again when there is a version 2).
-- `source` says where scripts live:
-  - `{ kind: 'folder', path }`: the front end opens the folder as it does now. The host reads the files from disk when it runs. A script's name, in every message, is its path within the folder, with `/` (`forms/Main.bas`), and the host loads it under that name.
-  - `{ kind: 'files', files: [{ name, text }], canManage? }`: the host holds the scripts; the front end edits them in memory (see "Scripts held by the host").
+- `folder` is where the scripts are. Scripts are files in a folder, and nothing else (decided 2026-12-22): the front end opens it as it does any folder, and the host reads it. A script's name, in every message, is its path within the folder, with `/` (`forms/Main.bas`), and the host loads it under that name.
 - `world` is the host's definitions in the format `src/host-api.js` checks (`{ globals, types }`; `normalize` turns it into what `Project.setWorld` takes). The host may send a new one at any time: `{ type: 'world', world }`. Problems found in it (`normalize` gives them) are shown by the front end.
 
-The Runner has no editor, so it ignores `world` and `files` except to run them.
+The Runner has no editor, so it ignores `world`.
 
 ## Runs
 
@@ -38,10 +36,10 @@ A **run** is one execution of a program. Every message about a run carries `run`
 When an application event fires, or the host starts a script for any other reason:
 
 ```
-host → front   { type: 'started', run, cause: 'event' | 'request', call, event?, files? }
+host → front   { type: 'started', run, cause: 'event' | 'request', call, event? }
 ```
 
-`call` is the procedure that was called. `files` is given only if the program differs from what the front end already knows (`source`). The front end shows output and debug state under this run.
+`call` is the procedure that was called. The front end shows output and debug state under this run.
 
 ### Started by the front end (F5 with a host)
 
@@ -50,7 +48,7 @@ front → host   { type: 'run', request, call, optional, maxSteps, maxMs, pauseO
 host → front   { type: 'started', run, cause: 'request', request, call }
 ```
 
-`files` is sent when the Studio runs text the host does not have (unsaved edits, or Ctrl+F5, which runs one file alone). If the host cannot run at that moment it answers `{ type: 'declined', request, message }`. Text sent in `files` is run **for that run only** (decided 2026-12-22): the host's saved scripts do not change, and its events are not affected. It is loaded apart from the live handlers, so it starts with fresh module variables and does not see theirs. The host may still answer `declined`.
+`files` is sent when the Studio runs text that is not saved (unsaved edits, or Ctrl+F5, which runs one file alone). If the host cannot run at that moment it answers `{ type: 'declined', request, message }`. Text sent in `files` is run **for that run only** (decided 2026-12-22): the host's saved scripts do not change, and its events are not affected. It is loaded apart from the live handlers, so it starts with fresh module variables and does not see theirs. The host may still answer `declined`.
 
 ### While a run is going
 
@@ -90,25 +88,15 @@ All as in `src/worker.js`, with `run`. Notes:
 - `ask` for a run that is not held is answered with `result: null`.
 - A held run has no timeout in the protocol. **When the pipe closes** (the front end quits, crashes or loses the connection), the host stops every held run, as `stop` does, and drops the breakpoints and pause on error (decided 2026-12-22). Runs that are not held go on, and are not held after that. No "release all" message is needed.
 
-## Scripts held by the host
-
-Only when `source.kind` is `'files'`.
+## Changed files
 
 ```
-front → host   { type: 'save', name, text }                  the user saved a file (Ctrl+S)
-host → front   { type: 'saved', name, message? } | { type: 'save-failed', name, message }
-host → front   { type: 'files', files: [{ name, text }], removed?: [name] }      the host changed its scripts
-front → host   { type: 'create', name, text }                 only when source.canManage
-               { type: 'delete', name }
-               { type: 'rename', name, to }
-host → front   { type: 'manage-failed', action, name, message }
+front → host   { type: 'changed', names }                     these files of the folder were saved, created, renamed or deleted
+host → front   { type: 'reloaded' }
+               { type: 'reload-failed', kind, errors, stack? }     as in 'failed'; the old scripts go on
 ```
 
-- Explorer, search and replace in files, and rename work on the front end's copy of the files (every file is in the `Program` already). Their edits are saved with `save`.
-- `files` from the host replaces files the user has not changed; for a changed one the front end asks, as it does now for a file changed on disk.
-- `saved` means the host has accepted the text, no more. **The host decides when it takes effect** (at once, on a reload, after a restart; decided 2026-12-22) and may say so in `message`, which the front end shows.
-- `create`, `delete` and `rename` (of a whole script) are offered **only if the host sets `canManage`** (decided 2026-12-22). The host answers one it carries out with `files` (the old name in `removed`), and one it refuses with `manage-failed`.
-- Names need not be paths. The front end shows them as **a flat list, exactly as given**: a `/` in a name makes no folder (decided 2026-12-22).
+**The host decides when a change takes effect** (decided 2026-12-22), and sends neither answer if it does nothing. A host that reloads at once starts with fresh module variables; runs already going finish on the old scripts. A `run` sent after `changed` waits for the reload.
 
 ## Not covered yet
 
@@ -120,5 +108,5 @@ host → front   { type: 'manage-failed', action, name, message }
 ## What this changes in the code (later)
 
 - `src/worker.js` keeps its messages and gains a `run` field (a constant when only one run exists), so the Studio's own worker is the first implementation of the protocol, with no pipe.
-- `src/main.js` stops talking to `app.worker` directly and talks to a **run source** with two backends: the local worker, and the pipe. This is the same seam as the source of files, and the same `--pipe` decides both.
+- `src/main.js` stops talking to `app.worker` directly and talks to a **run source** with two backends: the local worker, and the pipe.
 - The host-side adapter (in the runtime package) implements the host half of this document on top of `Runtime` and its `debug()`.

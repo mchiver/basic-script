@@ -7,17 +7,24 @@
  *     path: adapter.pipeName(),            // then launch the front end with --pipe <link.path>
  *     runtime,                             // the live Runtime
  *     name, version,                       // of the application
- *     source,                              // { kind: 'folder', path } or { kind: 'files', files }
+ *     folder,                              // where the scripts are; a script's name is its path within it
  *     world,                               // the definitions of the host object
- *     createRuntime                        // () => a new Runtime, for text the front end sends to run
+ *     createRuntime,                       // () => a new Runtime, for text the front end sends to run
+ *     reload                               // (names) => the front end changed these files; see below
  *   });
  *   link.call('Button_Click', [], { event: 'click' });   // in place of runtime.call, so that it is seen
  *   link.setWorld(world);
+ *   link.setRuntime(runtime);            // in place of the live one, after loading the scripts again
  *   await link.close();
  *
  * The front end sees as runs what goes through link.call, what it asks for itself, and the handlers
  * of events that host objects raise. It does not see runtime.run, create or callMethod.
- * Not yet here: saving, creating, deleting and renaming scripts the host holds (they are refused).
+ *
+ * reload decides what a saved, created, renamed or deleted file means to the application. To take
+ * the change now, it loads the folder into a new Runtime, runs its module code and returns it (or
+ * a promise of it): that becomes the live one. Module variables start afresh; runs already going
+ * finish on the old one. Returning nothing leaves things as they are; a throw is shown to the
+ * person editing, and the old Runtime stays.
  */
 'use strict';
 
@@ -65,6 +72,7 @@ class Link {
     this._runs = new Map();        // id -> run in flight
     this._nextRun = 1;
     this._breakpoints = new Map(); // script -> lines asked for
+    this._reloading = Promise.resolve();
     this._hosts = new Map();       // a Runtime's host -> { users, restore }, while its print and handle are ours
     this._pauseOnError = false;
     this._live = this._attach(options.runtime);
@@ -145,6 +153,52 @@ class Link {
     this._flush(run);
     this._runs.delete(run.id);
     this._send(Object.assign({ run: run.id }, message));
+    this._retire(run.attached);
+  }
+
+  /* ---- Runtimes ---- */
+
+  /* Lets go of a Runtime that is not the live one, once no run of it is left. */
+  _retire(attached) {
+    if (attached === this._live || !this._attached.has(attached)) return;
+    if (Array.from(this._runs.values()).some(function (run) { return run.attached === attached; })) return;
+    this._quiet(attached);
+    attached.restore();
+    this._attached.delete(attached);
+  }
+
+  /* Takes from a Runtime's debugger everything that would hold a script. */
+  _quiet(attached) {
+    const debug = attached.debug;
+    debug.pauseOnError = false;
+    attached.runtime._units.forEach(function (unit) { debug.breakpoints(unit.name, []); });
+  }
+
+  /** Makes another Runtime the live one. Its module code must have run already. */
+  setRuntime(runtime) {
+    if (runtime === this._live.runtime) return;
+    runtime.link();
+    const next = this._attach(runtime);
+    this._breakpoints.forEach(function (lines, script) { next.debug.breakpoints(script, lines); });
+    const old = this._live;
+    this._live = next;
+    this._attached.add(next);
+    this._retire(old);
+  }
+
+  /* Files of the folder were changed by the front end: one reload at a time, in order. */
+  _changed(names) {
+    if (typeof this.options.reload !== 'function') return;
+    this._reloading = this._reloading.then(async () => {
+      try {
+        const runtime = await this.options.reload(names);
+        if (!runtime) return;
+        this.setRuntime(runtime);
+        this._send({ type: 'reloaded' });
+      } catch (error) {
+        this._send(Object.assign({ type: 'reload-failed' }, failure(error)));
+      }
+    });
   }
 
   /*
@@ -207,12 +261,7 @@ class Link {
     }
     this._setPauseOnError(m.pauseOnError === true);
     const run = this._begin(attached, { cause: 'request', request: m.request, call: m.call });
-    this._follow(run, this._execute(run, m).finally(() => {
-      if (attached !== this._live) {
-        attached.restore();
-        this._attached.delete(attached);
-      }
-    })).catch(function () {});       // the front end has been told
+    this._follow(run, this._execute(run, m)).catch(function () {});       // the front end has been told
   }
 
   async _execute(run, m) {
@@ -341,7 +390,7 @@ class Link {
     this._send({
       type: 'welcome', protocol: PROTOCOL,
       host: { name: this.options.name, version: this.options.version },
-      source: this.options.source, world: this.world
+      folder: this.options.folder, world: this.world
     });
     /* What was in flight already. */
     this._runs.forEach((run) => this._send(Object.assign({ type: 'started', run: run.id }, run.started)));
@@ -350,7 +399,10 @@ class Link {
   _receive(socket, m) {
     if (m.type === 'hello') this._hello(socket, m);
     else if (socket !== this.socket) return;
-    else if (m.type === 'run') this._request(m);
+    else if (m.type === 'run') {
+      /* After a reload that is under way, so that it runs what was saved. */
+      this._reloading.then(() => { if (socket === this.socket) this._request(m); });
+    } else if (m.type === 'changed') this._changed(m.names);
     else if (m.type === 'stop') {
       const run = this._runs.get(m.run);
       if (run) run.control.abort();
@@ -358,10 +410,6 @@ class Link {
     else if (m.type === 'debug') this._debug(m);
     else if (m.type === 'ask') this._ask(m);
     else if (m.type === 'pauseOnError') this._setPauseOnError(m.value === true);
-    else if (m.type === 'save') this._send({ type: 'save-failed', name: m.name, message: 'This application cannot save scripts yet.' });
-    else if (m.type === 'create' || m.type === 'delete' || m.type === 'rename') {
-      this._send({ type: 'manage-failed', action: m.type, name: m.name, message: 'This application cannot do that yet.' });
-    }
     /* A type that is not known is ignored. */
   }
 
@@ -394,11 +442,7 @@ class Link {
     this.socket = null;
     this._pauseOnError = false;
     this._breakpoints.clear();
-    this._attached.forEach(function (attached) {
-      const debug = attached.debug;
-      debug.pauseOnError = false;
-      attached.runtime._units.forEach(function (unit) { debug.breakpoints(unit.name, []); });
-    });
+    this._attached.forEach((attached) => this._quiet(attached));
     this._runs.forEach(function (run) {
       if (run.shown) run.control.abort();
     });

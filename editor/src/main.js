@@ -282,6 +282,7 @@ async function save(doc, as) {
   const text = textOf(doc);
   try {
     doc.mtime = await host.write(path, text, doc.eol);
+    filesChanged(path);
   } catch (error) {
     toast('Could not save: ' + (error.message || error));
     return false;
@@ -391,6 +392,7 @@ async function newFileIn(folder) {
   if (!/\.[^./\\]+$/.test(name)) name += '.bas';
   try {
     const path = await host.create(folder + '/' + name);
+    filesChanged(path);
     await app.reloadFolder();
     await openPath(path);
   } catch (error) {
@@ -405,6 +407,7 @@ async function renameFile(path) {
   const to = dirOf(path) + '/' + answer.value;
   try {
     await host.rename(path, to);
+    filesChanged(path, to);
     const doc = app.docs.find((d) => d.key === path);
     if (doc) rekey(doc, to);
     else app.program.rename(path, to);
@@ -422,6 +425,7 @@ async function deleteFile(path) {
   const doc = app.docs.find((d) => d.key === path);
   if (doc) { doc.savedDoc = stateOf(doc).doc; await closeDoc(doc); }
   await host.trash(path);
+  filesChanged(path);
   app.program.remove(path);
   app.problems.delete(path);
   await app.reloadFolder();
@@ -608,6 +612,8 @@ const connected = () => !!(app.link && app.link.ready);
 
 /* Changed, or never saved: text a host does not have. */
 const changed = (key) => app.docs.some((d) => d.key === key && (!d.path || isDirty(d)));
+
+const filesChanged = (...paths) => { if (connected()) app.link.changed(...paths); };
 
 async function connectHost() {
   app.link = hostLink(app, {

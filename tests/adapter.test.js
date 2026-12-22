@@ -57,7 +57,7 @@ async function setup(t, options) {
   const own = [];
   const runtime = runtimeOf(SCRIPT, own);
   const link = await adapter.listen(Object.assign({
-    path: adapter.pipeName(), runtime, name: 'App', version: '1', source: { kind: 'folder', path: '/x' }
+    path: adapter.pipeName(), runtime, name: 'App', version: '1', folder: '/x'
   }, options && options(own)));
   t.after(() => link.close());
   const client = await front(link.path);
@@ -69,7 +69,7 @@ async function setup(t, options) {
 
 test('the handshake, and a pipe only its owner can use', async (t) => {
   const s = await setup(t);
-  assert.deepEqual(s.welcome, { type: 'welcome', protocol: 1, host: { name: 'App', version: '1' }, source: { kind: 'folder', path: '/x' }, world: {} });
+  assert.deepEqual(s.welcome, { type: 'welcome', protocol: 1, host: { name: 'App', version: '1' }, folder: '/x', world: {} });
   if (process.platform !== 'win32') assert.equal(fs.statSync(s.link.path).mode & 0o777, 0o600);
   const second = await front(s.link.path);
   second.send({ type: 'hello', protocol: 1 });
@@ -239,6 +239,39 @@ test('a host that has a handle of its own keeps it, and gets it back', async (t)
   assert.deepEqual(seen, ['button_Click']);
   await s.link.close();
   assert.equal(s.runtime.host.handle, handle);
+});
+
+test('a changed file: the application reloads, and breakpoints and runs follow the new Runtime', async (t) => {
+  let next = null;
+  const s = await setup(t, (own) => ({ reload: (names) => { assert.deepEqual(names, ['App.bas']); return next && next(own); } }));
+  s.client.send({ type: 'breakpoints', script: 'App.bas', lines: [2] });
+  await s.client.next();
+  const old = s.link.call('Job', ['old']);
+  await s.client.next();
+  await s.client.next();                                              // held, on line 3
+  next = (own) => runtimeOf('Sub Job(name)\n  Debug.Print "new " & name\nEnd Sub', own);
+  s.client.send({ type: 'changed', names: ['App.bas'] });
+  assert.equal((await s.client.next()).type, 'reloaded');
+  const fresh = s.link.call('Job', ['one']);
+  await s.client.next();                                              // started
+  assert.equal((await s.client.next()).line, 2);
+  s.client.send({ type: 'debug', run: 2, action: 'resume' });
+  await s.client.next();
+  assert.deepEqual((await s.client.next()).lines, ['new one']);
+  await s.client.next();
+  await fresh;
+  s.client.send({ type: 'debug', run: 1, action: 'resume' });
+  await old;                                                          // finishes on the old Runtime
+  assert.deepEqual(s.own, ['new one', 'old']);
+});
+
+test('a reload that fails is told, and the old scripts stay', async (t) => {
+  const s = await setup(t, () => ({ reload: () => { BasicScript.compile('Sub (', { name: 'App.bas' }); } }));
+  s.client.send({ type: 'changed', names: ['App.bas'] });
+  const failed = await s.client.next();
+  assert.deepEqual([failed.type, failed.kind], ['reload-failed', 'compile']);
+  await s.link.call('Job', ['still']);
+  assert.deepEqual(s.own, ['still']);
 });
 
 test('when the pipe closes, held runs stop, others go on, and nothing is held after', async (t) => {

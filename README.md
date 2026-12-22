@@ -144,6 +144,10 @@ debug.breakpoints('Example.bas', [3]);   // returns the lines used: one with not
 - `debug.pause(run)` holds one named call at its next statement.
 - A Runtime that has no debugger, or one with nothing to watch for, runs at full speed.
 
+## Working with the editor
+
+Under Node, `require('@mchiver/basic-script/adapter')` lets an application give a front end its runs and its debugger over a pipe (`editor/PROTOCOL.md`). It is not finished: the editor cannot connect to it yet, and it refuses to save or manage scripts the application holds. The head of `adapter.js` says how it is used.
+
 ## The command line
 
 ```

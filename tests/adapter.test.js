@@ -1,0 +1,188 @@
+/* The host's half of editor/PROTOCOL.md (adapter.js), driven over a real pipe by a front end made for the test. */
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const net = require('net');
+const fs = require('fs');
+const BasicScript = require('..');
+const adapter = require('../adapter.js');
+
+const SCRIPT = [
+  'Public total',
+  'Sub Job(name)',
+  '  total = total + 1',
+  '  Debug.Print name',
+  'End Sub',
+  'Sub Main()',
+  '  Job "main"',
+  'End Sub',
+  'Sub Forever()',
+  '  Do',
+  '  Loop',
+  'End Sub'
+].join('\n');
+
+function runtimeOf(source, own) {
+  const runtime = new BasicScript.Runtime({ sliceMs: 2, host: { print: (line) => own.push(line) } });
+  if (source) runtime.load(BasicScript.compile(source, { name: 'App.bas' }));
+  return runtime;
+}
+
+/* A front end: sends messages, and hands out what arrives, in order. */
+async function front(path) {
+  const socket = net.connect(path);
+  const arrived = [];
+  let wake = null;
+  let buffered = '';
+  socket.setEncoding('utf8');
+  socket.on('data', (text) => {
+    const lines = (buffered + text).split('\n');
+    buffered = lines.pop();
+    lines.forEach((line) => arrived.push(JSON.parse(line)));
+    if (wake) wake();
+  });
+  await new Promise((resolve) => socket.once('connect', resolve));
+  return {
+    socket,
+    send: (m) => socket.write(JSON.stringify(m) + '\n'),
+    async next() {
+      while (!arrived.length) await new Promise((resolve) => { wake = resolve; });
+      return arrived.shift();
+    }
+  };
+}
+
+async function setup(t, options) {
+  const own = [];
+  const runtime = runtimeOf(SCRIPT, own);
+  const link = await adapter.listen(Object.assign({
+    path: adapter.pipeName(), runtime, name: 'App', version: '1', source: { kind: 'folder', path: '/x' }
+  }, options && options(own)));
+  t.after(() => link.close());
+  const client = await front(link.path);
+  t.after(() => client.socket.destroy());
+  client.send({ type: 'hello', protocol: 1, role: 'studio' });
+  const welcome = await client.next();
+  return { own, runtime, link, client, welcome };
+}
+
+test('the handshake, and a pipe only its owner can use', async (t) => {
+  const s = await setup(t);
+  assert.deepEqual(s.welcome, { type: 'welcome', protocol: 1, host: { name: 'App', version: '1' }, source: { kind: 'folder', path: '/x' }, world: {} });
+  if (process.platform !== 'win32') assert.equal(fs.statSync(s.link.path).mode & 0o777, 0o600);
+  const second = await front(s.link.path);
+  second.send({ type: 'hello', protocol: 1 });
+  assert.equal((await second.next()).type, 'refused');
+});
+
+test('another protocol is refused, saying which side is older', async (t) => {
+  const link = await adapter.listen({ path: adapter.pipeName(), runtime: runtimeOf(SCRIPT, []) });
+  t.after(() => link.close());
+  const client = await front(link.path);
+  client.send({ type: 'hello', protocol: 2 });
+  const m = await client.next();
+  assert.equal(m.type, 'refused');
+  assert.match(m.message, /The application is the older one/);
+});
+
+test('a run the host starts is reported, and the host still prints', async (t) => {
+  const s = await setup(t);
+  await s.link.call('Job', ['click'], { event: 'Click' });
+  assert.deepEqual(await s.client.next(), { type: 'started', run: 1, cause: 'event', call: 'Job', event: 'Click' });
+  assert.deepEqual(await s.client.next(), { type: 'print', run: 1, lines: ['click'] });
+  assert.equal((await s.client.next()).type, 'done');
+  assert.deepEqual(s.own, ['click']);
+});
+
+test('a run the front end starts, and stops', async (t) => {
+  const s = await setup(t);
+  s.client.send({ type: 'run', request: 'r1', call: 'Forever' });
+  assert.deepEqual(await s.client.next(), { type: 'started', run: 1, cause: 'request', request: 'r1', call: 'Forever' });
+  s.client.send({ type: 'stop', run: 1 });
+  const done = await s.client.next();
+  assert.deepEqual([done.type, done.stopped], ['done', true]);
+});
+
+test('breakpoints hold a run the host starts; ask, step and resume', async (t) => {
+  const s = await setup(t);
+  s.client.send({ type: 'breakpoints', script: 'App.bas', lines: [3] });
+  assert.deepEqual(await s.client.next(), { type: 'breakpoints', script: 'App.bas', asked: [3], used: [3] });
+  const call = s.link.call('Job', ['a']);
+  await s.client.next();                                              // started
+  const paused = await s.client.next();
+  assert.deepEqual([paused.type, paused.run, paused.reason, paused.line], ['paused', 1, 'breakpoint', 3]);
+  s.client.send({ type: 'ask', run: 1, id: 5, what: 'lookup', frame: 0, name: 'name' });
+  assert.equal((await s.client.next()).result.value, '"a"');
+  s.client.send({ type: 'debug', run: 1, action: 'stepOver' });
+  assert.equal((await s.client.next()).type, 'resumed');
+  assert.equal((await s.client.next()).line, 4);
+  s.client.send({ type: 'debug', run: 1, action: 'resume' });
+  assert.equal((await s.client.next()).type, 'resumed');
+  assert.equal((await s.client.next()).type, 'print');
+  assert.equal((await s.client.next()).type, 'done');
+  await call;
+});
+
+test('unsaved text runs apart from the live scripts, with the breakpoints', async (t) => {
+  const s = await setup(t, (own) => ({ createRuntime: () => runtimeOf(null, own) }));
+  s.client.send({ type: 'breakpoints', script: 'App.bas', lines: [2] });
+  await s.client.next();
+  const files = [{ name: 'App.bas', text: 'Sub Main()\n  Debug.Print "edited"\nEnd Sub' }];
+  s.client.send({ type: 'run', request: 'r', call: 'Main', files });
+  await s.client.next();                                              // started
+  assert.equal((await s.client.next()).line, 2);
+  s.client.send({ type: 'debug', run: 1, action: 'resume' });
+  await s.client.next();                                              // resumed
+  assert.deepEqual((await s.client.next()).lines, ['edited']);
+  assert.equal((await s.client.next()).type, 'done');
+});
+
+test('a Runtime for unsaved text may share the host of the live one', async (t) => {
+  let live;
+  const s = await setup(t, () => ({ createRuntime: () => new BasicScript.Runtime({ host: live.host }) }));
+  live = s.runtime;
+  for (const request of ['a', 'b']) {
+    s.client.send({ type: 'run', request, call: 'Main', files: [{ name: 'App.bas', text: 'Sub Main()\n  Debug.Print "once"\nEnd Sub' }] });
+    await s.client.next();                                            // started
+    assert.deepEqual((await s.client.next()).lines, ['once']);
+    assert.equal((await s.client.next()).type, 'done');
+  }
+  await s.link.call('Job', ['live']);
+  await s.client.next();
+  assert.deepEqual((await s.client.next()).lines, ['live']);
+  assert.deepEqual(s.own, ['once', 'once', 'live']);
+});
+
+test('a run that fails, and unsaved text the application cannot run', async (t) => {
+  const s = await setup(t);
+  s.client.send({ type: 'run', request: 'a', call: 'Missing' });
+  await s.client.next();
+  const failed = await s.client.next();
+  assert.deepEqual([failed.type, failed.kind], ['failed', 'other']);
+  s.client.send({ type: 'run', request: 'b', call: 'Main', files: [] });
+  const declined = await s.client.next();
+  assert.deepEqual([declined.type, declined.request], ['declined', 'b']);
+});
+
+test('bad messages are ignored', async (t) => {
+  const s = await setup(t);
+  s.client.socket.write('not json\nnull\n');
+  s.client.send({ type: 'future' });
+  s.client.send({ type: 'debug', run: 99, action: 'constructor' });
+  s.client.send({ type: 'ask', run: 99, id: 1, what: 'variables' });
+  assert.deepEqual(await s.client.next(), { type: 'answer', run: 99, id: 1, result: null });
+});
+
+test('when the pipe closes, held runs stop, others go on, and nothing is held after', async (t) => {
+  const s = await setup(t);
+  s.client.send({ type: 'breakpoints', script: 'App.bas', lines: [3] });
+  await s.client.next();
+  const held = s.link.call('Job', ['held']);
+  await s.client.next();
+  await s.client.next();                                              // paused
+  s.client.socket.destroy();
+  await assert.rejects(held, BasicScript.AbortError);
+  await s.link.call('Job', ['after']);
+  assert.deepEqual(s.own, ['after']);
+});

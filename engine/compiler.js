@@ -44,7 +44,7 @@
     'REDIM', 'ERASE', 'MKARRAY', 'FEINIT', 'FENEXT', 'PRINT', 'YIELD', 'END',
     'LDFLD', 'STFLD', 'REFFLD', 'REFLOCC', 'CHKTYPE', 'TYPEOF',
     'ONERR', 'ONERRGO', 'RESUME', 'RESUMEL', 'LDERR', 'RETN', 'RETV',
-    'CALLM', 'NEWOBJ', 'CTORPRE', 'CTORROOT', 'CTORINIT', 'ENDNEW', 'RAISEEV', 'STWE', 'SPREAD', 'ADDCHILD'
+    'CALLM', 'NEWOBJ', 'CTORPRE', 'CTORROOT', 'CTORINIT', 'ENDNEW', 'RAISEEV', 'STWE', 'SPREAD', 'ADDCHILD', 'ENDLINE'
   ];
   var OP = {};
   OP_NAMES.forEach(function (name, code) { OP[name] = code; });
@@ -107,6 +107,8 @@
       this.retSlot = -1;
       this.localInit = [];
       this.statics = [];
+      /* The names of the parameters and variables, and where each is kept: for a debugger. */
+      this.names = [];
       this.ops = [];
       this.a = [];
       this.b = [];
@@ -907,13 +909,25 @@
 
     end() {
       var proc = this.proc;
-      this.mark(this.exit);
-      this.stmtStart = proc.ops.length;
-      this.stmtNext = this.exit;
       this.line = this.node.endLine || this.line;
       this.column = this.node.endColumn || this.column;
+      this.mark(this.exit);
+      /* "End Sub" of a procedure written out: a place a debugger can stop, on every way out, Exit included. */
+      if (!proc.isModule && this.node.body && this.node.endLine) {
+        this.stmtStart = proc.ops.length;
+        this.stmtNext = this.exit;
+        this.emit(OP.ENDLINE);
+      }
+      this.stmtStart = proc.ops.length;
+      this.stmtNext = this.exit;
       this.emit(proc.noResult ? OP.RETN : OP.RET, proc.retSlot);
       if (this.track) proc.next = this.nexts.map(function (label) { return label.target; });
+      this.locals.forEach(function (symbol) {
+        if (symbol.kind === 'const') proc.names.push({ name: symbol.name, value: symbol.value });
+        else if (symbol.storage === 'static') proc.names.push({ name: symbol.name, statics: symbol.idx });
+        else proc.names.push({ name: symbol.name, slot: symbol.slot });
+      });
+      (this.unit.code || (this.unit.code = [])).push(proc);
     }
 
     run() {

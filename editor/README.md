@@ -23,6 +23,7 @@ On Linux, Electron wants `chrome-sandbox` owned by root with mode 4755. `npm sta
 - **Names**: Shift+F12 lists every use of a name; F2 renames it across the program, taking along what belongs to it (interface members and overrides, `object_Event` handlers, named arguments). It refuses a new name that would change what the program means, and a member that is also written after something of unknown type. Names inside strings (`CallByName`) are not touched. Rename and Replace All change the open tabs, opening files as needed; nothing is written until you save.
 - **Folders are programs**: open a folder and its files see each other, as they would when run together.
 - **Running** (F5): the whole program in a worker, `Main` called if there is one; Ctrl+F5 runs the current file alone; the Run Procedure command calls any public procedure without parameters. Output and errors appear under **Output**, each error with a link to its line; a run-time error also marks the line and goes to it. Stop ends the worker, so a program that never returns costs nothing. Step and time limits are in Settings.
+- **Debugging**: click beside a line number (or F9) for a breakpoint; F5 runs and continues, F10 steps over, F11 into, Shift+F11 out, F6 pauses. While held, the Debug panel has the call stack and the variables (locals, `Me`, module; objects and arrays open), and hovering a name shows its value. An error that nothing handles holds the program where it happened (a setting), and F5 then runs again. Breakpoints changed in a file that was edited after the program started take effect at the next run.
 - **Host API**: a `host.json` in the root of the open folder describes the objects the host hands to scripts, and the editor completes, explains and checks them (see below).
 - **Reference**: every built-in function and class with its help (F1 looks up the word at the cursor).
 - A command palette (Ctrl+Shift+P), tabs, an explorer, session restore, and settings for layout (the same as WebStarter's).
@@ -64,7 +65,7 @@ A script sees the language and whatever objects its host hands it (`Plan`, `File
 | `src/program.js` | The files of the program in one `BasicScript.Project`, and what linking finds. |
 | `src/host-api.js` | Reads and checks `host.json`, and gives the language service the world it takes. |
 | `src/views.js`, `src/lists.js`, `src/ui.js`, `src/settings.js` | The side views, the object lists, small pieces of interface, the settings. |
-| `src/worker.js` | Where programs run. |
+| `src/worker.js` | Where programs run, and the debugger's messages; the debugger itself is the engine's (`runtime.debug`). |
 | `lang/` | What an editor knows of the language: `outline`, `assist` (completion, tips, definitions, mistakes), `writing` (layout), `help` (the built-ins), copied from WebStarter's `lang/basic/`, and `refactor` (references and rename), written here. They need only the engine. |
 | `tools/build.js` | Joins the engine from `../engine` (not from npm) with `lang/` and bundles CodeMirror. |
 

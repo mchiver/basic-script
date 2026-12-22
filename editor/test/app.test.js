@@ -18,6 +18,7 @@ let app;
 let page;
 let folder;
 let userData;
+let mainErrors = '';          // what the main process printed
 
 test.before(async () => {
   if (skip) return;
@@ -32,6 +33,7 @@ test.before(async () => {
     types: [{ name: 'PlanInfo', members: [{ name: 'Title', type: 'String', description: 'The title.' }, { name: 'Threads', type: 'Long' }] }]
   }));
   app = await _electron.launch({ executablePath: require('electron'), args: [ROOT, '--no-sandbox', '--disable-gpu', '--user-data-dir=' + userData] });
+  app.process().stderr.on('data', (data) => { mainErrors += data; });
   page = await app.firstWindow();
   for (let i = 0; i < 100 && !(await page.evaluate(() => !!(window.app && window.app.program && window.app.docs))); i++) await page.waitForTimeout(100);
 });
@@ -152,8 +154,11 @@ test('host.json tells the editor what the host hands to scripts', { skip }, asyn
 test('a run reports an error with a link to its line', { skip }, async () => {
   await page.evaluate(() => { const d = app.view.state.doc; app.view.dispatch({ changes: { from: d.toString().indexOf('Debug.Print'), insert: 'Debug.Print 1 / 0\n    ' } }); });
   await page.evaluate(() => app.command('run.start'));
-  await until(() => !!document.querySelector('.output .line.error a.where'), 'the error');
-  assert.match(await page.evaluate(() => document.querySelector('.output .line.error').innerText), /Main\.bas:4 .*Division by zero/);
+  // The program is held on the error, with the Debug panel in front; the Output has it already.
+  await until(() => !!app.views.output.element.querySelector('.line.error a.where'), 'the error');
+  assert.match(await page.evaluate(() => app.views.output.element.querySelector('.line.error').textContent), /Main\.bas:4 .*Division by zero/);
+  await until(() => !!app.paused && /Division by zero/.test(app.views.debug.element.innerText), 'the program held on it');
+  await page.evaluate(() => { app.command('run.stop'); });
 });
 
 test('saving writes the file and clears the mark of a changed one', { skip }, async () => {
@@ -236,7 +241,7 @@ test('a run-time error is marked on its line until the text changes', { skip }, 
   await until(() => !!document.querySelector('.cm-failedLine'), 'the marked line');
   assert.match(await page.evaluate(() => document.querySelector('.cm-failedLine').textContent), /1 \/ 0/);
   await until(() => Array.from(app.problems.values()).flat().some((p) => /Run-time error 11/.test(p.message)), 'the problem');
-  await page.evaluate(() => app.view.dispatch({ changes: { from: 0, insert: "' changed\n" } }));
+  await page.evaluate(() => { app.command('run.stop'); app.view.dispatch({ changes: { from: 0, insert: "' changed\n" } }); });
   await settle(2200);
   assert.strictEqual(await page.evaluate(() => !!document.querySelector('.cm-failedLine') || app.problems.size > 0), false);
 });
@@ -256,4 +261,98 @@ test('a block can be chosen from the list and filled in with Tab', { skip }, asy
 test('host.json is coloured as JSON', { skip }, async () => {
   await only('host.json');
   await until(() => !!document.querySelector('.cm-content .tok-propertyName'), 'the colours');
+});
+
+const DEBUGGED = [
+  'Function Twice(ByVal n As Long) As Long',
+  '    Twice = n * 2',
+  'End Function',
+  'Sub Main()',
+  '    Dim list(1 To 2) As Long',
+  '    total = 3',
+  '    list(2) = Twice(total)',
+  '    Debug.Print list(2)',
+  'End Sub',
+  ''
+].join('\n');
+const pausedOn = (line) => until('!!app.paused && app.paused.stack[app.paused.frame].line === ' + line, 'the program to be held at line ' + line);
+const debugText = () => page.evaluate(() => app.views.debug.element.innerText);
+
+test('a breakpoint holds the program; stepping goes through it, with its variables', { skip }, async () => {
+  await only('Main.bas', DEBUGGED);
+  // one on the Dim, where nothing starts: it moves to the next line
+  await page.evaluate(() => { app.view.dispatch({ selection: { anchor: app.view.state.doc.line(5).from } }); app.command('debug.toggle'); });
+  await page.evaluate(() => { app.command('run.start'); });
+  await pausedOn(6);
+  await until(() => document.querySelector('.cm-pausedLine').textContent.includes('total = 3'), 'the line');
+  assert.deepStrictEqual(await page.evaluate(() => app.breakpoints.get(app.active.key)), [6]);
+  await page.evaluate(() => { app.command('debug.stepOver'); });
+  await pausedOn(7);
+  await page.evaluate(() => { app.command('debug.stepInto'); });
+  await pausedOn(2);
+  await until(() => /n = 3/.test(app.views.debug.element.innerText), 'the parameter');
+  assert.match(await debugText(), /Twice\s*Main\.bas:2[^]*Main\s*Main\.bas:7/);
+  await page.evaluate(() => { app.command('debug.stepOut'); });
+  await pausedOn(8);
+  await until(() => /list = \(1 To 2\)/.test(app.views.debug.element.innerText), 'the array');
+  await page.evaluate(() => Array.from(document.querySelectorAll('.variable')).find((r) => r.textContent.includes('list')).click());
+  await until(() => /\(2\) = 6/.test(app.views.debug.element.innerText), 'its elements');
+});
+
+test('while held, a hover tells what a name holds', { skip }, async () => {
+  const at = await page.evaluate(() => { const c = app.view.coordsAtPos(app.view.state.doc.toString().indexOf('total = 3') + 2); return { x: c.left, y: (c.top + c.bottom) / 2 }; });
+  await page.mouse.move(at.x, at.y);
+  await until(() => !!document.querySelector('.bs-tip-value'), 'the value');
+  assert.strictEqual(await page.evaluate(() => document.querySelector('.bs-tip-value').textContent), 'total = 3');
+  await page.evaluate(() => { app.command('run.start'); });
+  await until(() => !app.running && /Finished/.test(app.views.output.element.innerText), 'the end');
+  assert.ok(await page.evaluate(() => Array.from(app.views.output.element.children).some((line) => line.textContent === '6')), 'what was printed');
+  assert.strictEqual(await page.evaluate(() => !!document.querySelector('.cm-pausedLine')), false);
+});
+
+test('an error holds the program where it happened; Stop ends it', { skip }, async () => {
+  await page.evaluate(() => { app.command('debug.clear'); });
+  await only('Main.bas', 'Sub Main()\n    Dim x As Long\n    x = 4\n    x = x / 0\nEnd Sub\n');
+  await page.evaluate(() => { app.command('run.start'); });
+  await pausedOn(4);
+  await until(() => /Stopped on an error/.test(app.views.debug.element.innerText) && /x = 4/.test(app.views.debug.element.innerText), 'the variables');
+  assert.match(await page.evaluate(() => app.views.output.element.innerText), /Division by zero/);
+  await page.evaluate(() => { app.command('run.stop'); });
+  await until(() => !app.running && !app.paused, 'the end');
+});
+
+test('Pause holds a program that does not end', { skip }, async () => {
+  await only('Main.bas', 'Sub Main()\n    Do\n        n = n + 1\n    Loop\nEnd Sub\n');
+  await page.evaluate(() => { app.command('run.start'); });
+  await settle(500);
+  await page.evaluate(() => { app.command('debug.pause'); });
+  await until(() => !!app.paused && /n = \d/.test(app.views.debug.element.innerText), 'the pause');
+  await page.evaluate(() => { app.command('run.stop'); });
+  await until(() => !app.running, 'the end');
+});
+
+test('the Debug panel follows the program while it stays in front', { skip }, async () => {
+  const says = (text) => until('app.views.debug.element.querySelector(".state").textContent.startsWith(' + JSON.stringify(text) + ')', 'the panel to say ' + text);
+  await only('Main.bas', 'Sub Main()\n    x = 1\nEnd Sub\n');
+  await page.evaluate(() => { app.command('view.debug'); app.view.dispatch({ selection: { anchor: app.view.state.doc.line(3).from } }); app.command('debug.toggle'); app.command('run.start'); });
+  await pausedOn(3);                 // End Sub
+  await page.evaluate(() => { app.command('run.start'); });
+  await says('Not running');
+  assert.strictEqual(await page.evaluate(() => app.views.debug.element.querySelector('[data-command="run.stop"]').disabled), true);
+  // and from the start of a run that is not held
+  await page.evaluate(() => { app.command('debug.clear'); });
+  await only('Main.bas', 'Sub Main()\n    Do\n    Loop\nEnd Sub\n');
+  await page.evaluate(() => { app.command('run.start'); });
+  await says('Running');
+  await page.evaluate(() => { app.command('run.stop'); });
+  await says('Not running');
+});
+
+test('a folder without host.json is opened without an error in the main process', { skip }, async () => {
+  const bare = fs.mkdtempSync(path.join(os.tmpdir(), 'basic-editor-bare-'));
+  fs.writeFileSync(path.join(bare, 'Main.bas'), 'Sub Main()\nEnd Sub\n');
+  mainErrors = '';
+  await page.evaluate((f) => app.openFolder(f), bare);
+  await settle();
+  assert.doesNotMatch(mainErrors, /Error occurred in handler/);
 });

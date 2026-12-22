@@ -13,7 +13,7 @@ import { Lists } from './lists.js';
 import { HOST_FILE, normalize } from './host-api.js';
 import { el, quickPick, contextMenu, toast } from './ui.js';
 import { SCHEMA, loadSettings, saveSettings } from './settings.js';
-import { explorerView, searchView, outlineView, referenceView, referencesView, problemsView, outputView, welcome, symbolsOf, baseName } from './views.js';
+import { explorerView, searchView, outlineView, referenceView, referencesView, debugView, problemsView, outputView, welcome, symbolsOf, baseName } from './views.js';
 
 const B = globalThis.BasicScript;
 const host = window.host;
@@ -21,7 +21,10 @@ const SOURCE = /\.(bas|cls|bs)$/i;
 
 const app = {
   host, program: null, kit: null, view: null, store: null, docs: [], active: null, folder: null,
-  problems: new Map(), hostProblems: [], views: {}, side: 'explorer', panel: 'output', worker: null, running: false
+  problems: new Map(), hostProblems: [], views: {}, side: 'explorer', panel: 'output', worker: null, running: false,
+  breakpoints: new Map(),        // key -> [line]
+  ran: new Map(),                // key -> the text the running program was started with
+  paused: null                   // while the debugger holds the program: { reason, stack, frame }
 };
 
 const $ = (id) => document.getElementById(id);
@@ -34,7 +37,8 @@ function persist() {
   app.store.session = {
     folder: app.folder, files: app.docs.filter((d) => d.path).map((d) => d.path), active: app.active && app.active.path,
     side: app.side, sideOpen: !$('sidebar').hidden, panel: app.panel, panelOpen: !$('panel').hidden,
-    sideWidth: $('sidebar').offsetWidth, panelHeight: $('panel').offsetHeight
+    sideWidth: $('sidebar').offsetWidth, panelHeight: $('panel').offsetHeight,
+    breakpoints: Object.fromEntries(Array.from(app.breakpoints).filter(([key]) => !/^untitled/.test(key)))
   };
   return saveSettings(host, app.store);
 }
@@ -94,6 +98,7 @@ function activate(doc) {
     requestAnimationFrame(() => { app.view.scrollDOM.scrollTop = doc.scroll; });
     app.view.focus();
     app.lists.draw();
+    showPausedLine();
   } else {
     // Nothing is open. The view must not go on holding the last file: anything that looked at it would put it back in the program.
     app.view.setState(app.kit.createState('untitled-0', '', false));
@@ -174,6 +179,7 @@ async function applyEdits(edits, userEvent) {
       doc.state = doc.state.update(spec).state;
       doc.wasDirty = isDirty(doc);
       if (doc.basic) app.program.set(doc.key, doc.state.doc.toString());
+      onBreakpoints(doc.key, app.kit.debugging.lines(doc.state));
       if (doc.key === hostKey()) applyHostApi(textOf(doc));
     }
   });
@@ -292,6 +298,7 @@ function rekey(doc, path) {
   doc.name = baseName(path);
   doc.basic = basic;
   const effects = app.kit.identify(path, basic);
+  if (app.breakpoints.has(old)) { app.breakpoints.set(path, app.breakpoints.get(old)); app.breakpoints.delete(old); }
   if (doc === app.active) app.view.dispatch({ effects });
   else doc.state = doc.state.update({ effects }).state;
   app.problems.delete(old);
@@ -357,8 +364,11 @@ app.reloadFolder = async () => { await loadFolder(); app.views.explorer.refresh(
 function reload(doc, file) {
   const state = stateOf(doc);
   const changes = { from: 0, to: state.doc.length, insert: file.text };
-  if (doc === app.active) app.view.dispatch({ changes });
-  else doc.state = state.update({ changes }).state;
+  // Replacing the whole text would bring every breakpoint to the first line: they keep their line numbers instead.
+  const lines = app.kit.debugging.lines(state);
+  const spec = { changes };
+  if (doc === app.active) app.view.dispatch(spec, { effects: app.kit.debugging.setLines(lines), sequential: true });
+  else doc.state = state.update(spec, { effects: app.kit.debugging.setLines(lines), sequential: true }).state;
   doc.savedDoc = stateOf(doc).doc;
   doc.mtime = file.mtime;
   doc.eol = file.eol;
@@ -428,7 +438,8 @@ async function loadHostApi() {
     const doc = app.docs.find((d) => d.key === key);
     if (doc) text = textOf(doc);
     else {
-      try { text = (await host.read(key)).text; } catch (error) { text = null; }
+      // Most folders have none. Asking first, because the main process logs every read that fails.
+      try { if ((await host.stat(key)) !== null) text = (await host.read(key)).text; } catch (error) { text = null; }
     }
   }
   applyHostApi(text);
@@ -539,7 +550,7 @@ function drawStatus() {
   const s = settings();
   bar.replaceChildren(...[
     el('button', { class: 'item' + (errors ? ' bad' : ''), onClick: () => showPanel('problems', true), title: 'Problems', text: (errors ? '✖ ' : '✔ ') + errors + (errors === 1 ? ' problem' : ' problems') }),
-    app.running ? el('span', { class: 'item running', text: '▶ Running…' }) : null,
+    app.running ? el('span', { class: 'item running', text: app.paused ? '⏸ Paused' : '▶ Running…' }) : null,
     el('span', { class: 'grow' }),
     doc ? el('span', { class: 'item', text: position }) : null,
     doc ? el('button', { class: 'item', title: 'Indentation', onClick: () => app.command('settings.open'), text: (s.indentWith === 'Tabs' ? 'Tabs: ' : 'Spaces: ') + s.indentWidth }) : null,
@@ -620,6 +631,7 @@ function buildPanel() {
   const bar = el('div', { id: 'panel-bar' },
     el('button', { 'data-p': 'problems', onClick: () => showPanel('problems', true), text: 'Problems' }),
     el('button', { 'data-p': 'output', onClick: () => showPanel('output', true), text: 'Output' }),
+    el('button', { 'data-p': 'debug', onClick: () => showPanel('debug', true), text: 'Debug' }),
     el('button', { 'data-p': 'references', onClick: () => showPanel('references', true), text: 'References' }),
     el('span', { class: 'grow' }),
     el('button', { title: 'Clear output', 'aria-label': 'Clear output', onClick: () => app.views.output.clear(), text: '⌫' }),
@@ -648,21 +660,34 @@ function run(scope, call) {
   const files = keys.map((key) => ({ name: key, text: app.program.text(key) }));
   app.program.setFailure(null);
   scheduleCheck(0);
+  const breakpoints = Object.fromEntries(keys.filter((key) => (app.breakpoints.get(key) || []).length).map((key) => [key, app.breakpoints.get(key)]));
   const out = app.views.output;
   if (s.clearOutput) out.clear();
   showPanel('output', true);
   out.info('▶ ' + (call || 'Main') + ' — ' + files.length + (files.length === 1 ? ' file' : ' files'));
+  app.ran = new Map(files.map((f) => [f.name, f.text]));
   const worker = app.worker = new Worker('dist/worker.js');
   app.running = true;
+  app.views.debug.refresh();
   drawStatus();
+  let reported = false;            // was the error shown already, when the program was held on it?
   worker.onmessage = (event) => {
     const m = event.data;
-    if (m.type === 'print') out.print(m.lines);
+    if (m.type === 'answer') answered(m);
+    else if (app.worker !== worker) return;
+    else if (m.type === 'print') out.print(m.lines);
     else if (m.type === 'done') { out.info('✔ Finished in ' + m.ms + ' ms', 'ok'); ended(worker); }
-    else if (m.type === 'failed') { out.failure(m); ended(worker); if (m.kind === 'runtime') showFailure(m.errors[0], files); }
+    else if (m.type === 'failed') {
+      if (!reported) { out.failure(m); if (m.kind === 'runtime') showFailure(m.errors[0], files); }
+      ended(worker);
+    } else if (m.type === 'breakpoints') moveBreakpoints(m, files);
+    else if (m.type === 'paused') {
+      if (m.error) { reported = true; out.failure(m.error); showFailure(m.error.errors[0], files); }
+      held(m);
+    } else if (m.type === 'resumed') released();
   };
   worker.onerror = (event) => { out.info('The program could not be started: ' + event.message, 'error'); ended(worker); };
-  worker.postMessage({ type: 'run', files, call: call || 'Main', optional: !call, maxSteps: s.maxSteps, maxMs: s.maxMs });
+  worker.postMessage({ type: 'run', files, call: call || 'Main', optional: !call, maxSteps: s.maxSteps, maxMs: s.maxMs, breakpoints, pauseOnError: s.pauseOnError });
 }
 
 /** Marks the line a run failed on and goes to it. */
@@ -676,7 +701,12 @@ async function showFailure(error, files) {
 
 function ended(worker) {
   worker.terminate();
-  if (app.worker === worker) { app.worker = null; app.running = false; drawStatus(); }
+  if (app.worker !== worker) return;
+  app.worker = null;
+  app.running = false;
+  released();
+  app.views.debug.refresh();        // also when it was not held: the panel says whether a program is running
+  drawStatus();
 }
 
 function stop() {
@@ -684,6 +714,100 @@ function stop() {
   const worker = app.worker;
   ended(worker);
   app.views.output.info('■ Stopped', 'error');
+}
+
+/* ---- debugging ------------------------------------------------------------------------------------------------ */
+
+const asking = new Map();      // id -> what waits for the worker's answer
+let asked = 0;
+
+/** A question to the paused program: 'variables', 'expand' or 'lookup'. */
+function ask(what, more) {
+  if (!app.worker || !app.paused) return Promise.resolve(null);
+  const id = ++asked;
+  app.worker.postMessage({ type: 'ask', id, what, ...more });
+  return new Promise((resolve) => asking.set(id, resolve));
+}
+app.ask = ask;
+
+function answered(m) {
+  const resolve = asking.get(m.id);
+  asking.delete(m.id);
+  if (resolve) resolve(m.result);
+}
+
+function held(m) {
+  const failure = m.error && m.error.errors[0];
+  app.paused = { reason: m.reason, stack: m.stack, frame: 0, message: failure ? 'Error ' + failure.number + ': ' + failure.message : '' };
+  showPanel('debug', true);
+  drawStatus();
+  goToFrame(0);
+}
+
+function released() {
+  if (!app.paused) return;
+  app.paused = null;
+  asking.forEach((resolve) => resolve(null));
+  asking.clear();
+  showPausedLine();
+  app.views.debug.refresh();
+  drawStatus();
+}
+
+/** Shows one procedure of the stack: its line, and its variables. */
+async function goToFrame(index) {
+  if (!app.paused || !app.paused.stack[index]) return;
+  app.paused.frame = index;
+  const at = app.paused.stack[index];
+  await openKey(at.script, { line: at.line, column: 1 });
+  showPausedLine();
+  app.views.debug.refresh();
+}
+app.goToFrame = goToFrame;
+
+/** Marks the line of the chosen frame in the file on screen, and takes the mark from it otherwise. */
+function showPausedLine() {
+  if (!app.active || !app.view) return;
+  const at = app.paused && app.paused.stack[app.paused.frame];
+  app.view.dispatch({ effects: app.kit.debugging.paused(at && at.script === app.active.key ? at.line : null) });
+}
+
+function debugAction(action) {
+  if (!app.worker) return;
+  if (action !== 'pause' && !app.paused) return;
+  app.worker.postMessage({ type: 'debug', action });
+}
+
+function onBreakpoints(key, lines) {
+  const old = app.breakpoints.get(key) || [];
+  if (old.join() === lines.join()) return;
+  if (lines.length) app.breakpoints.set(key, lines);
+  else app.breakpoints.delete(key);
+  // A running program has the text it was started with: line numbers of a changed one would not fit it.
+  if (app.worker && app.program.text(key) === app.ran.get(key)) app.worker.postMessage({ type: 'breakpoints', script: key, lines });
+  persistSoon();
+}
+
+/** The program moved breakpoints from lines where nothing starts: the marks follow, if the text is still the one that runs. */
+function moveBreakpoints(m, files) {
+  const file = files.find((f) => f.name === m.script);
+  if (!file || app.program.text(m.script) !== file.text) return;
+  const lines = Array.from(new Set(m.asked.map((line, i) => (m.used[i] === null ? line : m.used[i])))).sort((a, b) => a - b);
+  if (lines.join() === m.asked.join()) return;
+  const doc = app.docs.find((d) => d.key === m.script);
+  const spec = { effects: app.kit.debugging.setLines(lines) };
+  setMarks(m.script, doc, spec, lines);
+}
+
+/** Puts the marks of a file, open or not; the one on screen tells onBreakpoints itself. */
+function setMarks(key, doc, spec, lines) {
+  if (doc && doc === app.active) return app.view.dispatch(spec);
+  if (doc) doc.state = doc.state.update(spec).state;
+  onBreakpoints(key, lines);
+}
+
+function clearBreakpoints() {
+  Array.from(app.breakpoints.keys()).forEach((key) => setMarks(key, app.docs.find((d) => d.key === key), { effects: app.kit.debugging.setLines([]) }, []));
 }
 
 async function runProcedure() {
@@ -765,7 +889,15 @@ const COMMANDS = {
   'go.file': { title: 'Go: Go to File…', key: 'Ctrl+P', run: goToFile },
   'go.nextProblem': { title: 'Go: Next Problem', key: 'F8', run: () => view() && nextDiagnostic(app.view) },
   'go.previousProblem': { title: 'Go: Previous Problem', key: 'Shift+F8', run: () => view() && previousDiagnostic(app.view) },
-  'run.start': { title: 'Run: Run Program', key: 'F5', run: () => run('all') },
+  'run.start': { title: 'Run: Run Program / Continue', key: 'F5', run: () => (app.paused && app.paused.reason !== 'error' ? debugAction('resume') : run('all')) },
+  'debug.stepOver': { title: 'Debug: Step Over', key: 'F10', run: () => debugAction('stepOver') },
+  'debug.stepInto': { title: 'Debug: Step Into', key: 'F11', run: () => debugAction('stepInto') },
+  'debug.stepOut': { title: 'Debug: Step Out', key: 'Shift+F11', run: () => debugAction('stepOut') },
+  'debug.continue': { title: 'Debug: Continue', run: () => debugAction('resume') },
+  'debug.pause': { title: 'Debug: Pause', key: 'F6', run: () => debugAction('pause') },
+  'debug.toggle': { title: 'Debug: Toggle Breakpoint', key: 'F9', run: () => view() && app.active.basic && app.kit.debugging.toggle(app.view) },
+  'debug.clear': { title: 'Debug: Remove All Breakpoints', run: clearBreakpoints },
+  'view.debug': { title: 'View: Show Debug', run: () => showPanel('debug', true) },
   'run.file': { title: 'Run: Run Current File Only', key: 'Ctrl+F5', run: () => run('file') },
   'run.procedure': { title: 'Run: Run Procedure…', run: runProcedure },
   'run.stop': { title: 'Run: Stop', key: 'Shift+F5', run: stop },
@@ -882,6 +1014,9 @@ async function start() {
   app.kit = createKit({
     program: app.program, settings,
     onJump: (key, line, from) => openKey(key, { line, from }),
+    breakpoints: (key) => app.breakpoints.get(key) || [],
+    onBreakpoints,
+    debugValue: (name) => (app.paused ? ask('lookup', { frame: app.paused.frame, name }) : null),
     onUpdate,
     onMarks: (key, list) => {
       const outline = app.program.project.outline(key);
@@ -896,9 +1031,10 @@ async function start() {
   });
   app.view = new EditorView({ parent: $('editor'), state: app.kit.createState('untitled-0', '', false) });
   app.lists = new Lists($('lists'), app.kit, () => app.view);
-  app.views = { explorer: explorerView(app), search: searchView(app), outline: outlineView(app), reference: referenceView(app), problems: problemsView(app), output: outputView(app), references: referencesView(app) };
+  app.views = { explorer: explorerView(app), search: searchView(app), outline: outlineView(app), reference: referenceView(app), problems: problemsView(app), output: outputView(app), references: referencesView(app), debug: debugView(app) };
 
   const session = app.store.session || {};
+  app.breakpoints = new Map(Object.entries(session.breakpoints || {}));
   app.side = session.side || 'explorer';
   app.panel = session.panel || 'output';
   buildPanel();
@@ -921,7 +1057,7 @@ async function start() {
   // What was open last time.
   if (session.folder) { app.folder = session.folder; await loadFolder().catch(() => { app.folder = null; }); }
   for (const path of session.files || []) {
-    try { const file = await host.read(path); const doc = makeDoc({ path, text: file.text, eol: file.eol, mtime: file.mtime }); app.docs.push(doc); } catch (error) { /* gone */ }
+    try { if ((await host.stat(path)) === null) continue; const file = await host.read(path); const doc = makeDoc({ path, text: file.text, eol: file.eol, mtime: file.mtime }); app.docs.push(doc); } catch (error) { /* gone */ }
   }
   app.views.explorer.refresh();
   activate(app.docs.find((d) => d.path === session.active) || app.docs[0] || null);

@@ -119,6 +119,12 @@ kbd { font: 11px var(--mono); background: var(--bg3); border: 1px solid var(--li
 #editor .cm-failedLine { background: color-mix(in srgb, var(--err) 22%, transparent); }
 .tok-propertyName { color: var(--tok-type); } .tok-bool, .tok-atom { color: var(--tok-keyword); }
 .replace { display: flex; gap: 4px; } .replace input { flex: 1; min-width: 0; }
+.cm-breakpoints { cursor: pointer; } .cm-breakpoints .cm-gutterElement { width: 14px; display: flex; align-items: center; justify-content: center; }
+.cm-breakpoint { width: 9px; height: 9px; border-radius: 50%; background: var(--err); }
+#editor .cm-pausedLine { background: color-mix(in srgb, var(--warn) 30%, transparent); }
+.bs-tip-value { font: 12.5px var(--mono); color: var(--accent); margin-bottom: 4px; white-space: pre-wrap; }
+.debug { display: flex; flex-direction: column; } .debug-bar { display: flex; align-items: center; gap: 4px; padding: 4px 8px; flex-wrap: wrap; font-family: var(--ui); }
+.debug-columns { display: flex; flex: 1; align-items: flex-start; } .debug-stack { flex: 0 0 34%; min-width: 0; border-right: 1px solid var(--line); align-self: stretch; } .debug-variables { flex: 1; min-width: 0; }
 #editor .cm-foldPlaceholder { background: var(--bg3); border: 0; color: var(--dim); }
 
 /* quick pick, menus, dialogs */

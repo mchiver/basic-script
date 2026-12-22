@@ -23,6 +23,7 @@ export const SCHEMA = [
   { group: 'Running' },
   { key: 'maxSteps', label: 'Step limit', choices: [0, 100000, 1000000, 10000000, 100000000], default: 0, description: 'Statements a program may run before it is stopped. 0: no limit (Stop always works).' },
   { key: 'maxMs', label: 'Time limit', choices: [0, 1000, 5000, 10000, 30000, 60000], default: 0, description: 'Milliseconds a program may run before it is stopped. 0: no limit.' },
+  { key: 'pauseOnError', label: 'Pause on run-time errors', default: true, description: 'Holds the program on an error that nothing handles, so that its variables can be looked at.' },
   { key: 'clearOutput', label: 'Clear the output before each run', default: true }
 ];
 

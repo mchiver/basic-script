@@ -176,6 +176,13 @@ function menu() {
         item('Run &Procedure…', 'run.procedure'),
         item('&Stop', 'run.stop', 'Shift+F5'),
         { type: 'separator' },
+        item('Toggle &Breakpoint', 'debug.toggle', 'F9'),
+        item('Remove All Breakpoints', 'debug.clear'),
+        item('Step &Over', 'debug.stepOver', 'F10'),
+        item('Step &Into', 'debug.stepInto', 'F11'),
+        item('Step O&ut', 'debug.stepOut', 'Shift+F11'),
+        item('P&ause', 'debug.pause', 'F6'),
+        { type: 'separator' },
         item('&Check Program', 'run.check', 'F7'),
         item('&Clear Output', 'output.clear')
       ]
@@ -196,7 +203,7 @@ function menu() {
         item('&Reset Zoom', 'view.zoomReset', 'CmdOrCtrl+0'),
         item('Toggle &Theme', 'view.theme'),
         { type: 'separator' },
-        { role: 'toggleDevTools' }, { role: 'togglefullscreen' }
+        { role: 'toggleDevTools' }, { role: 'togglefullscreen', accelerator: 'CmdOrCtrl+Shift+F11' }
       ]
     },
     {

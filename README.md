@@ -116,6 +116,29 @@ runtime.setGlobal('Door', {
 - While a script waits for the answer, its `maxMs` does not run. The act itself counts.
 - **A host that gives no `allow` has no gate:** nothing is asked and everything proceeds. A host that hands its scripts objects that act outside gives the gate too.
 
+## Debugging
+
+A host can hold a script at a line, step through it and look at its variables:
+
+```js
+const debug = runtime.debug({
+  pause: function (at) {
+    // at = { reason: 'breakpoint' | 'step' | 'pause' | 'error', script, line, stack, error }
+    console.log(at.stack[0].procedure, at.line, at.variables(0));
+    debug.stepOver();     // or resume(), stepInto(), stepOut(); at once or later
+  },
+  pauseOnError: true      // also hold on an error that nothing handles
+});
+runtime.load(BasicScript.compile(source, { name: 'Example.bas' }));
+runtime.link();
+debug.breakpoints('Example.bas', [3]);   // returns the lines used: one with nothing to run moves down
+```
+
+- `debug.pause()` holds a running script at its next statement; `runtime.abort()` ends a held one.
+- `at.variables(frame)` gives `[{ scope, items: [{ name, value, type, ref }] }]`, `at.expand(ref)` the parts of an object or array, and `at.lookup(frame, name)` one variable. Values are descriptions as text. Looking runs no script code and calls nothing of the host's.
+- While a script is held its `maxMs` does not run.
+- A Runtime that has no debugger, or one with nothing to watch for, runs at full speed.
+
 ## The command line
 
 ```

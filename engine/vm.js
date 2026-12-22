@@ -52,7 +52,7 @@
     LDFLD: 71, STFLD: 72, REFFLD: 73, REFLOCC: 74, CHKTYPE: 75, TYPEOF: 76,
     ONERR: 77, ONERRGO: 78, RESUME: 79, RESUMEL: 80, LDERR: 81, RETN: 82,
     RETV: 83, CALLM: 84, NEWOBJ: 85, CTORPRE: 86, CTORROOT: 87, CTORINIT: 88,
-    ENDNEW: 89, RAISEEV: 90, STWE: 91, SPREAD: 92, ADDCHILD: 93
+    ENDNEW: 89, RAISEEV: 90, STWE: 91, SPREAD: 92, ADDCHILD: 93, ENDLINE: 94
   };
   if (Object.keys(OPCODES).length !== B.opNames.length) throw new Error('engine/vm.js and compiler.js disagree about the number of opcodes');
   Object.keys(OPCODES).forEach(function (name) {
@@ -68,6 +68,7 @@
   var YIELD = 3;
   var ENDED = 4;
   var ABORTED = 5;
+  var PAUSE = 6;
 
   /** What a thread's promise resolves to inside the Runtime when the program stopped at End. */
   var STOPPED = { stopped: true };
@@ -121,6 +122,9 @@
       this.finished = false;
       this.aborted = false;
       this.ended = false;
+      /** Held by a debugger: since when, and whether it is held because of the error it is about to fail with. */
+      this.pausedAt = 0;
+      this.failing = false;
       this.resolve = null;
       this.reject = null;
     }
@@ -214,7 +218,9 @@
     var stack = thread.stack;
     var sp = thread.sp;
     var sliceEnd = now() + rt.sliceMs;
-    var chunk = Math.min(CHUNK, thread.maxSteps - thread.steps);
+    /* While a debugger watches the statements, each one takes the long way round; otherwise it costs nothing. */
+    var watched = rt.debugger !== null && rt.debugger._watching();
+    var chunk = watched ? 0 : Math.min(CHUNK, thread.maxSteps - thread.steps);
     var budget = chunk;
     var status = DONE;
     var x, y, r, n, i, k, args, callee, nl;
@@ -241,7 +247,13 @@
                 }
                 if (now() >= thread.deadline) throw timeLimit(thread);
                 if (now() >= sliceEnd) { pc--; status = YIELD; break run; }
-                chunk = Math.min(CHUNK, thread.maxSteps - thread.steps);
+                watched = rt.debugger !== null && rt.debugger._watching();
+                if (watched) {
+                  frame.pc = pc;
+                  thread.sp = sp;
+                  if (rt.debugger._statement(thread, frame)) { pc--; status = PAUSE; break run; }
+                }
+                chunk = Math.min(watched ? 1 : CHUNK, thread.maxSteps - thread.steps);
                 budget = chunk - 1;
               }
               break;
@@ -935,6 +947,13 @@
               if (isThenable(r)) { thread.awaiting = r; thread.discard = false; status = AWAIT; break run; }
               stack[sp++] = fromHost(r);
               break;
+            case 94: /* ENDLINE: no statement, so it is not counted; only a debugger has a use for it */
+              if (rt.debugger !== null && rt.debugger._watching()) {
+                frame.pc = pc;
+                thread.sp = sp;
+                if (rt.debugger._statement(thread, frame)) { pc--; status = PAUSE; break run; }
+              }
+              break;
             case 0: /* NOP */
               break;
             default:
@@ -990,6 +1009,11 @@
         }
         thread.error = locate(thread, x);
         status = FAILED;
+        /* Nobody handles it: a debugger may want a look while the frames are still there. */
+        if (x.fatal !== true && rt.debugger !== null && rt.debugger.pauseOnError) {
+          thread.failing = true;
+          status = PAUSE;
+        }
         break run;
       }
     }
@@ -1040,6 +1064,7 @@
       this._threads = new Set();
       /** The thread whose instructions are being executed right now, if any. */
       this._current = null;
+      this.debugger = null;
       this._runs = 0;
       this._line = '';
       this.rnd = undefined;
@@ -1627,6 +1652,10 @@
         this._finish(thread, ABORTED);
         return;
       }
+      if (thread.failing) {
+        this._finish(thread, FAILED);
+        return;
+      }
       if (thread.pendingError === null && now() >= thread.deadline) thread.pendingError = timeLimit(thread);
       thread.running = true;
       var status;
@@ -1641,7 +1670,10 @@
       this._current = outer;
       thread.running = false;
       if (thread.aborted && (status === YIELD || status === AWAIT)) status = ABORTED;
-      if (status === YIELD) {
+      if (status === PAUSE) {
+        thread.pausedAt = now();
+        this.debugger._hold(thread);
+      } else if (status === YIELD) {
         later(function () { self._pump(thread); });
       } else if (status === AWAIT) {
         var awaited = thread.awaiting;
@@ -1693,6 +1725,7 @@
       thread.finished = true;
       if (thread.timer !== null) { clearTimeout(thread.timer); thread.timer = null; }
       this._threads.delete(thread);
+      if (this.debugger !== null) this.debugger._gone(thread);
       if (status === ENDED) {
         /* End stops the whole program: everything else in flight ends normally too. */
         var self = this;
@@ -1726,5 +1759,312 @@
     }
   }
 
+  /* ---- Debugger ------------------------------------------------------- */
+
+  /** The most entries of an array or a collection that are listed, and characters of a text that are shown. */
+  var LISTED = 200;
+  var SHOWN = 200;
+
+  /**
+   * Holds threads at breakpoints, after steps and on errors nobody handles, and tells what they
+   * hold. Made by runtime.debug(); a Runtime without one runs as it always did.
+   *
+   *   var debug = runtime.debug({ pause: function (at) {...}, resume: function () {...}, pauseOnError: true });
+   *   debug.breakpoints('Main.bas', [3, 7])     the lines to stop at; gives the lines that will be used
+   *   debug.pause()                             stop at the next statement
+   *   debug.resume() / stepInto() / stepOver() / stepOut()
+   *
+   * options.pause is called with a Pause while a thread is held; it stays held until one of the
+   * methods above is called, or runtime.abort(). Time spent held does not count against maxMs.
+   * A thread that is held because of an error fails with it when it goes on, however it goes on.
+   *
+   * A Pause is { reason: 'breakpoint'|'step'|'pause'|'error', script, line, stack: [{ procedure,
+   * script, line }], error }, innermost first, and has
+   *   variables(frame)      [{ scope: 'Locals'|'Me'|'Module', items: [variable] }] of stack[frame]
+   *   lookup(frame, name)   the variable that name stands for there, or null
+   *   expand(ref)           the parts of a variable that has one
+   * where a variable is { name, value: its description as text, type, ref: a number or null }.
+   * Looking runs no script code and calls no property of the host.
+   */
+  class Debugger {
+    constructor(rt, options) {
+      var o = options || {};
+      this.runtime = rt;
+      this.onPause = typeof o.pause === 'function' ? o.pause : function () {};
+      this.onResume = typeof o.resume === 'function' ? o.resume : function () {};
+      this.pauseOnError = o.pauseOnError !== false;
+      this._points = new Map();        // script -> Set of lines
+      this._count = 0;
+      this._wanted = false;            // pause at the next statement
+      this._step = null;               // { thread, kind, depth, frame, line, pc }
+      this._held = [];                 // the threads that are paused; the first is the one shown
+      this._refs = [];
+    }
+
+    /** The lines of a script that the program can be held on (statements, and the ends of procedures), in order. The script must be linked. */
+    lines(script) {
+      var found = new Set();
+      this.runtime._units.forEach(function (unit) {
+        if (unit.name !== script) return;
+        (unit.code || []).forEach(function (proc) {
+          for (var i = 0; i < proc.ops.length; i++) if (proc.ops[i] === OP.STMT || proc.ops[i] === OP.ENDLINE) found.add(proc.lines[i]);
+        });
+      });
+      return Array.from(found).sort(function (a, b) { return a - b; });
+    }
+
+    /**
+     * Sets the breakpoints of one script, in place of those it had. A line on which nothing starts
+     * moves to the next one on which something does.
+     * @returns the lines in use, for each line asked for; null for one that nothing follows
+     */
+    breakpoints(script, lines) {
+      var all = this.lines(script);
+      var used = (lines || []).map(function (line) {
+        if (!all.length) return line;          // not linked yet: taken as written
+        var at = all.find(function (l) { return l >= line; });
+        return at === undefined ? null : at;
+      });
+      var set = new Set(used.filter(function (l) { return l !== null; }));
+      if (set.size) this._points.set(script, set);
+      else this._points.delete(script);
+      this._count = this._points.size;
+      return used;
+    }
+
+    pause() {
+      this._wanted = true;
+    }
+
+    resume() {
+      this._go(null);
+    }
+
+    stepInto() {
+      this._go('into');
+    }
+
+    stepOver() {
+      this._go('over');
+    }
+
+    stepOut() {
+      this._go('out');
+    }
+
+    get paused() {
+      return this._held.length > 0;
+    }
+
+    _go(kind) {
+      var thread = this._held.shift();
+      if (!thread) return;
+      this._refs = [];
+      this._step = null;
+      if (kind !== null && !thread.failing) {
+        var frame = thread.frames[thread.frames.length - 1];
+        this._step = { thread: thread, kind: kind, depth: thread.frames.length, frame: frame, line: frame.dbgLine, pc: frame.dbgPc };
+      }
+      if (thread.deadline !== Infinity) thread.deadline += now() - thread.pausedAt;
+      this.onResume();
+      var rt = this.runtime;
+      var self = this;
+      later(function () { rt._pump(thread); });
+      if (this._held.length) later(function () { self._show(); });
+    }
+
+    _watching() {
+      return this._count > 0 || this._wanted || this._step !== null;
+    }
+
+    /** Called before a statement runs; true holds the thread there. */
+    _statement(thread, frame) {
+      var proc = frame.proc;
+      if (proc.hidden) return false;
+      var pc = frame.pc - 1;
+      /* The statement a held thread was stopped before, coming round again as it goes on. */
+      if (thread.skip === frame && thread.skipPc === pc) {
+        thread.skip = null;
+        return false;
+      }
+      var line = proc.lines[pc];
+      /* A line is arrived at when it was not the one before, or the program went back: a loop on one line. */
+      var arrived = frame.dbgLine !== line || pc <= frame.dbgPc;
+      frame.dbgLine = line;
+      frame.dbgPc = pc;
+      var reason = null;
+      var step = this._step;
+      var points = this._points.get(proc.script);
+      if (this._wanted) reason = 'pause';
+      else if (arrived && points && points.has(line)) reason = 'breakpoint';
+      else if (step !== null && step.thread === thread) {
+        var depth = thread.frames.length;
+        var moved = frame !== step.frame || line !== step.line || pc <= step.pc;
+        if (step.kind === 'into' ? moved : step.kind === 'over' ? depth < step.depth || (depth === step.depth && moved) : depth < step.depth) reason = 'step';
+        /* Still on the way: remember how far, so that coming back to the line counts. */
+        else if (frame === step.frame) step.pc = pc;
+      }
+      if (reason === null) return false;
+      this._wanted = false;
+      this._step = null;
+      thread.reason = reason;
+      thread.skip = frame;
+      thread.skipPc = pc;
+      return true;
+    }
+
+    _hold(thread) {
+      if (thread.failing) thread.reason = 'error';
+      this._held.push(thread);
+      if (this._held.length === 1) this._show();
+    }
+
+    /** A thread that ended, or was stopped. */
+    _gone(thread) {
+      if (this._step !== null && this._step.thread === thread) this._step = null;
+      var at = this._held.indexOf(thread);
+      if (at < 0) return;
+      this._held.splice(at, 1);
+      if (at === 0) {
+        this._refs = [];
+        this.onResume();
+        if (this._held.length) this._show();
+      }
+    }
+
+    _show() {
+      var self = this;
+      var thread = this._held[0];
+      if (!thread) return;
+      var frames = thread.frames.filter(function (f) { return !f.proc.hidden; }).reverse();
+      var top = thread.frames[thread.frames.length - 1];
+      var stack = frames.map(function (f) {
+        /* The frame that was stopped before a statement stands on it; the others, and a failed one, are past the instruction. */
+        var at = f === top && !thread.failing ? f.pc : Math.max(f.pc - 1, 0);
+        return { procedure: f.proc.title, script: f.proc.script, line: f.proc.lines[at] };
+      });
+      var at = stack[0] || { script: undefined, line: undefined };
+      this._refs = [];
+      this.onPause({
+        reason: thread.reason,
+        script: at.script,
+        line: at.line,
+        stack: stack,
+        error: thread.failing ? thread.error : null,
+        variables: function (frame) { return self._variables(frames[frame || 0]); },
+        lookup: function (frame, name) {
+          var key = String(name).toLowerCase();
+          var groups = self._variables(frames[frame || 0]);
+          for (var i = 0; i < groups.length; i++) {
+            var found = groups[i].items.find(function (v) { return v.name.toLowerCase() === key; });
+            if (found) return found;
+          }
+          return null;
+        },
+        expand: function (ref) { return self._refs[ref] ? self._refs[ref]() : []; }
+      });
+    }
+
+    _variables(frame) {
+      if (!frame) return [];
+      var self = this;
+      var proc = frame.proc;
+      var groups = [];
+      var locals = proc.names.map(function (n) {
+        var value = n.slot !== undefined ? frame.locals[n.slot] : n.statics !== undefined ? proc.statics[n.statics] : n.value;
+        if (value instanceof Ref) value = value.a[value.i];
+        return self._describe(n.name, value);
+      });
+      if (locals.length) groups.push({ scope: 'Locals', items: locals });
+      var me = proc.meSlot >= 0 ? frame.locals[proc.meSlot] : null;
+      if (me instanceof Instance) groups.push({ scope: 'Me', items: this._fields(me) });
+      var unit = this.runtime._units.find(function (u) { return u.name === proc.script; });
+      if (unit) {
+        var shared = [];
+        unit.symbols.forEach(function (symbol, key) {
+          if (symbol.kind === 'var' && symbol.storage === 'module') shared.push(self._describe(symbol.name || (symbol.node && symbol.node.name) || key, symbol.arr[symbol.idx]));
+        });
+        if (shared.length) groups.push({ scope: 'Module', items: shared });
+      }
+      return groups;
+    }
+
+    _fields(instance) {
+      var self = this;
+      var list = [];
+      instance.cls.members.forEach(function (member) {
+        if (member.kind === 'field') list.push(self._describe(member.name, instance.f[member.symbol.slot]));
+      });
+      return list;
+    }
+
+    /** One value as { name, value, type, ref }. */
+    _describe(name, value) {
+      var self = this;
+      function made(text, type, parts) {
+        var ref = null;
+        if (parts) ref = self._refs.push(parts) - 1;
+        return { name: String(name), value: text, type: type, ref: ref };
+      }
+      function quoted(text) {
+        return '"' + (text.length > SHOWN ? text.slice(0, SHOWN) + '…' : text).replace(/"/g, '""') + '"';
+      }
+      if (value === undefined) return made('Empty', 'Empty');
+      if (value === null) return made('Nothing', 'Object');
+      if (value === Null) return made('Null', 'Null');
+      if (value === Missing) return made('(missing)', 'Missing');
+      if (typeof value === 'string') return made(quoted(value), 'String');
+      if (typeof value === 'number') return made(B.toStr(value), 'Number');
+      if (typeof value === 'boolean') return made(value ? 'True' : 'False', 'Boolean');
+      if (value instanceof B.DateValue) return made('#' + B.toStr(value) + '#', 'Date');
+      if (value instanceof BArray) {
+        if (!value.allocated) return made('(not allocated)', 'Array');
+        var bounds = value.lb.map(function (low, i) { return low + ' To ' + value.ub[i]; }).join(', ');
+        return made('(' + bounds + ')', 'Array', function () {
+          return value.data.slice(0, LISTED).map(function (element, at) {
+            /* Elements are stored first index fastest. */
+            var rest = at;
+            var indexes = value.lb.map(function (low, i) {
+              var size = value.ub[i] - low + 1;
+              var index = low + rest % size;
+              rest = Math.floor(rest / size);
+              return index;
+            });
+            return self._describe('(' + indexes.join(', ') + ')', element);
+          });
+        });
+      }
+      if (value instanceof Instance) return made(value.cls.name, value.cls.name, function () { return self._fields(value); });
+      if (value instanceof B.Collection) {
+        return made('Collection (' + value.items.length + ')', 'Collection', function () {
+          return value.items.slice(0, LISTED).map(function (item, at) { return self._describe('(' + (at + 1) + ')', item); });
+        });
+      }
+      if (value instanceof B.Dictionary) {
+        return made('Dictionary (' + value.map.size + ')', 'Dictionary', function () {
+          return Array.from(value.map.values()).slice(0, LISTED).map(function (entry) { return self._describe(self._describe('', entry.key).value, entry.value); });
+        });
+      }
+      if (typeof value === 'object') {
+        /* An object of the host: only what is plainly stored in it, so that looking calls nothing of its own. */
+        var keys = Object.keys(value).filter(function (key) {
+          var property = Object.getOwnPropertyDescriptor(value, key);
+          return 'value' in property && typeof property.value !== 'function' && key.charAt(0) !== '_';
+        });
+        return made('(host object)', 'Object', keys.length ? function () {
+          return keys.slice(0, LISTED).map(function (key) { return self._describe(key, fromHost(Object.getOwnPropertyDescriptor(value, key).value)); });
+        } : null);
+      }
+      return made('(' + typeof value + ')', 'Variant');
+    }
+  }
+
+  /** A debugger for this Runtime; see the class Debugger for what it can do. A Runtime has one at a time. */
+  Runtime.prototype.debug = function (options) {
+    this.debugger = new Debugger(this, options);
+    return this.debugger;
+  };
+
+  B.Debugger = Debugger;
   B.Runtime = Runtime;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

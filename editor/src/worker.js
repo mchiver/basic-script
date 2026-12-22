@@ -1,10 +1,19 @@
 /*
  * Where a program runs. build.js puts the engine in front of this file; BasicScript is a global here.
  *
- *   in   { type: 'run', files: [{ name, text }], call: 'Main' | '', optional, maxSteps, maxMs }
+ *   in   { type: 'run', files: [{ name, text }], call: 'Main' | '', optional, maxSteps, maxMs, breakpoints: { file: [line] }, pauseOnError }
  *   out  { type: 'print', lines: [text] }                     Debug.Print, a few at a time
  *        { type: 'done', ms }                                  the program ended
  *        { type: 'failed', kind: 'compile' | 'runtime' | 'other', errors: [{ script, line, column, message, number? }], stack }
+ *
+ * The debugger:
+ *   in   { type: 'breakpoints', script, lines }                the breakpoints of one file, from now on
+ *        { type: 'debug', action: 'resume' | 'stepInto' | 'stepOver' | 'stepOut' | 'pause' }
+ *        { type: 'ask', id, what: 'variables' | 'expand' | 'lookup', frame, ref, name }     only while paused
+ *   out  { type: 'breakpoints', script, asked, used }          where they ended up: a line with no statement moves down
+ *        { type: 'paused', reason, script, line, stack, error }
+ *        { type: 'resumed' }
+ *        { type: 'answer', id, result }
  *
  * The window stops a program by ending this worker, so a program that never returns costs nothing.
  */
@@ -13,8 +22,11 @@
 (function () {
   var pending = [];
   var timer = null;
+  var debug = null;
+  var held = null;      // the pause the program is held at, or null
 
   function flush() {
+    if (timer) clearTimeout(timer);
     timer = null;
     if (!pending.length) return;
     var lines = pending;
@@ -28,26 +40,51 @@
     else if (!timer) timer = setTimeout(flush, 30);
   }
 
+  function errorOf(e) {
+    return { script: e.script, line: e.line, column: e.column, message: e.message, number: e.number };
+  }
+
   function failure(error) {
     flush();
     if (error instanceof BasicScript.CompileError) {
-      return { type: 'failed', kind: 'compile', errors: error.errors.map(function (e) { return { script: e.script, line: e.line, column: e.column, message: e.message }; }) };
+      return { type: 'failed', kind: 'compile', errors: error.errors.map(errorOf) };
     }
     if (error instanceof BasicScript.RuntimeError) {
       return {
         type: 'failed', kind: 'runtime',
-        errors: [{ script: error.script, line: error.line, column: error.column, message: error.message, number: error.number }],
+        errors: [errorOf(error)],
         stack: (error.basicStack || []).map(function (f) { return { procedure: f.procedure, script: f.script, line: f.line }; })
       };
     }
     return { type: 'failed', kind: 'other', errors: [{ message: String((error && error.message) || error) }] };
   }
 
+  function setBreakpoints(script, lines) {
+    var used = debug.breakpoints(script, lines);
+    self.postMessage({ type: 'breakpoints', script: script, asked: lines, used: used });
+  }
+
+  function paused(at) {
+    held = at;
+    flush();
+    var error = at.error && failure(at.error);
+    self.postMessage({ type: 'paused', reason: at.reason, script: at.script, line: at.line, stack: at.stack, error: error });
+  }
+
+  function resumed() {
+    held = null;
+    self.postMessage({ type: 'resumed' });
+  }
+
   async function run(job) {
     var started = Date.now();
     try {
       var runtime = new BasicScript.Runtime({ maxSteps: job.maxSteps || Infinity, maxMs: job.maxMs || Infinity, host: { print: print } });
+      debug = runtime.debug({ pause: paused, resume: resumed, pauseOnError: job.pauseOnError });
       job.files.forEach(function (file) { runtime.load(BasicScript.compile(file.text, { name: file.name })); });
+      // Linked before anything runs, so that breakpoints can be put on lines that have statements.
+      runtime.link();
+      Object.keys(job.breakpoints || {}).forEach(function (script) { setBreakpoints(script, job.breakpoints[script]); });
       await runtime.run();
       if (job.call) {
         if (runtime.has(job.call)) await runtime.call(job.call, []);
@@ -61,6 +98,15 @@
   }
 
   self.onmessage = function (event) {
-    if (event.data.type === 'run') run(event.data);
+    var m = event.data;
+    if (m.type === 'run') run(m);
+    else if (!debug) return;
+    else if (m.type === 'breakpoints') setBreakpoints(m.script, m.lines);
+    else if (m.type === 'debug') debug[m.action]();
+    else if (m.type === 'ask') {
+      var result = null;
+      if (held) result = m.what === 'variables' ? held.variables(m.frame) : m.what === 'expand' ? held.expand(m.ref) : held.lookup(m.frame, m.name);
+      self.postMessage({ type: 'answer', id: m.id, result: result });
+    }
   };
 })();

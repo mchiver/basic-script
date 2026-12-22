@@ -254,6 +254,75 @@ export function referencesView(app) {
   return { element, set, refresh() {}, focus() {} };
 }
 
+/* ---- Debug ----------------------------------------------------------------------------------------------------- */
+
+const REASONS = { breakpoint: 'Stopped at a breakpoint', step: 'Stepped', pause: 'Paused', error: 'Stopped on an error' };
+
+export function debugView(app) {
+  const button = (command, label, title) => el('button', { 'data-command': command, title, onClick: () => app.command(command), text: label });
+  const bar = el('div', { class: 'debug-bar' },
+    button('debug.continue', '▶ Continue', 'F5'), button('debug.stepOver', '↷ Over', 'F10'), button('debug.stepInto', '↓ Into', 'F11'),
+    button('debug.stepOut', '↑ Out', 'Shift+F11'), button('debug.pause', '⏸ Pause', 'F6'), button('run.stop', '■ Stop', 'Shift+F5'),
+    el('span', { class: 'dim state' }));
+  const stack = el('div', { class: 'tree debug-stack' });
+  const variables = el('div', { class: 'tree debug-variables' });
+  const element = el('div', { class: 'list problems debug' }, bar, el('div', { class: 'debug-columns' }, stack, variables));
+  const opened = new Set();       // what was opened, by its path of names, so that it stays open from step to step
+  let drawn = 0;
+
+  function row(v, depth, path) {
+    const open = v.ref !== null && opened.has(path);
+    const twisty = el('span', { class: 'twisty', text: v.ref === null ? '' : open ? '▾' : '▸' });
+    const node = el('div', {
+      class: 'row variable', style: 'padding-left:' + (8 + depth * 14) + 'px', tabindex: '0', title: v.type,
+      onClick: async () => {
+        if (v.ref === null) return;
+        if (opened.has(path)) opened.delete(path); else opened.add(path);
+        refresh();
+      },
+      onKeydown: (e) => { if (e.key === 'Enter') node.click(); }
+    }, twisty, el('span', null, el('span', { class: 'name', text: v.name }), el('span', { class: 'dim', text: ' = ' }), el('span', { class: 'value', text: v.value })));
+    return node;
+  }
+
+  async function rows(items, depth, path) {
+    const list = [];
+    for (const v of items) {
+      const at = path + '/' + v.name;
+      list.push(row(v, depth, at));
+      if (v.ref !== null && opened.has(at)) list.push(...await rows((await app.ask('expand', { ref: v.ref })) || [], depth + 1, at));
+    }
+    return list;
+  }
+
+  async function refresh() {
+    const at = app.paused;
+    const turn = ++drawn;
+    bar.querySelectorAll('button').forEach((b) => {
+      const command = b.dataset.command;
+      b.disabled = command === 'run.stop' ? !app.running : command === 'debug.pause' ? !app.running || !!at : !at;
+    });
+    bar.querySelector('.state').textContent = at ? REASONS[at.reason] + (at.message ? ' — ' + at.message : '') : app.running ? 'Running' : 'Not running. Click beside a line number, or press F9, to stop there.';
+    if (!at) {
+      stack.replaceChildren();
+      variables.replaceChildren();
+      return;
+    }
+    stack.replaceChildren(...at.stack.map((f, i) => el('div', {
+      class: 'row' + (i === at.frame ? ' on' : ''), tabindex: '0', onClick: () => app.goToFrame(i), onKeydown: (e) => { if (e.key === 'Enter') app.goToFrame(i); }
+    }, el('span', { class: 'name', text: f.procedure }), el('span', { class: 'dim', text: baseName(f.script) + ':' + f.line }))));
+    const groups = (await app.ask('variables', { frame: at.frame })) || [];
+    const list = [];
+    for (const group of groups) {
+      list.push(el('div', { class: 'view-head', text: group.scope.toUpperCase() }), ...await rows(group.items, 0, group.scope));
+    }
+    // A step may have gone by while the answers came.
+    if (turn === drawn) variables.replaceChildren(...(list.length ? list : [empty('No variables here.')]));
+  }
+
+  return { element, refresh, focus() {} };
+}
+
 /* ---- Output --------------------------------------------------------------------------------------------------- */
 
 export function outputView(app) {
@@ -305,6 +374,6 @@ export function welcome(app) {
       el('button', { onClick: () => app.command('palette.open'), text: 'Command Palette' })),
     recent.length ? el('div', { class: 'recent' }, el('h2', { text: 'Recent' }), recent.map((r) => el('a', { href: '#', onClick: (e) => { e.preventDefault(); r.dir ? app.openFolder(r.path) : app.openPath(r.path); }, text: (r.dir ? '📁 ' : '') + baseName(r.path), title: r.path }))) : null,
     el('div', { class: 'keys' }, el('h2', { text: 'Keys' }),
-      [['Ctrl+Space', 'Complete'], ['Ctrl+Shift+Space', 'Parameter help'], ['F12 / Ctrl+Click', 'Go to definition'], ['Shift+F12', 'Find all references'], ['F2', 'Rename symbol'], ['Ctrl+P', 'Go to file'], ['Ctrl+Shift+O', 'Go to symbol'], ['Ctrl+Shift+P', 'Commands'], ['Shift+Alt+F', 'Format'], ['F5', 'Run']]
+      [['Ctrl+Space', 'Complete'], ['Ctrl+Shift+Space', 'Parameter help'], ['F12 / Ctrl+Click', 'Go to definition'], ['Shift+F12', 'Find all references'], ['F2', 'Rename symbol'], ['Ctrl+P', 'Go to file'], ['Ctrl+Shift+O', 'Go to symbol'], ['Ctrl+Shift+P', 'Commands'], ['Shift+Alt+F', 'Format'], ['F5', 'Run / Continue'], ['F9', 'Breakpoint'], ['F10 / F11', 'Step over / into']]
         .map(([k, v]) => el('div', null, el('kbd', { text: k }), ' ' + v))));
 }

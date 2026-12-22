@@ -5,7 +5,8 @@ For whoever continues this (a later session, or a person). README.md says what t
 ## State
 
 - The first version is committed (`7a8fd6e`). The work of 2026-12-22 (rename, references, run-time error marks, snippets, replace in files, JSON colours, close-prompt test, the fix below) is committed on `main`, the fix in a commit of its own.
-- `cd editor && npm install && npm start`. `npm test` runs 39 tests: unit tests, and tests that drive the real window. The engine was not changed.
+- `cd editor && npm install && npm start`. `npm test` runs 45 tests: unit tests, and tests that drive the real window. The root suite runs 1,925.
+- The **debugger** (breakpoints, stepping, variables, hover values, pause on error) is done and committed on `main`. It changed the engine (`engine/vm.js`, `engine/compiler.js`), which other applications embed. The user has used it; screenshots time out on this machine, so it cannot be checked visually from a session.
 - Done: colours, completion, hover and parameter tips, mistakes (parser, compiler, linker) in the text and under Problems, auto-indent and auto-`End`, capitals, format, tabs, explorer, outline, search in files, reference panel, command palette, settings, run in a worker, session restore, the **host API file** (`host.json`, editing help only), find all references, rename, run-time error marks, block snippets, replace in files, JSON colours.
 
 ## Decisions the user made
@@ -27,6 +28,7 @@ See the table in README.md. The parts that are easy to get wrong:
 - **References and rename** are `lang/refactor.js`, on top of `Project.meaning`. Related declarations are renamed together (`family` and `targetsOf`). `app.applyEdits` changes several files at once, opening tabs; it never writes to disk.
 - **The view holds the live state** of the active tab; `doc.state` is stale until `activate()` saves it. Setting it without saving lost edits once (see the test "activating the file that is on screen already").
 - A run-time error is kept in `Program.failure` with the text that ran, so it goes away when the text changes.
+- **The debugger** is the `Debugger` class at the end of `engine/vm.js` (kept there so the list of engine files, which browser hosts load by script tag, did not change). While it watches, every `STMT` takes the slow path; otherwise there is no cost. A held thread is simply not pumped. The editor talks to it through `src/worker.js`.
 - `tools/build.js` reads the engine from `../engine`, not from npm, and writes `renderer/dist/` (ignored by git). `npm start` and the tests build first.
 - Menu accelerators for keys CodeMirror also handles (Ctrl+F, F12, Shift+Alt+F, Ctrl+/) use `registerAccelerator: false`, so the menu shows them and CodeMirror acts on them. Electron accelerators cannot be chords.
 
@@ -45,8 +47,9 @@ See the table in README.md. The parts that are easy to get wrong:
 
 1. **What Run gives a script of the host** (`Plan` and the like). **The user wants to think about this first; do not build it yet.** Generated stubs from `host.json` were rejected: the engine is plugged into many applications and the host changes all the time. Proposed instead, not yet accepted: an optional, user-written `host.js` in the folder that returns `{ globals }`, evaluated afresh in the worker on each Run, with a trust question before it first runs or after it changes. The alternative is connecting to a running host.
 2. JSON mistakes underlined in `host.json` itself (they are only under Problems).
-3. Bigger: a debugger (needs engine hooks; read `engine/vm.js` before promising anything), packaging with electron-builder and a file association, promoting `lang/` to a shared place.
-4. Polish: a changed-file mark in the explorer, reordering tabs, key bindings the user can change.
+3. Debugger, later and only if the user wants them: watch expressions (the hard one: compiling inside a held frame), changing values, conditional breakpoints.
+4. Bigger: packaging with electron-builder and a file association, promoting `lang/` to a shared place.
+5. Polish: a changed-file mark in the explorer, reordering tabs, key bindings the user can change.
 
 ## Files outside `editor/` that changed
 

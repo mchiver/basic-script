@@ -6,9 +6,9 @@
  *
  * It is the editor of WebStarter's Pages.Code control (plugins/page.code.js) without WebStarter.
  */
-import { EditorState, Compartment, Facet, StateEffect, StateField, Transaction, Prec } from '@codemirror/state';
+import { EditorState, Compartment, Facet, StateEffect, StateField, Transaction, Prec, RangeSet } from '@codemirror/state';
 import {
-  EditorView, Decoration, ViewPlugin, keymap, hoverTooltip, showTooltip, lineNumbers, drawSelection,
+  EditorView, Decoration, ViewPlugin, keymap, gutter, GutterMarker, hoverTooltip, showTooltip, lineNumbers, drawSelection,
   highlightActiveLine, highlightActiveLineGutter, highlightSpecialChars, rectangularSelection, crosshairCursor, dropCursor
 } from '@codemirror/view';
 import { history, historyKeymap, defaultKeymap, indentMore, indentLess } from '@codemirror/commands';
@@ -50,6 +50,72 @@ const failedLine = StateField.define({
     return transaction.docChanged ? Decoration.none : value;
   },
   provide: (field) => EditorView.decorations.from(field)
+});
+
+/* ---- the debugger's marks ------------------------------------------------------------------------ */
+
+const setPausedLine = StateEffect.define();      // a line number, or null
+const toggleBreakpoint = StateEffect.define();   // the position of a line's start
+const setBreakpointLines = StateEffect.define(); // line numbers, in place of those there are
+
+const dot = new (class extends GutterMarker {
+  toDOM() { return make('div', 'cm-breakpoint'); }
+})();
+
+const linesAt = (doc, numbers) => RangeSet.of(Array.from(new Set(numbers)).filter((n) => n >= 1 && n <= doc.lines).sort((a, b) => a - b).map((n) => dot.range(doc.line(n).from)));
+
+/** The breakpoints of a file, which move with the text they are on. */
+const breakpointField = StateField.define({
+  create: () => RangeSet.empty,
+  update(value, transaction) {
+    const doc = transaction.state.doc;
+    let set = value.map(transaction.changes);
+    // After a change a mark can be in the middle of a line, or two can have come to one.
+    if (transaction.docChanged && set.size) {
+      const lines = [];
+      for (const cursor = set.iter(); cursor.value; cursor.next()) lines.push(doc.lineAt(cursor.from).number);
+      set = linesAt(doc, lines);
+    }
+    for (const effect of transaction.effects) {
+      if (effect.is(setBreakpointLines)) set = linesAt(doc, effect.value);
+      if (effect.is(toggleBreakpoint)) {
+        let found = false;
+        set.between(effect.value, effect.value, (from) => { if (from === effect.value) found = true; });
+        set = set.update(found ? { filter: (from) => from !== effect.value } : { add: [dot.range(effect.value)] });
+      }
+    }
+    return set;
+  }
+});
+
+function breakpointLines(state) {
+  const lines = [];
+  for (const cursor = state.field(breakpointField).iter(); cursor.value; cursor.next()) lines.push(state.doc.lineAt(cursor.from).number);
+  return lines;
+}
+
+/** The line the program is held at. */
+const pausedLine = StateField.define({
+  create: () => Decoration.none,
+  update(value, transaction) {
+    const set = transaction.effects.find((e) => e.is(setPausedLine));
+    if (!set) return value.map(transaction.changes);
+    const n = set.value;
+    return n && n <= transaction.state.doc.lines ? Decoration.set([Decoration.line({ class: 'cm-pausedLine' }).range(transaction.state.doc.line(n).from)]) : Decoration.none;
+  },
+  provide: (field) => EditorView.decorations.from(field)
+});
+
+const breakpointGutter = gutter({
+  class: 'cm-breakpoints',
+  markers: (view) => view.state.field(breakpointField),
+  initialSpacer: () => dot,
+  domEventHandlers: {
+    mousedown(view, line) {
+      view.dispatch({ effects: toggleBreakpoint.of(line.from) });
+      return true;
+    }
+  }
 });
 
 /** Blocks written whole, with places to fill in; Tab goes from one to the next. */
@@ -513,7 +579,22 @@ export function createKit(env) {
   const hover = hoverTooltip((view, position) => {
     if (!isBasic(view.state)) return null;
     const found = knowing(view.state).hover(view.state.facet(fileFacet), position);
-    return found ? { pos: found.from, end: found.to, above: true, create: () => ({ dom: explanation(found.title, found.description) }) } : null;
+    const tip = (value) => {
+      if (!found && !value) return null;
+      const word = found ? { from: found.from, to: found.to } : view.state.wordAt(position);
+      return {
+        pos: word.from, end: word.to, above: true,
+        create: () => {
+          const dom = found ? explanation(found.title, found.description) : make('div', 'bs-tip');
+          if (value) dom.prepend(make('div', 'bs-tip-value', value.name + ' = ' + value.value));
+          return { dom };
+        }
+      };
+    };
+    // While the program is held, a name also shows what it holds. A member after a dot is not looked up.
+    const word = view.state.wordAt(position);
+    const asked = word && view.state.sliceDoc(word.from - 1, word.from) !== '.' ? env.debugValue(view.state.sliceDoc(word.from, word.to)) : null;
+    return asked ? asked.then(tip) : tip(null);
   }, { hoverTime: 350 });
 
   /* ---- a state ------------------------------------------------------------------------------------------ */
@@ -533,6 +614,7 @@ export function createKit(env) {
         boxes.layout.of(layoutOf(layoutFrom(settings))),
         boxes.wrap.of(settings.wordWrap ? EditorView.lineWrapping : []),
         keys, watch, colours, tipField, failedLine, folds, basicLanguage, hover,
+        breakpointField.init((state) => linesAt(state.doc, basic ? env.breakpoints(file) : [])), pausedLine, basic ? breakpointGutter : [],
         lineNumbers(), foldGutter(), lintGutter(), highlightSpecialChars(), history(), drawSelection(), dropCursor(),
         EditorState.allowMultipleSelections.of(true), rectangularSelection(), crosshairCursor(),
         highlightActiveLine(), highlightActiveLineGutter(), highlightSelectionMatches(),
@@ -541,7 +623,10 @@ export function createKit(env) {
         autocompletion({ override: [choices], defaultKeymap: false, interactionDelay: 0, maxRenderedOptions: 200 }),
         search({ top: true }),
         EditorView.contentAttributes.of({ spellcheck: 'false', autocapitalize: 'off', autocorrect: 'off', 'aria-label': 'Source text' }),
-        EditorView.updateListener.of((update) => env.onUpdate(update)),
+        EditorView.updateListener.of((update) => {
+          env.onUpdate(update);          // first: the program has the new text when the marks are told of
+          if (update.state.field(breakpointField) !== update.startState.field(breakpointField)) env.onBreakpoints(update.state.facet(fileFacet), breakpointLines(update.state));
+        }),
         EditorView.domEventHandlers({
           mousedown(event, view) {
             if (event.button !== 0 || !(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey) return false;
@@ -573,5 +658,12 @@ export function createKit(env) {
     return [boxes.identity.reconfigure([fileFacet.of(file), basicFacet.of(basic)]), boxes.language.reconfigure(jsonFor(file))];
   }
 
-  return { createState, reconfigure, identify, knowing, format, show, goToItem, goToDefinition, layoutFrom, watching, isBasic };
+  const debugging = {
+    toggle: (view) => view.dispatch({ effects: toggleBreakpoint.of(view.state.doc.lineAt(view.state.selection.main.head).from) }),
+    setLines: (lines) => setBreakpointLines.of(lines),
+    lines: breakpointLines,
+    paused: (line) => setPausedLine.of(line)
+  };
+
+  return { createState, reconfigure, identify, knowing, format, show, goToItem, goToDefinition, layoutFrom, watching, isBasic, debugging };
 }

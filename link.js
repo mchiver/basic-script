@@ -57,7 +57,10 @@ class Link {
       host.print = function (line, run) {
         const mine = self._runs.get(run);
         if (mine) self._print(mine, line);
-        if (typeof print === 'function') return print.apply(host, arguments);
+        if (typeof print !== 'function') return;
+        /* A run the application started itself keeps the name it gave it, or none. */
+        if (mine && mine.own) return print.apply(host, mine.label === undefined ? [line] : [line, mine.label]);
+        return print.apply(host, arguments);
       };
       host.handle = function (info, start) {
         const inner = typeof handle !== 'function' ? start : function (limits) {
@@ -66,6 +69,14 @@ class Link {
         const attached = Array.from(self._attached).find(function (a) { return a.runtime === info.runtime; });
         return attached ? self._event(attached, info, inner) : inner();
       };
+      const ended = host.ended;
+      if (typeof ended === 'function') {
+        if (Object.prototype.hasOwnProperty.call(host, 'ended')) own.push('ended');
+        host.ended = function (info) {
+          const mine = self._runs.get(info.run);
+          return ended.call(host, mine && mine.own ? Object.assign({}, info, { run: mine.label }) : info);
+        };
+      }
       taken = {
         users: 0,
         restore: function () {
@@ -73,6 +84,10 @@ class Link {
           else delete host.print;
           if (own.indexOf('handle') >= 0) host.handle = handle;
           else delete host.handle;
+          if (typeof ended === 'function') {
+            if (own.indexOf('ended') >= 0) host.ended = ended;
+            else delete host.ended;
+          }
         }
       };
       this._hosts.set(host, taken);
@@ -88,7 +103,9 @@ class Link {
   /* Takes over a Runtime's print and debugger. */
   _attach(runtime) {
     const self = this;
-    const attached = { runtime: runtime, restore: this._takeHost(runtime.host) };
+    const giveBack = this._takeHost(runtime.host);
+    const attached = { runtime: runtime, restore: function () { runtime.observer = null; giveBack(); } };
+    runtime.observer = function (what, limits, start) { return self._own(attached, what, limits, start); };
     attached.debug = runtime.debug({
       each: true,
       pauseOnError: this._pauseOnError,
@@ -195,9 +212,23 @@ class Link {
       else outer.addEventListener('abort', function () { run.control.abort(); }, { once: true });
     }
     delete given.event;
+    given.observed = true;
     given.run = run.id;
     given.signal = run.control.signal;
     return this._follow(run, this._live.runtime.call(name, args, given));
+  }
+
+  /* A run the application started itself, with runtime.run, call, create, adopt, invoke, get, set or setObject. */
+  _own(attached, what, limits, start) {
+    const run = this._begin(attached, { cause: 'request', call: what.call });
+    run.own = true;
+    run.label = limits && limits.run;
+    const outer = limits && limits.signal;
+    if (outer) {
+      if (outer.aborted) run.control.abort();
+      else outer.addEventListener('abort', function () { run.control.abort(); }, { once: true });
+    }
+    return this._follow(run, start({ run: run.id, signal: run.control.signal }));
   }
 
   /* A handler of an event that a host object raised, as a run of its own. */
@@ -233,7 +264,7 @@ class Link {
 
   async _execute(run, m) {
     const runtime = run.attached.runtime;
-    const limits = { run: run.id, signal: run.control.signal };
+    const limits = { run: run.id, signal: run.control.signal, observed: true };
     if (m.maxSteps) limits.maxSteps = m.maxSteps;
     if (m.maxMs) limits.maxMs = m.maxMs;
     (m.files || []).forEach(function (file) { runtime.load(BasicScript.compile(file.text, { name: file.name })); });

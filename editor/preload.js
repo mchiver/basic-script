@@ -17,6 +17,11 @@ contextBridge.exposeInMainWorld('host', {
   reveal: invoke('file:reveal'),
   list: invoke('folder:list'),
   sources: invoke('folder:sources'),
+  watch: function (folder, callback) {
+    ipcRenderer.removeAllListeners('folder:changed');
+    ipcRenderer.on('folder:changed', function () { callback(); });
+    return ipcRenderer.invoke('folder:watch', folder);
+  },
   chooseFiles: invoke('dialog:open'),
   chooseFolder: invoke('dialog:folder'),
   chooseSave: invoke('dialog:save'),

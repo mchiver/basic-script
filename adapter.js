@@ -17,8 +17,9 @@
  *   link.setRuntime(runtime);            // in place of the live one, after loading the scripts again
  *   await link.close();
  *
- * The front end sees as runs what goes through link.call, what it asks for itself, and the handlers
- * of events that host objects raise. It does not see runtime.run, create or callMethod.
+ * The front end sees as runs every runtime.run, call, create, adopt and invoke of an attached
+ * Runtime, and get, set and setObject where they run a procedure (a Property's, say), what it asks
+ * for itself, and the handlers of events that host objects raise.
  *
  * reload decides what a saved, created, renamed or deleted file means to the application. To take
  * the change now, it loads the folder into a new Runtime, runs its module code and returns it (or

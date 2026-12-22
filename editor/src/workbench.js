@@ -378,6 +378,7 @@ export function createWorkbench(root, platform, options = {}) {
     }
     if (path !== doc.key) rekey(doc, path);
     doc.savedDoc = stateOf(doc).doc;
+    redrawMarks();
     remember(path, false);
     drawTabs();
     app.views.explorer.refresh();
@@ -432,6 +433,7 @@ export function createWorkbench(root, platform, options = {}) {
     app.folder = folder;
     remember(folder, true);
     await loadFolder();
+    await watchFolder();
     app.views.explorer.refresh();
     showSide('explorer', true);
     persistSoon();
@@ -454,7 +456,7 @@ export function createWorkbench(root, platform, options = {}) {
     }));
     scheduleCheck(0);
   }
-  app.reloadFolder = async () => { await loadFolder(); app.views.explorer.refresh(); };
+  app.reloadFolder = () => syncDisk();
 
   function reload(doc, file) {
     const state = stateOf(doc);
@@ -702,10 +704,61 @@ export function createWorkbench(root, platform, options = {}) {
 
   const connected = () => !!(app.link && app.link.ready);
 
+  /** The first line of the file on screen that may not be where the application has it: Infinity if none. */
+  function staleFrom(state) {
+    const doc = app.active;
+    if (!connected() || !doc || !doc.path || state.doc.eq(doc.savedDoc)) return Infinity;
+    const both = Math.min(state.doc.lines, doc.savedDoc.lines);
+    for (let n = 1; n <= both; n++) if (state.doc.line(n).text !== doc.savedDoc.line(n).text) return n;
+    return both + 1;
+  }
+  const redrawMarks = () => { if (app.view) app.view.dispatch({}); };
+
   /* Changed, or never saved: text a host does not have. */
   const changed = (key) => app.docs.some((d) => d.key === key && (!d.path || isDirty(d)));
 
-  const filesChanged = (...paths) => { if (connected()) app.link.changed(...paths); };
+  /*
+   * The script files of the folder as last seen, path -> time of writing. What differs from it was
+   * changed by another program, and the application is told as it is of what is saved here.
+   */
+  let seen = new Map();
+  let disk = Promise.resolve();          // one look at the folder at a time
+  const inTurn = (work) => (disk = disk.then(work).catch(() => {}));
+
+  async function snapshot() {
+    const paths = app.folder ? await host.sources(app.folder) : [];
+    return new Map(await Promise.all(paths.map(async (path) => [path, await host.stat(path)])));
+  }
+
+  /** Takes in what is on the disk now: the program, the open files, and the application. */
+  const syncDisk = () => inTurn(async () => {
+    const now = await snapshot();
+    const gone = Array.from(seen.keys()).filter((path) => !now.has(path));
+    const changed = Array.from(now.keys()).filter((path) => seen.get(path) !== now.get(path)).concat(gone);
+    seen = now;
+    gone.filter((path) => !app.docs.some((d) => d.key === path)).forEach((path) => app.program.remove(path));
+    await loadFolder();
+    app.views.explorer.refresh();
+    if (changed.length && connected()) app.link.changed(...changed);
+  });
+
+  /* The folder as it is when opened; while a host is connected, watched where the platform can. */
+  async function watchFolder() {
+    await inTurn(async () => { seen = await snapshot(); });
+    if (connected() && host.watch) host.watch(app.folder, syncDisk);
+  }
+
+  /* What is written here is no news when the folder is next looked at. */
+  function filesChanged(...paths) {
+    inTurn(async () => {
+      for (const path of paths.filter((p) => SOURCE.test(p) && app.folder && p.startsWith(app.folder))) {
+        const time = await host.stat(path);
+        if (time === null) seen.delete(path);
+        else seen.set(path, time);
+      }
+    });
+    if (connected()) app.link.changed(...paths);
+  }
 
   /** Connects to a host application through makeLink (host-link.js). False when there is none. */
   async function connect(makeLink) {
@@ -1128,6 +1181,7 @@ export function createWorkbench(root, platform, options = {}) {
       breakpoints: (key) => app.breakpoints.get(key) || [],
       onBreakpoints,
       debugging: on('debug'),
+      staleFrom,
       debugValue: (name) => (app.paused ? ask('lookup', { frame: app.paused.frame, name }) : null),
       onUpdate,
       onMarks: (key, list) => {
@@ -1179,7 +1233,7 @@ export function createWorkbench(root, platform, options = {}) {
   /** Opens the folder and the files that were open the last time. */
   async function restore() {
     const session = app.store.session || {};
-    if (session.folder) { app.folder = session.folder; await loadFolder().catch(() => { app.folder = null; }); }
+    if (session.folder) { app.folder = session.folder; await loadFolder().then(watchFolder).catch(() => { app.folder = null; }); }
     for (const path of session.files || []) {
       try { if ((await host.stat(path)) === null) continue; const file = await host.read(path); const doc = makeDoc({ path, text: file.text, eol: file.eol, mtime: file.mtime }); app.docs.push(doc); } catch (error) { /* gone */ }
     }

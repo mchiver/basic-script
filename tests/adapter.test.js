@@ -286,3 +286,57 @@ test('when the pipe closes, held runs stop, others go on, and nothing is held af
   await s.link.call('Job', ['after']);
   assert.deepEqual(s.own, ['after']);
 });
+
+test('what the application starts itself is seen and can be held: run, call, create, invoke', async (t) => {
+  const s = await setup(t);
+  const source = 'Debug.Print "module"\nPublic Class Thing\n  Public Function Twice(n)\n    Twice = n * 2\n  End Function\nEnd Class\nPublic Function One()\n  Debug.Print "one"\n  One = 1\nEnd Function';
+  const printed = [];
+  const runtime = new BasicScript.Runtime({ host: { print: function () { printed.push(Array.from(arguments)); } } });
+  runtime.load(BasicScript.compile(source, { name: 'App.bas' }));
+  s.link.setRuntime(runtime);
+  s.client.send({ type: 'breakpoints', script: 'App.bas', lines: [4] });
+  assert.equal((await s.client.next()).type, 'breakpoints');
+
+  const until = async (type) => { for (;;) { const m = await s.client.next(); if (m.type === type) return m; } };
+  runtime.run();
+  assert.equal((await until('started')).call, '(module code)');
+  await until('done');
+  assert.equal(await runtime.call('One', [], { run: 'mine' }), 1);
+  assert.equal((await until('started')).call, 'One');
+  await until('done');
+  const thing = await runtime.create('Thing');
+  assert.equal((await until('started')).call, 'New Thing');
+  await until('done');
+  const twice = runtime.invoke(thing, 'Twice', [21]);
+  const paused = await until('paused');
+  assert.equal(paused.line, 4);
+  s.client.send({ type: 'debug', run: paused.run, action: 'resume' });
+  assert.equal(await twice, 42);
+  /* The application's own print sees what it saw before: its name for a run, or none. */
+  assert.deepEqual(printed, [['module'], ['one', 'mine']]);
+});
+
+test('Property procedures the application reads and writes are seen; plain fields are not', async (t) => {
+  const s = await setup(t);
+  const source = 'Public Class Thing\n  Public Plain\n  Private n\n  Public Property Get Size()\n    Size = n\n  End Property\n  Public Property Let Size(v)\n    n = v\n  End Property\nEnd Class';
+  const runtime = new BasicScript.Runtime({ host: { print: () => {} } });
+  runtime.load(BasicScript.compile(source, { name: 'App.bas' }));
+  s.link.setRuntime(runtime);
+  const until = async (type) => { for (;;) { const m = await s.client.next(); if (m.type === type) return m; } };
+
+  const thing = await runtime.create('Thing');
+  await until('done');
+  await runtime.set(thing, 'Plain', 1);
+  assert.equal(await runtime.get(thing, 'Plain'), 1);
+  s.client.send({ type: 'breakpoints', script: 'App.bas', lines: [8] });
+  await until('breakpoints');          // nothing was reported for the field before this
+  const written = runtime.set(thing, 'Size', 7);
+  const first = await s.client.next();
+  assert.deepEqual([first.type, first.call], ['started', 'Let Size']);
+  const paused = await until('paused');
+  s.client.send({ type: 'debug', run: paused.run, action: 'resume' });
+  await written;
+  const read = runtime.get(thing, 'Size');
+  assert.equal((await until('started')).call, 'Get Size');
+  assert.equal(await read, 7);
+});

@@ -1092,6 +1092,8 @@
       /** The thread whose instructions are being executed right now, if any. */
       this._current = null;
       this.debugger = null;
+      /** See _observed. */
+      this.observer = null;
       /* Where everything prints that is not part of a run the host named. */
       this._out = printer();
       this.rnd = undefined;
@@ -1135,7 +1137,7 @@
       }
       var units = this._units.filter(function (u) { return !u.hasRun; });
       var index = 0;
-      var out = this._printerFor(limits);
+      var out;
       function next(outcome) {
         if (outcome === STOPPED) return undefined;
         while (index < units.length && units[index].hasRun) index++;
@@ -1144,21 +1146,26 @@
         unit.hasRun = true;
         return self._start(unit.init, unit.init.localInit.slice(), false, limits, out).then(next);
       }
-      /* The modules of one run() are one program: a print line left open by one module stays open for the next. */
-      out.runs++;
-      return new Promise(function (resolve) { resolve(next(undefined)); }).then(function () {
-        out.runs--;
-        self._flush(out);
-        return undefined;
-      }, function (e) {
-        out.runs--;
-        try {
+      var begin = function (given) {
+        limits = given;
+        out = self._printerFor(limits);
+        /* The modules of one run() are one program: a print line left open by one module stays open for the next. */
+        out.runs++;
+        return new Promise(function (resolve) { resolve(next(undefined)); }).then(function () {
+          out.runs--;
           self._flush(out);
-        } catch (ignored) {
-          /* the first error is the one to report */
-        }
-        throw e;
-      });
+          return undefined;
+        }, function (e) {
+          out.runs--;
+          try {
+            self._flush(out);
+          } catch (ignored) {
+            /* the first error is the one to report */
+          }
+          throw e;
+        });
+      };
+      return units.length ? this._observed('(module code)', limits, begin) : begin(limits);
     }
 
     /**
@@ -1186,8 +1193,11 @@
         }
         return Promise.reject(e);
       }
-      return this._start(proc, locals, false, limits).then(function (outcome) {
-        return outcome === STOPPED ? undefined : outcome;
+      var self = this;
+      return this._observed(proc.title, limits, function (given) {
+        return self._start(proc, locals, false, given).then(function (outcome) {
+          return outcome === STOPPED ? undefined : outcome;
+        });
       });
     }
 
@@ -1269,14 +1279,14 @@
      * Runs a few instructions as a thread of their own; resolves to what they leave on the stack
      * (if leaves is true), converted for the host unless raw is true.
      */
-    _evaluate(instructions, leaves, raw) {
+    _evaluate(instructions, leaves, raw, limits) {
       try {
         this.link();
       } catch (e) {
         return Promise.reject(e);
       }
       var proc = O.stub(instructions.concat(leaves ? [[OP.STLOC, 0], [OP.RET, 0]] : [[OP.RET, -1]]), 1);
-      return this._start(proc, proc.localInit.slice(), raw).then(function (outcome) {
+      return this._start(proc, proc.localInit.slice(), raw, limits).then(function (outcome) {
         return outcome === STOPPED ? undefined : outcome;
       });
     }
@@ -1292,7 +1302,8 @@
       code.push([OP.CALLM, cls.ctor, (args || []).length]);
       code.push([OP.ENDNEW]);
       /* The host gets the instance itself, also when it has a host base object (which hostObjectOf gives). */
-      return this._evaluate(code, true, true);
+      var self = this;
+      return this._observed('New ' + cls.name, undefined, function (limits) { return self._evaluate(code, true, true, limits); });
     }
 
     /** New className(args): resolves to the instance. */
@@ -1349,6 +1360,13 @@
       return x;
     }
 
+    /* The member of a script class instance that the host names, if that is what it has: to know whether using it runs script code. */
+    _member(object, name) {
+      if (this.observer === null) return null;
+      var x = fromHost(object);
+      return x instanceof Instance ? x.cls.members.get(String(name).toLowerCase()) || null : null;
+    }
+
     _publicField(instance, name) {
       var member = instance.cls.members.get(String(name).toLowerCase());
       if (!member || member.kind !== 'field' || member.access !== K.PUBLIC) throw err(438, String(name));
@@ -1386,7 +1404,8 @@
       var code = [[OP.CONST, fromHost(object)]];
       (args || []).forEach(function (arg) { code.push([OP.CONST, fromHost(arg)]); });
       code.push([OP.MEMGET, access(name, false), (args || []).length]);
-      return this._evaluate(code, true);
+      var self = this;
+      return this._observed(String(name), undefined, function (limits) { return self._evaluate(code, true, false, limits); });
     }
 
     /** Reads a public field or property (with args: a property that takes parameters, or an element). */
@@ -1394,7 +1413,11 @@
       var code = [[OP.CONST, fromHost(object)]];
       (args || []).forEach(function (arg) { code.push([OP.CONST, fromHost(arg)]); });
       code.push([OP.MEMGET, access(name, false), args ? args.length : -1]);
-      return this._evaluate(code, true);
+      var self = this;
+      var member = this._member(object, name);
+      var procedure = member && (member.kind === 'property' ? member.get : member.kind !== 'field' && member.kind !== 'event');
+      if (!procedure) return this._evaluate(code, true);
+      return this._observed(member.kind === 'property' ? 'Get ' + member.name : member.name, undefined, function (limits) { return self._evaluate(code, true, false, limits); });
     }
 
     _assign(object, name, value, args, isSet) {
@@ -1403,7 +1426,12 @@
       code.push([OP.CONST, fromHost(value)]);
       if (args && args.length) code.push([OP.MEMLET, access(name, isSet), args.length]);
       else code.push([OP.MEMSET, access(name, isSet)]);
-      return this._evaluate(code, false);
+      var self = this;
+      var member = this._member(object, name);
+      /* With arguments, an element of what Property Get gives may be what is assigned. */
+      var procedure = member && member.kind === 'property' && ((isSet ? member.set : member['let']) || member.get);
+      if (!procedure) return this._evaluate(code, false);
+      return this._observed((isSet && member.set ? 'Set ' : member['let'] ? 'Let ' : 'Get ') + member.name, undefined, function (limits) { return self._evaluate(code, false, false, limits); });
     }
 
     /** object.name = value (Property Let). */
@@ -1694,6 +1722,20 @@
     printLine(text) {
       this._printing().line += text;
       this._printEnd();
+    }
+
+    /*
+     * A run the host starts with run, create, adopt or invoke goes through runtime.observer, if
+     * one is set: observer({ call }, limits, start), where start(more) begins it with those limits
+     * added. link.js sets it, so that a debugger's front end hears of the run. What the host calls
+     * while a script is executing belongs to that script's run.
+     */
+    _observed(call, limits, start) {
+      var with_ = function (more) { return start(Object.assign({}, limits, more)); };
+      if (this.observer === null || (limits && limits.observed)) return start(limits);
+      var parent = this._current;
+      if (parent !== null && parent.out.run !== undefined) return with_({ run: parent.out.run });
+      return this.observer({ call: call }, limits, with_);
     }
 
     _start(proc, locals, raw, limits, out) {

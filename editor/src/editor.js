@@ -62,6 +62,15 @@ const dot = new (class extends GutterMarker {
   toDOM() { return make('div', 'cm-breakpoint'); }
 })();
 
+/* One that may be off in the application's own runs: it runs the saved file, which differs from here on. */
+const staleDot = new (class extends GutterMarker {
+  toDOM() {
+    const node = make('div', 'cm-breakpoint cm-breakpoint-stale');
+    node.title = 'The application runs the saved file: until you save, this breakpoint may be off.';
+    return node;
+  }
+})();
+
 const linesAt = (doc, numbers) => RangeSet.of(Array.from(new Set(numbers)).filter((n) => n >= 1 && n <= doc.lines).sort((a, b) => a - b).map((n) => dot.range(doc.line(n).from)));
 
 /** The breakpoints of a file, which move with the text they are on. */
@@ -106,9 +115,18 @@ const pausedLine = StateField.define({
   provide: (field) => EditorView.decorations.from(field)
 });
 
-const breakpointGutter = gutter({
+/** staleFrom(state): the first line from which breakpoints are shown as possibly off. */
+const breakpointGutter = (staleFrom) => gutter({
   class: 'cm-breakpoints',
-  markers: (view) => view.state.field(breakpointField),
+  markers: (view) => {
+    const marks = view.state.field(breakpointField);
+    if (!marks.size) return marks;
+    const from = staleFrom(view.state);
+    if (from > view.state.doc.lines) return marks;
+    const shown = [];
+    for (const cursor = marks.iter(); cursor.value; cursor.next()) shown.push((view.state.doc.lineAt(cursor.from).number < from ? dot : staleDot).range(cursor.from));
+    return RangeSet.of(shown);
+  },
   initialSpacer: () => dot,
   domEventHandlers: {
     mousedown(view, line) {
@@ -614,7 +632,7 @@ export function createKit(env) {
         boxes.layout.of(layoutOf(layoutFrom(settings))),
         boxes.wrap.of(settings.wordWrap ? EditorView.lineWrapping : []),
         keys, watch, colours, tipField, failedLine, folds, basicLanguage, hover,
-        breakpointField.init((state) => linesAt(state.doc, basic ? env.breakpoints(file) : [])), pausedLine, basic && env.debugging ? breakpointGutter : [],
+        breakpointField.init((state) => linesAt(state.doc, basic ? env.breakpoints(file) : [])), pausedLine, basic && env.debugging ? breakpointGutter(env.staleFrom) : [],
         lineNumbers(), foldGutter(), lintGutter(), highlightSpecialChars(), history(), drawSelection(), dropCursor(),
         EditorState.allowMultipleSelections.of(true), rectangularSelection(), crosshairCursor(),
         highlightActiveLine(), highlightActiveLineGutter(), highlightSelectionMatches(),

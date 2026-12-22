@@ -18,6 +18,7 @@ const settingsFile = function () { return path.join(app.getPath('userData'), 'se
 let win = null;
 let closing = false;
 let pipe = null;
+let watcher = null;
 
 /* A host application launches the editor with --pipe <name> (PROTOCOL.md). */
 const pipeAt = process.argv.indexOf('--pipe');
@@ -94,6 +95,21 @@ function register() {
   });
   ipcMain.handle('folder:sources', function (event, folder) {
     return sourcesUnder(folder, 4).slice(0, 500);
+  });
+  /* One folder at a time. A burst of events is told once. */
+  ipcMain.handle('folder:watch', function (event, folder) {
+    if (watcher) watcher.close();
+    watcher = null;
+    let timer = null;
+    try {
+      watcher = fs.watch(folder, { recursive: true }, function () {
+        clearTimeout(timer);
+        timer = setTimeout(function () { toWindow('folder:changed'); }, 200);
+      });
+      watcher.on('error', function (error) { console.error('Watching the folder:', error.message); });
+    } catch (error) {
+      console.error('The folder cannot be watched:', error.message);      // the window looks when it gets the focus
+    }
   });
   ipcMain.handle('dialog:open', async function () {
     const result = await dialog.showOpenDialog(win, { properties: ['openFile', 'multiSelections'], filters: [{ name: 'BASIC', extensions: ['bas', 'cls', 'bs'] }, { name: 'All files', extensions: ['*'] }] });

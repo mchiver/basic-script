@@ -92,7 +92,7 @@ All as in `src/worker.js`, with `run`. Notes:
 ## Changed files
 
 ```
-front → host   { type: 'changed', names }                     these files of the folder were saved, created, renamed or deleted
+front → host   { type: 'changed', names }                     these files of the folder were saved, created, renamed or deleted, here or by another program
 host → front   { type: 'reloaded' }
                { type: 'reload-failed', kind, errors, stack? }     as in 'failed'; the old scripts go on
 ```

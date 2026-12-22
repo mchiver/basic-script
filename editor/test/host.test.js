@@ -106,8 +106,34 @@ test('F5 runs unsaved text in the host, apart from its scripts', { skip }, async
   assert.deepStrictEqual(printed, ['click 1']);       // the live scripts did not run it
 });
 
+const dots = () => page.evaluate(() => Array.from(app.root.querySelectorAll('.cm-gutterElement .cm-breakpoint')).filter((n) => getComputedStyle(n).visibility !== 'hidden').map((n) => n.classList.contains('cm-breakpoint-stale')));
+
+test('a breakpoint at or after an unsaved change is greyed until the file is saved', { skip }, async () => {
+  // The test before left the text unsaved, with its change at the end: a breakpoint above it is good.
+  await page.evaluate(() => { app.view.dispatch({ selection: { anchor: app.view.state.doc.line(5).from } }); app.command('debug.toggle'); });
+  assert.deepStrictEqual(await dots(), [false]);
+  await page.evaluate(() => app.view.dispatch({ changes: { from: 0, insert: "' moved\n" } }));
+  assert.deepStrictEqual(await dots(), [true]);
+  await page.evaluate(() => app.view.dispatch({ changes: { from: 0, to: 8 } }));
+  assert.deepStrictEqual(await dots(), [false]);
+});
+
 test('saving tells the host, which may load the scripts again', { skip }, async () => {
   await page.evaluate(() => app.command('file.save'));
   await until(() => /reloaded the scripts/.test(app.views.output.element.innerText), 'the reload');
   assert.deepStrictEqual(changes, [['Form.bas']]);
+});
+
+test('a script changed by another program is told to the host, once', { skip }, async () => {
+  await page.evaluate(() => app.command('debug.clear'));
+  await page.waitForTimeout(600);
+  assert.strictEqual(changes.length, 1, 'the editor\'s own save is not told again');
+  fs.writeFileSync(path.join(folder, 'Other.bas'), 'Public Function Two()\n    Two = 2\nEnd Function\n');
+  await until(() => app.program.names().length === 2, 'the new file');
+  await page.waitForTimeout(600);
+  assert.deepStrictEqual(changes.slice(1), [['Other.bas']]);
+  fs.rmSync(path.join(folder, 'Other.bas'));
+  await until(() => app.program.names().length === 1, 'the file to go');
+  await page.waitForTimeout(600);
+  assert.deepStrictEqual(changes.slice(1), [['Other.bas'], ['Other.bas']]);
 });

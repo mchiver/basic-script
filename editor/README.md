@@ -11,6 +11,22 @@ npm test            # unit tests, and the editor in a real window (skipped witho
 
 On Linux, Electron wants `chrome-sandbox` owned by root with mode 4755. `npm start` says how to set it, and meanwhile starts with `--no-sandbox`.
 
+## In a web page
+
+The same editor is a library for a web page, in Chrome and Edge: it opens real folders with the File System Access API, which Firefox and Safari lack (they get a message). `npm run web` builds it into `web/dist/` and serves a sample application on localhost: a page with a button, scripts in a folder you choose, and the editor that debugs them.
+
+```html
+<div id="workbench" style="height: 600px"></div>
+<script src="dist/engine.js"></script>
+<script src="dist/lang.js"></script>
+<script src="dist/basic-editor.js"></script>    <!-- with worker.js beside it -->
+<script>
+  BasicScriptEditor.create(document.getElementById('workbench')).then((editor) => editor && editor.restore());
+</script>
+```
+
+An application with scripts of its own calls `editor.attach({ runtime, folder, ... })` in place of `restore()` (`src/web.js`, and `web/sample.js`). The page must be served over https or from localhost. In a browser, deleting a file is for good, and the browser asks for leave to use a folder again after the page is loaded again.
+
 ## What it does
 
 - **Colours**: keywords, strings, numbers, comments and type names, from the engine's own lexer rather than a grammar that could disagree with it. Light and dark themes, following the system.
@@ -46,6 +62,7 @@ Not yet: more than one held run on screen at a time (they are shown one after an
 | `src/workbench.js` | The workbench, drawn into an element it is given: tabs, files, commands, panels, running. |
 | `options` of `createWorkbench` | `parts` switches parts off (`{ parts: { explorer: false } }`); `keys: false` leaves the commands' keys to a menu. |
 | `src/page-link.js` | An application in the same page: `workbench.attach({ runtime, folder, ... })` runs and debugs its live `Runtime`, with the messages of the protocol and no pipe. `../link.js` is the application's half, shared with `../adapter.js`. |
+| `src/web.js`, `src/browser-host.js` | The library for a web page, and its file layer on the File System Access API. `web/` is a sample page. |
 | `src/studio.js` | The Studio's window around it: native menu, title, closing, the pipe, the last session. |
 | `src/editor.js` | One CodeMirror view for many files, with everything above wired in. |
 | `src/program.js` | The files of the program in one `BasicScript.Project`, and what linking finds. |

@@ -81,6 +81,9 @@ export function hostLink(app, ui, bridge = app.host.pipe) {
         link.world(m.world);
         app.breakpoints.forEach((lines, key) => link.breakpoints(key, lines));
         greeted(true);
+      }).catch((error) => {
+        app.views.output.info('The application\'s folder could not be opened: ' + (error.message || error), 'error');
+        greeted(false);
       });
     },
     refused(m) { app.views.output.info(m.message, 'error'); greeted(false); },

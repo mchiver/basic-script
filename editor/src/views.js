@@ -47,8 +47,8 @@ export function explorerView(app) {
             entry.dir ? { label: 'New File…', run: () => app.newFileIn(entry.path) } : null,
             entry.dir ? null : { label: 'Rename…', run: () => app.renameFile(entry.path) },
             entry.dir ? null : { label: 'Delete', run: () => app.deleteFile(entry.path) },
-            { label: 'Reveal in File Manager', run: () => app.host.reveal(entry.path) }
-          ].filter((x, i, a) => x || (i > 0 && i < a.length - 1 && a[i - 1])));
+            app.host.reveal ? { label: 'Reveal in File Manager', run: () => app.host.reveal(entry.path) } : null
+          ].filter((x, i, a) => x || (i > 0 && i < a.length - 1 && a[i - 1] && a[i + 1])));
         }
       }, el('span', { class: 'twisty', text: entry.dir ? (open ? '▾' : '▸') : '' }), el('span', { class: 'name', text: entry.name }));
       row.dataset.path = entry.path;

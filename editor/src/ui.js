@@ -108,5 +108,24 @@ export function createPopups(mount) {
     toastTimer = setTimeout(() => node.classList.remove('on'), 2500);
   }
 
-  return { quickPick, contextMenu, toast };
+  /** A question with buttons, for where there is no native one. Resolves with the number of the button. */
+  function ask({ message, detail, buttons, cancel }) {
+    return new Promise((resolve) => {
+      const before = mount.getRootNode().activeElement;
+      const finish = (answer) => {
+        veil.remove();
+        if (before && before.focus) before.focus();
+        resolve(answer);
+      };
+      const choices = buttons.map((label, i) => el('button', { class: i === 0 ? 'primary' : '', onClick: () => finish(i), text: label }));
+      const veil = el('div', { class: 'qp-veil' },
+        el('div', { class: 'dialog ask', role: 'alertdialog', 'aria-label': message, onKeydown: (e) => { if (e.key === 'Escape') { e.preventDefault(); finish(cancel); } } },
+          el('div', { class: 'dialog-body' }, el('p', { text: message }), detail ? el('p', { class: 'dim', text: detail }) : null),
+          el('div', { class: 'dialog-buttons' }, choices)));
+      mount.append(veil);
+      choices[0].focus();
+    });
+  }
+
+  return { quickPick, contextMenu, toast, ask };
 }

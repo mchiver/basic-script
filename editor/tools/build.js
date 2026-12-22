@@ -7,6 +7,9 @@
  *   worker.js     the engine and src/worker.js: where programs run, so that the window never waits for one
  *   renderer.js   src/studio.js, the workbench and CodeMirror, bundled
  *
+ * and web/dist/, the library for a web page: engine.js, lang.js and worker.js as above, and basic-editor.js
+ * (src/web.js) in the place of renderer.js.
+ *
  * The engine is read from the repository (../engine), not from npm: the editor is a part of it.
  */
 'use strict';
@@ -36,7 +39,15 @@ function build() {
     bundle: true, loader: { '.css': 'text' }, format: 'iife', target: 'chrome140', charset: 'utf8', sourcemap: true, logLevel: 'warning'
   });
   fs.writeFileSync(path.join(DIST, 'engine-version.json'), JSON.stringify({ version: BASIC.version }) + '\n');
+  const web = path.join(ROOT, 'web', 'dist');
+  fs.rmSync(web, { recursive: true, force: true });
+  fs.mkdirSync(web, { recursive: true });
+  ['engine.js', 'lang.js', 'worker.js'].forEach(function (name) { fs.copyFileSync(path.join(DIST, name), path.join(web, name)); });
+  esbuild.buildSync({
+    absWorkingDir: ROOT, entryPoints: ['src/web.js'], outfile: 'web/dist/basic-editor.js',
+    bundle: true, loader: { '.css': 'text' }, format: 'iife', target: 'chrome110', charset: 'utf8', sourcemap: true, logLevel: 'warning'
+  });
 }
 
 build();
-console.log('built renderer/dist');
+console.log('built renderer/dist and web/dist');

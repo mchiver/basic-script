@@ -16,7 +16,8 @@
  * detaches: held runs are stopped. folder is what platform.host's functions take.
  *
  * platform is how it reaches what a page cannot: { host, setTitle, workerUrl }. host has the file,
- * folder, dialog and settings functions that preload.js names.
+ * folder, dialog and settings functions that preload.js names; browser-host.js has them for a plain
+ * browser (web.js). There, ask and reveal are left out, and permanent says that delete has no trash.
  *
  * options.parts switches parts off, each with false: see PARTS. A part that is off is not drawn, its
  * commands are not there, and nothing opens it. "run" off takes the debugger with it.
@@ -104,6 +105,7 @@ export function createWorkbench(root, platform, options = {}) {
   shadow.append(frame);
   const popups = createPopups(frame);
   const { quickPick, contextMenu, toast } = popups;
+  const question = (options) => (host.ask ? host.ask(options) : popups.ask(options));     // a native box where there is one
 
   const app = {
     root: shadow, popups, allowed,
@@ -402,7 +404,7 @@ export function createWorkbench(root, platform, options = {}) {
   /** Asks what to do with a changed document. Returns false if the user backs out. */
   async function settle(doc) {
     if (!isDirty(doc)) return true;
-    const answer = await host.ask({ message: 'Save the changes to ' + doc.name + '?', detail: 'They are lost if you do not save them.', buttons: ['Save', "Don't Save", 'Cancel'], cancel: 2 });
+    const answer = await question({ message: 'Save the changes to ' + doc.name + '?', detail: 'They are lost if you do not save them.', buttons: ['Save', "Don't Save", 'Cancel'], cancel: 2 });
     if (answer === 2) return false;
     return answer === 1 ? true : save(doc);
   }
@@ -507,7 +509,9 @@ export function createWorkbench(root, platform, options = {}) {
   app.renameFile = renameFile;
 
   async function deleteFile(path) {
-    const answer = await host.ask({ message: 'Move ' + baseName(path) + ' to the trash?', buttons: ['Move to Trash', 'Cancel'], cancel: 1 });
+    const answer = await question(host.permanent
+      ? { message: 'Delete ' + baseName(path) + '?', detail: 'It cannot be undone.', buttons: ['Delete', 'Cancel'], cancel: 1 }
+      : { message: 'Move ' + baseName(path) + ' to the trash?', buttons: ['Move to Trash', 'Cancel'], cancel: 1 });
     if (answer !== 0) return;
     const doc = app.docs.find((d) => d.key === path);
     if (doc) { doc.savedDoc = stateOf(doc).doc; await closeDoc(doc); }
@@ -565,7 +569,7 @@ export function createWorkbench(root, platform, options = {}) {
           contextMenu(e.clientX, e.clientY, [
             { label: 'Close', run: () => closeDoc(doc) },
             { label: 'Close Others', run: async () => { for (const d of app.docs.filter((x) => x !== doc)) if (!(await closeDoc(d))) break; } },
-            doc.path ? { label: 'Reveal in File Manager', run: () => host.reveal(doc.path) } : null
+            doc.path && host.reveal ? { label: 'Reveal in File Manager', run: () => host.reveal(doc.path) } : null
           ].filter(Boolean));
         }
       }, el('span', { class: 'tab-name', text: doc.name }), el('button', {

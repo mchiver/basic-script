@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>BasicScript in a page: a sample application</title>
+  <style>
+    html, body { height: 100%; margin: 0; font: 14px system-ui, sans-serif; }
+    body { display: flex; flex-direction: column; }
+    header { display: flex; gap: 8px; align-items: center; padding: 8px; border-bottom: 1px solid #ccc; }
+    #workbench { flex: 1; min-height: 0; }
+  </style>
+</head>
+<body>
+  <header>
+    <strong>Sample application</strong>
+    <button id="choose">Choose a folder for its scripts…</button>
+    <button id="ok" disabled>OK</button>
+    <span id="said">Choose a folder: App.bas is written there if it has none.</span>
+  </header>
+  <div id="workbench"></div>
+  <script src="dist/engine.js"></script>
+  <script src="dist/lang.js"></script>
+  <script src="dist/basic-editor.js"></script>
+  <script src="sample.js"></script>
+</body>
+</html>

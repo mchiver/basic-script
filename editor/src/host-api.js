@@ -1,7 +1,8 @@
 /*
- * The host-API file: what the host of a program hands to its scripts, described for the editor.
- * "host.json" in the root of the open folder; the editor reads it and tells the language service
- * (lang/assist.js, Project.setWorld), which then completes, explains and checks the objects in it.
+ * The host-API definitions: what the host of a program hands to its scripts, described for the editor.
+ * They come from a connected host (not built yet), never from a file of the open folder. normalize() checks
+ * them and gives the language service (lang/assist.js, Project.setWorld) the world it takes. Until a host is
+ * connected the world is empty: the host is undefined, and any member of it is a mistake.
  *
  *   {
  *     "globals": [ { "name": "Plan", "type": "PlanInfo", "description": "The plan being edited." } ],
@@ -24,8 +25,6 @@
  *
  * normalize() never throws: it gives the world as the language service takes it, and "problems", [{ line, message }].
  */
-
-export const HOST_FILE = 'host.json';
 
 const KINDS = ['property', 'method', 'event', 'instance'];
 const IDENTIFIER = /^[A-Za-z_][A-Za-z0-9_]*$/;

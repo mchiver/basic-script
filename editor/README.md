@@ -24,35 +24,13 @@ On Linux, Electron wants `chrome-sandbox` owned by root with mode 4755. `npm sta
 - **Folders are programs**: open a folder and its files see each other, as they would when run together.
 - **Running** (F5): the whole program in a worker, `Main` called if there is one; Ctrl+F5 runs the current file alone; the Run Procedure command calls any public procedure without parameters. Output and errors appear under **Output**, each error with a link to its line; a run-time error also marks the line and goes to it. Stop ends the worker, so a program that never returns costs nothing. Step and time limits are in Settings.
 - **Debugging**: click beside a line number (or F9) for a breakpoint; F5 runs and continues, F10 steps over, F11 into, Shift+F11 out, F6 pauses. While held, the Debug panel has the call stack and the variables (locals, `Me`, module; objects and arrays open), and hovering a name shows its value. An error that nothing handles holds the program where it happened (a setting), and F5 then runs again. Breakpoints changed in a file that was edited after the program started take effect at the next run.
-- **Host API**: a `host.json` in the root of the open folder describes the objects the host hands to scripts, and the editor completes, explains and checks them (see below).
+- **Host API**: the editor knows nothing of a host until one is connected (not built yet). Until then a host's objects are undefined, and so is any member of them.
 - **Reference**: every built-in function and class with its help (F1 looks up the word at the cursor).
 - A command palette (Ctrl+Shift+P), tabs, an explorer, session restore, and settings for layout (the same as WebStarter's).
 
-## The host API file
+## The host
 
-A script sees the language and whatever objects its host hands it (`Plan`, `Files`, ...). The editor cannot know those, so without help `Plan.` offers nothing and, under `Option Explicit`, `Plan` is an undefined variable. `host.json` in the root of the open folder tells it. The command *Host API: Create host.json for This Folder* writes a small example.
-
-```json
-{
-  "globals": [ { "name": "Plan", "type": "PlanInfo", "description": "The plan being edited." } ],
-  "types": [
-    {
-      "name": "PlanInfo", "description": "A plan.",
-      "members": [
-        { "name": "Title", "kind": "property", "type": "String", "readOnly": true, "description": "The title." },
-        { "name": "Rename", "kind": "method", "params": ["title As String", "Optional force As Boolean"], "returns": "Boolean", "description": "Gives another title." },
-        { "name": "Changed", "kind": "event", "params": ["what As String"] }
-      ]
-    }
-  ]
-}
-```
-
-- Only `name` is required. A member is a `property` unless it says `method` or `event`; a type is a `class` unless it says `interface`. `params` are text as BASIC writes them, or `{ name, type, optional }`.
-- `"open": true` on a type says that objects of it may have members the file does not list, so none is reported unknown.
-- With the file: `Plan.` completes with the members and their help, hover and parameter hints show their declarations, `Plan.Titel` is underlined as *PlanInfo has no member "Titel"*, and linking no longer calls `Plan` undefined.
-- The file is read when the folder is opened and again as you edit it. A mistake in it (bad JSON, a type that is not listed, a name twice) is shown under Problems, against `host.json`.
-- It describes; it does not provide. Run (F5) still gives scripts only what the engine has, so a program that uses `Plan` stops there with an error. Stub objects for Run are not built yet.
+A script sees the language and whatever objects its host hands it (`Plan`, `Files`, ...). The editor has no file that describes them: a host tells it when it is connected, and that is not built yet. Until then the world is empty, and under `Option Explicit` a host object is an undefined variable. Run (F5) gives scripts only what the engine has.
 
 ## How it is put together
 
@@ -63,7 +41,7 @@ A script sees the language and whatever objects its host hands it (`Plan`, `File
 | `src/main.js` | The window: tabs, files, commands, panels, running. |
 | `src/editor.js` | One CodeMirror view for many files, with everything above wired in. |
 | `src/program.js` | The files of the program in one `BasicScript.Project`, and what linking finds. |
-| `src/host-api.js` | Reads and checks `host.json`, and gives the language service the world it takes. |
+| `src/host-api.js` | Checks the definitions a host sends, and gives the language service the world it takes. Nothing uses it until a host can be connected. |
 | `src/views.js`, `src/lists.js`, `src/ui.js`, `src/settings.js` | The side views, the object lists, small pieces of interface, the settings. |
 | `src/worker.js` | Where programs run, and the debugger's messages; the debugger itself is the engine's (`runtime.debug`). |
 | `lang/` | What an editor knows of the language: `outline`, `assist` (completion, tips, definitions, mistakes), `writing` (layout), `help` (the built-ins), copied from WebStarter's `lang/basic/`, and `refactor` (references and rename), written here. They need only the engine. |

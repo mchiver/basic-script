@@ -28,10 +28,6 @@ test.before(async () => {
   userData = fs.mkdtempSync(path.join(os.tmpdir(), 'basic-editor-data-'));
   fs.writeFileSync(path.join(folder, 'Shapes.bas'), 'Option Explicit\n\nPublic Function CircleArea(ByVal radius As Double) As Double\n    CircleArea = 3.14159 * radius * radius\nEnd Function\n');
   fs.writeFileSync(path.join(folder, 'Main.bas'), 'Option Explicit\n\nSub Main()\n    Debug.Print "area: " & CircleArea(2)\nEnd Sub\n');
-  fs.writeFileSync(path.join(folder, 'host.json'), JSON.stringify({
-    globals: [{ name: 'Plan', type: 'PlanInfo' }],
-    types: [{ name: 'PlanInfo', members: [{ name: 'Title', type: 'String', description: 'The title.' }, { name: 'Threads', type: 'Long' }] }]
-  }));
   app = await _electron.launch({ executablePath: require('electron'), args: [ROOT, '--no-sandbox', '--disable-gpu', '--user-data-dir=' + userData] });
   app.process().stderr.on('data', (data) => { mainErrors += data; });
   page = await app.firstWindow();
@@ -120,35 +116,10 @@ test('a hover tells what a name is', { skip }, async () => {
   assert.match(await page.evaluate(() => document.querySelector('.cm-tooltip-hover').innerText), /Function CircleArea\(radius As Double\) As Double/);
 });
 
-test('host.json tells the editor what the host hands to scripts', { skip }, async () => {
-  const known = await page.evaluate((f) => app.openPath(f + '/Main.bas').then(() => app.program.project.world.globals.map((g) => g.name)), folder);
-  assert.deepStrictEqual(known, ['Plan']);
-  // completion after the dot
-  await page.evaluate(() => { const d = app.view.state.doc; app.view.dispatch({ changes: { from: d.length, insert: 'Sub T()\n    Debug.Print Plan.' }, selection: { anchor: d.length + 29 } }); app.view.focus(); });
-  await page.keyboard.press('Control+Space');
-  await until(() => !!document.querySelector('.cm-tooltip-autocomplete li'), 'the list');
-  const items = await page.evaluate(() => Array.from(document.querySelectorAll('.cm-tooltip-autocomplete li')).map((l) => l.textContent));
-  assert.ok(items.some((i) => i.startsWith('Title')) && items.some((i) => i.startsWith('Threads')), items.join('|'));
-  await page.keyboard.press('Escape');
-  // a member the file does not list
-  await page.keyboard.type('Titel');
-  await settle(2200);
-  const mistakes = await page.evaluate(() => Array.from(app.problems.values()).flat().map((p) => p.message));
-  assert.ok(mistakes.some((m) => /PlanInfo has no member "Titel"/.test(m)), mistakes.join('|'));
-  // editing the file changes what is known, at once
-  await page.evaluate((f) => app.openPath(f + '/host.json'), folder);
-  await page.evaluate(() => { const t = app.view.state.doc.toString(); app.view.dispatch({ changes: { from: 0, to: t.length, insert: t.replace('"Threads"', '"Titel"') } }); });
-  await settle(2500);
-  assert.ok(!(await page.evaluate(() => Array.from(app.problems.values()).flat().some((p) => /Titel/.test(p.message)))));
-  // a file with a mistake in it is a problem of its own
-  await page.evaluate(() => { app.view.dispatch({ changes: { from: 0, to: app.view.state.doc.length, insert: '{ "globals": [ ' } }); });
-  await settle(1500);
-  const own = await page.evaluate((f) => (app.problems.get(f + '/host.json') || []).map((p) => p.message), folder);
-  assert.match(own[0] || '', /Not valid JSON/);
-  // put it right again, and leave the folder as it was for the tests after
-  await page.evaluate((f) => { const t = app.view.state.doc; app.view.dispatch({ changes: { from: 0, to: t.length, insert: '{ "globals": [ { "name": "Plan" } ] }' } }); app.openPath(f + '/Main.bas'); }, folder);
-  await page.evaluate(() => { const d = app.view.state.doc; const t = d.toString(); app.view.dispatch({ changes: { from: t.indexOf('Sub T()'), to: d.length, insert: '' } }); });
-  await settle(1500);
+test('without a host, a host object is undefined and nothing about it is known', { skip }, async () => {
+  const world = await page.evaluate((f) => app.openPath(f + '/Main.bas').then(() => app.program.project.world), folder);
+  assert.deepStrictEqual(world.globals, []);
+  assert.deepStrictEqual(world.types, []);
 });
 
 test('a run reports an error with a link to its line', { skip }, async () => {
@@ -258,8 +229,8 @@ test('a block can be chosen from the list and filled in with Tab', { skip }, asy
   assert.match(await page.evaluate(() => app.view.state.doc.toString()), /\n    For n = 2 To count\n +\n    Next\n/);
 });
 
-test('host.json is coloured as JSON', { skip }, async () => {
-  await only('host.json');
+test('a .json file is coloured as JSON', { skip }, async () => {
+  await only('data.json', '{ "name": "x", "list": [1, 2] }\n');
   await until(() => !!document.querySelector('.cm-content .tok-propertyName'), 'the colours');
 });
 
@@ -348,7 +319,7 @@ test('the Debug panel follows the program while it stays in front', { skip }, as
   await says('Not running');
 });
 
-test('a folder without host.json is opened without an error in the main process', { skip }, async () => {
+test('a folder with one script is opened without an error in the main process', { skip }, async () => {
   const bare = fs.mkdtempSync(path.join(os.tmpdir(), 'basic-editor-bare-'));
   fs.writeFileSync(path.join(bare, 'Main.bas'), 'Sub Main()\nEnd Sub\n');
   mainErrors = '';

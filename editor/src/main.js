@@ -10,7 +10,6 @@ import { toggleComment } from '@codemirror/commands';
 import { createKit } from './editor.js';
 import { Program } from './program.js';
 import { Lists } from './lists.js';
-import { HOST_FILE, normalize } from './host-api.js';
 import { el, quickPick, contextMenu, toast } from './ui.js';
 import { SCHEMA, loadSettings, saveSettings } from './settings.js';
 import { explorerView, searchView, outlineView, referenceView, referencesView, debugView, problemsView, outputView, welcome, symbolsOf, baseName } from './views.js';
@@ -21,7 +20,7 @@ const SOURCE = /\.(bas|cls|bs)$/i;
 
 const app = {
   host, program: null, kit: null, view: null, store: null, docs: [], active: null, folder: null,
-  problems: new Map(), hostProblems: [], views: {}, side: 'explorer', panel: 'output', worker: null, running: false,
+  problems: new Map(), views: {}, side: 'explorer', panel: 'output', worker: null, running: false,
   breakpoints: new Map(),        // key -> [line]
   ran: new Map(),                // key -> the text the running program was started with
   paused: null                   // while the debugger holds the program: { reason, stack, frame }
@@ -69,7 +68,7 @@ let untitledCount = 0;
 function makeDoc({ path, name, text, eol, mtime }) {
   const basic = !path || SOURCE.test(path);
   const key = path || name;
-  if (basic) app.program.set(key, text);          // a file that is not BASIC (host.json) is not part of the program
+  if (basic) app.program.set(key, text);          // a file that is not BASIC is not part of the program
   const state = app.kit.createState(key, text, basic);
   return { key, path: path || null, name: name || baseName(path), basic, eol: eol || 'lf', state, savedDoc: Text.of(text.split('\n')), mtime: mtime || 0, scroll: 0 };
 }
@@ -180,7 +179,6 @@ async function applyEdits(edits, userEvent) {
       doc.wasDirty = isDirty(doc);
       if (doc.basic) app.program.set(doc.key, doc.state.doc.toString());
       onBreakpoints(doc.key, app.kit.debugging.lines(doc.state));
-      if (doc.key === hostKey()) applyHostApi(textOf(doc));
     }
   });
   if (!app.active && app.docs.length) activate(app.docs[0]);
@@ -356,7 +354,6 @@ async function loadFolder() {
       } else app.program.set(path, file.text);
     } catch (error) { /* a file that went away */ }
   }));
-  await loadHostApi();
   scheduleCheck(0);
 }
 app.reloadFolder = async () => { await loadFolder(); app.views.explorer.refresh(); };
@@ -425,58 +422,6 @@ async function deleteFile(path) {
 }
 app.deleteFile = deleteFile;
 
-/* ---- what the host hands to scripts ---------------------------------------------------------------------------- */
-
-const hostKey = () => (app.folder ? app.folder + '/' + HOST_FILE : null);
-let hostText = null;          // what the language service was last told, to tell it again only when it changed
-
-/** Reads host.json of the open folder (or its open tab) and gives it to the language service. */
-async function loadHostApi() {
-  const key = hostKey();
-  let text = null;
-  if (key) {
-    const doc = app.docs.find((d) => d.key === key);
-    if (doc) text = textOf(doc);
-    else {
-      // Most folders have none. Asking first, because the main process logs every read that fails.
-      try { if ((await host.stat(key)) !== null) text = (await host.read(key)).text; } catch (error) { text = null; }
-    }
-  }
-  applyHostApi(text);
-}
-
-function applyHostApi(text) {
-  if (text === hostText) return;
-  hostText = text;
-  if (text === null) {
-    app.hostProblems = [];
-    app.program.setWorld(null);
-  } else {
-    const result = normalize(text);
-    app.hostProblems = result.problems;
-    app.program.setWorld(result.world);
-  }
-  scheduleCheck(0);
-}
-
-const HOST_STARTER = JSON.stringify({
-  globals: [{ name: 'Plan', type: 'PlanInfo', description: 'The plan being edited.' }],
-  types: [{
-    name: 'PlanInfo', description: 'A plan.', members: [
-      { name: 'Title', kind: 'property', type: 'String', readOnly: true, description: 'The title of the plan.' },
-      { name: 'Threads', kind: 'property', type: 'Long', description: 'How many threads it has.' },
-      { name: 'Rename', kind: 'method', params: ['title As String'], returns: 'Boolean', description: 'Gives the plan another title. False if it is refused.' }
-    ]
-  }]
-}, null, 2) + '\n';
-
-async function createHostApi() {
-  if (!app.folder) return toast('Open a folder first: host.json belongs to the program in it.');
-  try { await host.create(hostKey(), HOST_STARTER); } catch (error) { /* it is there already */ }
-  await app.reloadFolder();
-  await openPath(hostKey());
-}
-
 /* ---- checking ------------------------------------------------------------------------------------------------- */
 
 let checkTimer = null;
@@ -493,7 +438,6 @@ function check() {
     const list = app.program.mistakes(key).map((m) => ({ ...m, column: m.from - outline.lineStarts[m.line - 1] + 1 }));
     if (list.length) app.problems.set(key, list);
   });
-  if (app.hostProblems.length && hostKey()) app.problems.set(hostKey(), app.hostProblems.map((p) => ({ from: 0, to: 0, line: p.line, column: 1, message: p.message })));
   problemsChanged();
 }
 
@@ -902,8 +846,6 @@ const COMMANDS = {
   'run.procedure': { title: 'Run: Run Procedure…', run: runProcedure },
   'run.stop': { title: 'Run: Stop', key: 'Shift+F5', run: stop },
   'run.check': { title: 'Run: Check Program', key: 'F7', run: () => { check(); showPanel('problems', true); } },
-  'host.create': { title: 'Host API: Create host.json for This Folder', run: createHostApi },
-  'host.open': { title: 'Host API: Open host.json', run: () => (hostKey() ? openPath(hostKey()) : toast('Open a folder first.')) },
   'output.clear': { title: 'View: Clear Output', run: () => app.views.output.clear() },
   'palette.open': { title: 'View: Command Palette…', key: 'Ctrl+Shift+P', run: palette },
   'view.explorer': { title: 'View: Show Explorer', run: () => showSide('explorer', true) },
@@ -995,7 +937,6 @@ function onUpdate(update) {
     app.lists.draw();
     scheduleCheck();
     refreshSoon('outline');
-    if (doc.key === hostKey()) { clearTimeout(refreshTimers.host); refreshTimers.host = setTimeout(() => applyHostApi(textOf(doc)), 400); }
   } else if (update.selectionSet) {
     app.lists.draw();
   }
@@ -1020,7 +961,7 @@ async function start() {
     onUpdate,
     onMarks: (key, list) => {
       const outline = app.program.project.outline(key);
-      if (!outline || key === hostKey()) return;
+      if (!outline) return;
       const mapped = list.map((m) => ({ ...m, column: m.from - outline.lineStarts[m.line - 1] + 1 }));
       const old = app.problems.get(key) || [];
       if (!mapped.length && !old.length) return;

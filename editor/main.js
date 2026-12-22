@@ -9,7 +9,6 @@ const fs = require('fs');
 const path = require('path');
 
 const SOURCE = /\.(bas|cls|bs)$/i;
-const HOST_FILE = 'host.json';        // what the host hands to scripts; see src/host-api.js
 const SKIP = new Set(['node_modules', '.git']);
 const settingsFile = function () { return path.join(app.getPath('userData'), 'settings.json'); };
 let win = null;

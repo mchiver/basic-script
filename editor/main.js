@@ -222,7 +222,10 @@ function open() {
   });
   win.setMenuBarVisibility(true);
   win.loadFile(path.join(__dirname, 'renderer', 'index.html'));
-  win.once('ready-to-show', function () { win.show(); });
+  // "ready-to-show" waits for a first frame, which does not always come (seen under Wayland): the page having loaded will do.
+  const show = function () { if (win && !win.isDestroyed() && !win.isVisible()) win.show(); };
+  win.once('ready-to-show', show);
+  win.webContents.once('did-finish-load', show);
   // Dirty tabs get their question first: the window asks, and answers app:close-ok when it may go.
   win.on('close', function (event) {
     if (closing) return;

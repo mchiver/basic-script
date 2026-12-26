@@ -170,6 +170,19 @@ test('pause stops a program that does not end, and abort ends a held one', async
   assert.ok(!dbg.paused);
 });
 
+test('a debugger that is given no pause holds nothing: an error fails, and Stop and a breakpoint pass', async () => {
+  const lines = [];
+  const runtime = new BasicScript.Runtime({ host: { print: (l) => lines.push(l) } });
+  runtime.load(BasicScript.compile('Sub Fails()\n  x = 1 / 0\nEnd Sub\nSub Passes()\n  Stop\n  Debug.Print "on"\nEnd Sub', { name: 'a.bas' }));
+  await runtime.run();
+  const dbg = runtime.debug();
+  dbg.breakpoints('a.bas', [6]);
+  await assert.rejects(runtime.call('Fails', []), { number: 11 });
+  await runtime.call('Passes', []);
+  assert.deepStrictEqual(lines, ['on']);
+  assert.ok(!dbg.paused);
+});
+
 test('time held does not count against the limit of time, and statements are still counted', async () => {
   const slow = (at, dbg) => { setTimeout(() => dbg.resume(), 120); return null; };
   const out = await debug(PROGRAM, { 'a.bas': [8] }, [slow], { maxMs: 60 });

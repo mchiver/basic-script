@@ -1946,6 +1946,7 @@
    * options.pause is called with a Pause while a thread is held; it stays held until one of the
    * methods above is called, or runtime.abort(). While a thread is held no thread's maxMs runs.
    * A thread that is held because of an error fails with it when it goes on, however it goes on.
+   * Without options.pause nobody could let a held thread go on, so each goes on at once.
    *
    * With one thread held at a time, options.pause is called for the one held first, and for the
    * next when that one goes on. With options.each it is called for every thread as it is held, and
@@ -1964,7 +1965,7 @@
     constructor(rt, options) {
       var o = options || {};
       this.runtime = rt;
-      this.onPause = typeof o.pause === 'function' ? o.pause : function () {};
+      this.onPause = typeof o.pause === 'function' ? o.pause : function (at) { at.resume(); };
       this.onResume = typeof o.resume === 'function' ? o.resume : function () {};
       this.pauseOnError = o.pauseOnError !== false;
       this.each = o.each === true;

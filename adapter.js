@@ -21,6 +21,10 @@
  * Runtime, and get, set and setObject where they run a procedure (a Property's, say), what it asks
  * for itself, and the handlers of events that host objects raise.
  *
+ * A Runtime has one debugger at a time. One the application made itself (runtime.debug()) holds
+ * nothing while the link is there; close() puts it back, as it does for a Runtime that is no
+ * longer the live one once its runs have ended.
+ *
  * reload decides what a saved, created, renamed or deleted file means to the application. To take
  * the change now, it loads the folder into a new Runtime, runs its module code and returns it (or
  * a promise of it): that becomes the live one. Module variables start afresh; runs already going

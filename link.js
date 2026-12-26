@@ -100,11 +100,22 @@ class Link {
     };
   }
 
-  /* Takes over a Runtime's print and debugger. */
+  /*
+   * Takes over a Runtime's print and debugger. A debugger the application made itself is set
+   * aside meanwhile, and put back unless the application has made another since.
+   */
   _attach(runtime) {
     const self = this;
     const giveBack = this._takeHost(runtime.host);
-    const attached = { runtime: runtime, restore: function () { runtime.observer = null; giveBack(); } };
+    const theirs = runtime.debugger;
+    const attached = {
+      runtime: runtime,
+      restore: function () {
+        runtime.observer = null;
+        if (runtime.debugger === attached.debug) runtime.debugger = theirs;
+        giveBack();
+      }
+    };
     runtime.observer = function (what, limits, start) { return self._own(attached, what, limits, start); };
     attached.debug = runtime.debug({
       each: true,

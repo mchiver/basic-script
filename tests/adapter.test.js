@@ -340,3 +340,18 @@ test('Property procedures the application reads and writes are seen; plain field
   assert.equal((await until('started')).call, 'Get Size');
   assert.equal(await read, 7);
 });
+
+test('a debugger the application made itself is set aside while the link is there, and put back when it closes', async () => {
+  const held = [];
+  const runtime = runtimeOf('Sub Main()\n  Stop\nEnd Sub', []);
+  await runtime.run();
+  const mine = runtime.debug({ pause: (at) => { held.push(at.reason); at.resume(); } });
+  const link = await adapter.listen({ path: adapter.pipeName(), runtime, name: 'App', version: '1', folder: '/x' });
+  assert.notEqual(runtime.debugger, mine);
+  await runtime.call('Main', []);
+  assert.deepEqual(held, []);
+  await link.close();
+  assert.equal(runtime.debugger, mine);
+  await runtime.call('Main', []);
+  assert.deepEqual(held, ['stop']);
+});

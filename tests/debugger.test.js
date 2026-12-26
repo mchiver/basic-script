@@ -178,6 +178,18 @@ test('time held does not count against the limit of time, and statements are sti
   assert.strictEqual(limited.error.number, 1001);
 });
 
+test('a call that waits for a held one is not timed out, and has only its time left afterwards', async () => {
+  let runtime;
+  const Host = { Other: () => runtime.call('Other', []), Wait: (ms) => new Promise((resolve) => setTimeout(resolve, ms)) };
+  runtime = new BasicScript.Runtime({ host: {}, globals: { Host } });
+  runtime.load(BasicScript.compile('Sub Main()\n  x = Host.Other\nEnd Sub\nSub Late()\n  x = Host.Other\n  x = Host.Wait(400)\nEnd Sub\nSub Other()\n  y = 1\nEnd Sub', { name: 'a.bas' }));
+  await runtime.run();
+  const dbg = runtime.debug({ pause: (at) => { setTimeout(() => at.resume(), 150); } });
+  dbg.breakpoints('a.bas', [9]);
+  await runtime.call('Main', [], { maxMs: 60 });
+  await assert.rejects(runtime.call('Late', [], { maxMs: 60 }), { number: 1002 });
+});
+
 test('the End of a procedure is a place to stop, by stepping and by breakpoint', async () => {
   const stepped = await debug(PROGRAM, { 'a.bas': [2] }, [go('stepOver'), go('stepOver'), go('stepOver'), go('stepOver')]);
   assert.deepStrictEqual(stepped.pauses, ['breakpoint a.bas:2', 'step a.bas:3', 'step a.bas:8', 'step a.bas:9']);

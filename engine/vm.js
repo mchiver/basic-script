@@ -130,8 +130,9 @@
       this.out = null;
       this.signals = null;
       this.onAbort = null;
-      /** Held by a debugger: since when, and whether it is held because of the error it is about to fail with. */
-      this.pausedAt = 0;
+      /** The time it has left, while a debugger holds a thread and no limit of time runs; null while its own runs. */
+      this.left = null;
+      /** Held by a debugger because of the error it is about to fail with. */
       this.failing = false;
       /** The debugger's: the step under way, and the Pause while it is held. */
       this.step = null;
@@ -1266,7 +1267,8 @@
       }).then(function (allowed) {
         if (thread !== null) {
           thread.asking--;
-          if (thread.deadline !== Infinity) thread.deadline += now() - began;
+          if (thread.left !== null) thread.left += now() - began;
+          else if (thread.deadline !== Infinity) thread.deadline += now() - began;
           self._arm(thread);
         }
         if (!allowed) throw err(70, act.kind + ' ' + act.target + (reason ? ': ' + reason : ''));
@@ -1749,6 +1751,7 @@
       thread.maxSteps = limits && limits.maxSteps !== undefined ? limits.maxSteps : this.maxSteps;
       thread.maxMs = limits && limits.maxMs !== undefined ? limits.maxMs : this.maxMs;
       thread.deadline = thread.maxMs === Infinity ? Infinity : now() + thread.maxMs;
+      if (this.debugger !== null && this.debugger.paused) this._freeze(thread);
       thread.frames.push(new Frame(proc, locals, 0));
       this._threads.add(thread);
       var promise = new Promise(function (resolve, reject) {
@@ -1768,6 +1771,32 @@
       signals.forEach(function (signal) {
         if (signal.aborted) thread.aborted = true;
         else signal.addEventListener('abort', thread.onAbort);
+      });
+    }
+
+    /*
+     * While a debugger holds a thread no limit of time runs, for any thread: another may be
+     * waiting for the held one, and would fail while a person looks at it.
+     */
+    _freeze(thread) {
+      if (thread.deadline === Infinity) return;
+      thread.left = thread.deadline - now();
+      thread.deadline = Infinity;
+      if (thread.timer !== null) { clearTimeout(thread.timer); thread.timer = null; }
+    }
+
+    _stopClock() {
+      var self = this;
+      this._threads.forEach(function (thread) { self._freeze(thread); });
+    }
+
+    _startClock() {
+      var self = this;
+      this._threads.forEach(function (thread) {
+        if (thread.left === null) return;
+        thread.deadline = now() + thread.left;
+        thread.left = null;
+        self._arm(thread);
       });
     }
 
@@ -1803,7 +1832,6 @@
       thread.running = false;
       if (thread.aborted && (status === YIELD || status === AWAIT)) status = ABORTED;
       if (status === PAUSE) {
-        thread.pausedAt = now();
         this.debugger._hold(thread);
       } else if (status === YIELD) {
         later(function () { self._pump(thread); });
@@ -1912,7 +1940,7 @@
    *   debug.resume() / stepInto() / stepOver() / stepOut()
    *
    * options.pause is called with a Pause while a thread is held; it stays held until one of the
-   * methods above is called, or runtime.abort(). Time spent held does not count against maxMs.
+   * methods above is called, or runtime.abort(). While a thread is held no thread's maxMs runs.
    * A thread that is held because of an error fails with it when it goes on, however it goes on.
    *
    * With one thread held at a time, options.pause is called for the one held first, and for the
@@ -2013,7 +2041,7 @@
         thread.step = { kind: kind, depth: thread.frames.length, frame: frame, line: frame.dbgLine, pc: frame.dbgPc };
         this._stepping.add(thread);
       }
-      if (thread.deadline !== Infinity) thread.deadline += now() - thread.pausedAt;
+      if (this._held.length === 0) this.runtime._startClock();
       var rt = this.runtime;
       later(function () { rt._pump(thread); });
       this._over(thread);
@@ -2094,6 +2122,7 @@
     _hold(thread) {
       if (thread.failing) thread.reason = 'error';
       this._held.push(thread);
+      if (this._held.length === 1) this.runtime._stopClock();
       if (this.each || this._held.length === 1) this._show(thread);
     }
 
@@ -2104,6 +2133,7 @@
       var index = this._held.indexOf(thread);
       if (index < 0) return;
       this._held.splice(index, 1);
+      if (this._held.length === 0) this.runtime._startClock();
       this._over(thread);
       if (!this.each && index === 0 && this._held.length) this._show(this._held[0]);
     }

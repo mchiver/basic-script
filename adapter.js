@@ -52,6 +52,13 @@ class PipeLink extends Link {
     this.path = options.path;
     this.server = null;
     this._sockets = new Set();
+    /*
+     * options.maxMessage: the most characters of one message that are kept while its end has not
+     * come. A front end that sends more is let go, and options.onError(error) is told, as it is of
+     * a line that is no message. The text of unsaved files comes in one message, so the limit is
+     * large where none is given: 64 million characters.
+     */
+    this.maxMessage = options.maxMessage > 0 ? options.maxMessage : 64 * 1000 * 1000;
   }
 
   _connected(socket) {
@@ -65,6 +72,12 @@ class PipeLink extends Link {
     socket.on('data', (text) => {
       const lines = (buffered + text).split('\n');
       buffered = lines.pop();
+      if (buffered.length > this.maxMessage) {
+        buffered = '';
+        if (typeof this.options.onError === 'function') this.options.onError(new Error('The front end sent a message of more than ' + this.maxMessage + ' characters.'));
+        socket.destroy();
+        return;
+      }
       lines.forEach((line) => {
         /* What the front end sends must not bring the application down. */
         try {

@@ -14,6 +14,8 @@ The same messages are used embedded; there the transport is function calls (or a
 
 UTF-8 JSON, one message per line (`\n`). `JSON.stringify` never writes a raw newline, so a line is a message. Every message is an object with a `type`. A message with a type the receiver does not know is ignored, never an error, so that either side can grow first.
 
+The host keeps no more of an unfinished message than its limit (`maxMessage` of `adapter.listen`, 64 million characters where none is given), and lets go of a front end that sends more.
+
 ## Handshake
 
 ```

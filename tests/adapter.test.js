@@ -174,6 +174,22 @@ test('bad messages are ignored', async (t) => {
   assert.deepEqual(await s.client.next(), { type: 'answer', run: 99, id: 1, result: null });
 });
 
+test('a front end that sends a message without end is let go, and another can connect', async (t) => {
+  const errors = [];
+  const s = await setup(t, () => ({ maxMessage: 1000, onError: (error) => errors.push(error.message) }));
+  const closed = new Promise((resolve) => s.client.socket.once('close', resolve));
+  s.client.socket.on('error', () => {});
+  s.client.socket.write('x'.repeat(600));
+  s.client.send({ type: 'future' });               // the end of a message within the limit: nothing happens
+  s.client.socket.write('x'.repeat(1500));
+  await closed;
+  assert.match(errors[errors.length - 1], /more than 1000 characters/);
+  const second = await front(s.link.path);
+  t.after(() => second.socket.destroy());
+  second.send({ type: 'hello', protocol: 1 });
+  assert.equal((await second.next()).type, 'welcome');
+});
+
 const HANDLER = 'Dim WithEvents button As Object\nSub button_Click(n)\n  Debug.Print "click " & n\n  If n = 0 Then x = 1 / 0\nEnd Sub\nSet button = OkButton';
 
 /* A host object with one event; emit gives what the handler's promise gives. */

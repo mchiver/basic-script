@@ -362,7 +362,7 @@ export function createWorkbench(root, platform, options = {}) {
     if (!doc) return false;
     let path = doc.path;
     if (!path || as) {
-      const start = doc.path || ((app.folder || (await host.paths()).docs) + '/' + (doc.path ? baseName(doc.path) : doc.name));
+      const start = doc.path || ((app.folder || (await host.paths()).docs) + (await host.paths()).sep + (doc.path ? baseName(doc.path) : doc.name));
       path = await host.chooseSave(start);
       if (!path) return false;
       if (/\.[^./\\]+$/.test(path) === false) path += '.bas';
@@ -482,7 +482,7 @@ export function createWorkbench(root, platform, options = {}) {
     let name = answer.value;
     if (!/\.[^./\\]+$/.test(name)) name += '.bas';
     try {
-      const path = await host.create(folder + '/' + name);
+      const path = await host.create(folder + (await host.paths()).sep + name);
       filesChanged(path);
       await app.reloadFolder();
       await openPath(path);
@@ -495,7 +495,7 @@ export function createWorkbench(root, platform, options = {}) {
   async function renameFile(path) {
     const answer = await quickPick({ items: [], free: 'always', title: 'Rename ' + baseName(path), placeholder: 'New name', initial: baseName(path) });
     if (!answer || !answer.value || answer.value === baseName(path)) return;
-    const to = dirOf(path) + '/' + answer.value;
+    const to = dirOf(path) + (await host.paths()).sep + answer.value;
     try {
       await host.rename(path, to);
       filesChanged(path, to);

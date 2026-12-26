@@ -72,7 +72,7 @@ test('attaching opens the application\'s folder', { skip }, async () => {
 test('a breakpoint holds a call of the application until it is continued', { skip }, async () => {
   await page.evaluate(async (f) => {
     const w = window.sample.workbench.app;
-    await w.openPath(f + '/App.bas', { line: 4 });
+    await w.openPath(f + f.match(/[\\/]/)[0] + 'App.bas', { line: 4 });
     w.command('debug.toggle');
     await new Promise((resolve) => setTimeout(resolve, 100));
   }, folder);

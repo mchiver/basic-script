@@ -88,7 +88,7 @@ test('a folder is one program: names cross files, and so does a run', { skip }, 
   // The scratch file of the tests above is part of the program as long as it is open, and it has a Main of its own.
   await page.evaluate(async () => { for (const d of app.docs.slice()) { d.savedDoc = d === app.active ? app.view.state.doc : d.state.doc; await app.closeDoc(d); } });
   await page.evaluate((f) => app.openFolder(f), folder);
-  await page.evaluate((f) => app.openPath(f + '/Main.bas'), folder);
+  await page.evaluate((f) => app.openPath(f + f.match(/[\\/]/)[0] + 'Main.bas'), folder);
   await settle();
   const found = await page.evaluate(() => JSON.stringify(Array.from(app.problems.entries())));
   assert.strictEqual(found, '[]', 'CircleArea is in the other file');
@@ -106,7 +106,7 @@ test('go to definition leaves for the file that declares the name', { skip }, as
 });
 
 test('a hover tells what a name is', { skip }, async () => {
-  await page.evaluate((f) => app.openPath(f + '/Main.bas'), folder);
+  await page.evaluate((f) => app.openPath(f + f.match(/[\\/]/)[0] + 'Main.bas'), folder);
   const at = await page.evaluate(() => { const c = app.view.coordsAtPos(app.view.state.doc.toString().indexOf('CircleArea') + 3); return { x: c.left, y: (c.top + c.bottom) / 2 }; });
   await page.mouse.move(at.x, at.y);
   await until(() => !!app.root.querySelector('.cm-tooltip-hover'), 'the hover');
@@ -114,7 +114,7 @@ test('a hover tells what a name is', { skip }, async () => {
 });
 
 test('without a host, a host object is undefined and nothing about it is known', { skip }, async () => {
-  const world = await page.evaluate((f) => app.openPath(f + '/Main.bas').then(() => app.program.project.world), folder);
+  const world = await page.evaluate((f) => app.openPath(f + f.match(/[\\/]/)[0] + 'Main.bas').then(() => app.program.project.world), folder);
   assert.deepStrictEqual(world.globals, []);
   assert.deepStrictEqual(world.types, []);
 });
@@ -181,7 +181,7 @@ test('references are listed, and a rename reaches the files that are not open', 
   await page.keyboard.press('Enter');
   await until(() => app.docs.length === 2 && app.docs.every((d) => app.isDirty(d)), 'both files changed');
   assert.match(await page.evaluate(() => app.view.state.doc.toString()), /Debug\.Print Area\(2\)/);
-  assert.ok(await page.evaluate((f) => app.program.text(f + '/Shapes.bas').includes('Function Area('), folder));
+  assert.ok(await page.evaluate((f) => app.program.text(f + f.match(/[\\/]/)[0] + 'Shapes.bas').includes('Function Area('), folder));
   assert.ok(fs.readFileSync(path.join(folder, 'Shapes.bas'), 'utf8').includes('CircleArea'), 'nothing is written until saved');
 });
 

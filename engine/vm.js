@@ -1692,10 +1692,14 @@
       return symbol && symbol.kind === 'proc' ? symbol.proc : null;
     }
 
-    /** Where a run or a call that starts now prints. */
+    /**
+     * Where a run or a call that starts now prints. One named as the run it starts within is part
+     * of that run, and shares its line.
+     */
     _printerFor(limits) {
-      if (limits && limits.run !== undefined) return printer(limits.run);
-      return this._current !== null ? this._current.out : this._out;
+      var within = this._current !== null ? this._current.out : this._out;
+      if (limits && limits.run !== undefined && limits.run !== within.run) return printer(limits.run);
+      return within;
     }
 
     /** Where the code that is executing prints. */

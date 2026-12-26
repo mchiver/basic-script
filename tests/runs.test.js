@@ -117,6 +117,23 @@ test('what a call starts while it executes is stopped with it and prints as it d
   assert.deepEqual(t.printed, [['outer inner', 7]]);
 });
 
+test('with an observer that names the runs, a call started inside a run still shares its print line', async () => {
+  const t = make([
+    'Sub Outer()',
+    '  Debug.Print "outer ";',
+    '  x = Host.Do("start")',
+    '  Debug.Print "end"',
+    'End Sub',
+    'Sub Inner()',
+    '  Debug.Print "inner ";',
+    'End Sub'
+  ].join('\n'), { actions: { start: () => { t.runtime.call('Inner'); } } });
+  await t.runtime.run();
+  t.runtime.observer = function (what, limits, start) { return start({ run: 7 }); };
+  await t.runtime.call('Outer');
+  assert.deepEqual(t.printed, [['outer inner end', 7]]);
+});
+
 test('calls that are not named print as before: one line between them, one argument', async () => {
   const t = make(TWO);
   const a = t.runtime.call('Job', ['a']);

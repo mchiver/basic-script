@@ -2,10 +2,10 @@
 /*
  * Browser tests:  npm run test:browser  [part of a scenario name]
  *
- * Serves the engine files and the test page from this repository on a free local port,
- * drives headless Chromium through Playwright, and runs each scenario in a fresh browser
- * context. A scenario is registered with scenario(name, body) and gets (context, helpers),
- * where helpers holds base (the address of the server, ending in /) and assert.
+ * Serves the engine files, the forms runtime's files and the test pages from this repository
+ * on a free local port, drives headless Chromium through Playwright, and runs each scenario
+ * in a fresh browser context. A scenario is registered with scenario(name, body) and gets
+ * (context, helpers), where helpers holds base (the address of the server, ending in /) and assert.
  *
  * Playwright's own Chromium is used (npx playwright install chromium). To use a browser
  * that is already installed instead, name it in BROWSER_CHANNEL: chrome or msedge.
@@ -18,7 +18,7 @@ const http = require('http');
 const path = require('path');
 
 const ROOT = path.resolve(__dirname, '..', '..');
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8' };
 
 const scenarios = [];
 
@@ -27,11 +27,11 @@ function scenario(name, body) {
   scenarios.push({ name: name, body: body });
 }
 
-/** Serves the engine folder and the pages of this folder, and nothing else. */
+/** Serves the engine folder, the forms folder and the pages of this folder, and nothing else. */
 function createServer() {
   return http.createServer(function (request, response) {
     const name = decodeURIComponent(request.url.split('?')[0]);
-    const served = /^\/engine\/[\w.-]+\.js$/.test(name) || /^\/tests\/browser\/[\w.-]+\.html$/.test(name);
+    const served = /^\/engine\/[\w.-]+\.js$/.test(name) || /^\/forms\/[\w.-]+\.(js|css|html)$/.test(name) || /^\/tests\/browser\/[\w.-]+\.html$/.test(name);
     const full = path.join(ROOT, name);
     if (!served || !fs.existsSync(full)) {
       response.writeHead(404, { 'Content-Type': 'text/plain' });
@@ -82,6 +82,7 @@ module.exports = { scenario };
 
 if (require.main === module) {
   require('./basic.scenarios');
+  require('./forms.scenarios');
   run().catch(function (error) {
     console.error(error);
     process.exit(1);

@@ -2,7 +2,9 @@
 
 A form is a `Page` block in a script file: a class whose text also says which controls it holds (`docs/basic-spec-designer.md`). The engine knows how to read such a block. What a control is, and which controls there are, comes from the **forms runtime**: a part of this package that lies beside the engine and is loaded only by a program that wants forms.
 
-The forms runtime does not draw yet. A form made today exists and works as far as its code goes: its controls are there, their properties can be read and set, their events can be raised, and its event procedures run. Putting it on a screen is the next step of the work.
+The forms runtime also draws a form, with plain HTML, in a place of a page that it is given. Where it is given none, as under Node, a form still exists and works as far as its code goes: its controls are there, their properties can be read and set, their events can be raised, and its event procedures run.
+
+To see every control, open `forms/gallery.html` in a browser, straight from the folder.
 
 
 ## Turning forms on
@@ -23,9 +25,35 @@ await runtime.run();
 - `forms.controls` is the list of control types and the place where forms are made, shown and closed.
 - `forms.known()` describes the controls as plain data, in the form the Studio's language service takes.
 
-In a browser, load the three files of `forms/` with script tags after the engine's nine, in this order: `model.js`, `palette.js`, `forms.js`. The forms runtime is then `BasicScript.forms`. A host under Node that serves the files finds their names and folder in `forms.FILES` and `forms.FOLDER` of what `require('@mchiver/basic-script/forms')` gives.
+In a browser, load the four files of `forms/` with script tags after the engine's nine, in this order: `model.js`, `palette.js`, `view.js`, `forms.js`. The forms runtime is then `BasicScript.forms`. A host under Node that serves the files finds their names and folder in `forms.FILES` and `forms.FOLDER` of what `require('@mchiver/basic-script/forms')` gives, and the name of the stylesheet in `forms.STYLESHEET`.
 
 A program with a `Page` or `Control` block that is run by a `Runtime` with no forms runtime is refused when it is linked: `A Page block needs a base class, and this host names none for Page blocks; add Inherits`.
+
+
+## Forms on screen
+
+Whoever runs the program gives the forms runtime one thing: a place for each form, an element of a page.
+
+```html
+<link rel="stylesheet" href="forms/forms.css">
+<div id="forms"></div>
+```
+
+```js
+const forms = BasicScript.forms.create({
+  place: function (form) { return document.getElementById('forms'); }
+});
+const runtime = forms.runtime({ maxSteps: 1000000 });
+```
+
+- `Show` draws the form in its place, and `Close` takes it away. The place is asked for when a form opens. Where the function gives nothing, the form is not drawn.
+- A property a script sets is seen at once. What a person does goes to the control: typing sets its value and raises `Change`, and a click, a double click, a key, getting and losing the focus raise their events. Leaving an input that was changed checks it, and what is wrong is shown beside it.
+- The look is `forms/forms.css`, which the page links: plain, and light or dark as the computer is set. Every rule of it is under the class of a form's element, `bs-form`, so the page and the form do not restyle each other. Its colours are variables that a page may set on `.bs-form`.
+- `forms.viewOf(form)` gives the view of a form that is on screen: `view.element`, `view.elementOf(control)`, `view.controlAt(node)`, `view.rectOf(control)`.
+- `BasicScript.forms.draw(form, place)` draws any form in any place and gives its view; `view.remove()` takes it away. With `{ design: true }` the form is drawn for a designer: nothing on it can be used and no event is raised.
+- How a control type is drawn is said with `BasicScript.forms.drawers.define(typeName, function (control, view) { ... })`; the head of `forms/view.js` says what the function gives. A type that says nothing is drawn as the type it is based on.
+
+Windows for forms, and a form shown modal, are not there yet.
 
 
 ## A form
@@ -132,4 +160,4 @@ The types are types of the language: `Dim box As TextBox`, `TypeOf box Is Input`
 - `forms.controls.create(typeName, name, properties)` makes a control or a form without a script. `forms.controls.show(form)`, `close(form)` and `isOpen(form)` are what `Show` and `Close` call.
 - `forms.controls.on(what, handler)` tells of what happens: `show` and `close` (a form), `change` (a control, the property), `event` (`{ control, event, args }`), `focus` and `scroll` (a control), and `error` (an error, where it happened). Errors of event procedures go to `error`; with nobody listening they go to the console. Whoever draws forms listens here.
 - `runtime.hostObjectOf(instance)` gives the control behind a form made by a script, and `forms.adopted(control)` the script object of a control that comes from a `Control` block.
-- `forms.controls.define(definition, owner)` adds a control type. This is the forms runtime's own door, used for the palette; a way for a host to bring controls that are also drawn comes with the step that draws them.
+- `forms.controls.define(definition, owner)` adds a control type. This is the forms runtime's own door, used for the palette. A type added through it is drawn as the type it is based on, unless a drawer is defined for it (see Forms on screen).

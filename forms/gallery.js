@@ -1,0 +1,252 @@
+/*
+ * The page of controls (forms/gallery.html): every control type of the default palette, drawn,
+ * with its properties to change and its events listed as they are raised; and below them a
+ * form written in BasicScript that can be changed and run. The page is opened straight from
+ * the folder, with no server. It is for looking at the controls, and is no part of a program.
+ */
+(function () {
+  'use strict';
+
+  var F = BasicScript.forms;
+
+  /** What is shown of each type: the properties of the sample, and for a container what it holds. */
+  var SAMPLES = {
+    FormPage: { Title: 'A form', controls: [{ type: 'Label', name: 'lblOn', Caption: 'A form holds controls, and has a title.' }] },
+    Panel: { Caption: 'A panel', controls: [{ type: 'Label', name: 'lblIn', Caption: 'Inside the panel.' }, { type: 'Button', name: 'btnIn', Caption: 'A button' }] },
+    Row: { controls: [
+      { type: 'Column', name: 'colLeft', Width: 4, controls: [{ type: 'Alert', name: 'altLeft', Text: 'Width = 4', Style: 'secondary' }] },
+      { type: 'Column', name: 'colRight', controls: [{ type: 'Alert', name: 'altRight', Text: 'the rest', Style: 'secondary' }] }
+    ] },
+    Column: { Width: 6, controls: [{ type: 'Alert', name: 'altIn', Text: 'A column of a row', Style: 'secondary' }] },
+    Composite: { controls: [{ type: 'TextBox', name: 'txtIn', Label: 'Its own text box' }, { type: 'Button', name: 'btnIn', Caption: 'Its own button', Style: 'outline-primary' }] },
+    Layout: { Columns: '120, *, *', controls: [
+      { type: 'Alert', name: 'altA', Text: 'A1', Style: 'secondary' },
+      { type: 'Alert', name: 'altWide', Text: 'B1:C1', Cell: 'B1:C1', Style: 'secondary' },
+      { type: 'Alert', name: 'altNext', Text: 'next free', Style: 'secondary' },
+      { type: 'Button', name: 'btnExact', Caption: 'X = 70%, Y = 60', X: '70%', Y: 60 }
+    ] },
+    Label: { Caption: 'Some text' },
+    TextBox: { Label: 'Name', Placeholder: 'Type here' },
+    NumberBox: { Label: 'Amount', Value: 1234.5, NumberFormat: '#,##0.00' },
+    DateBox: { Label: 'When' },
+    Button: { Caption: 'Press' },
+    CheckBox: { Caption: 'Tick me' },
+    ComboBox: { Label: 'Colour', List: ['red', 'green', 'blue'] },
+    ListBox: { List: ['one', 'two', 'three'] },
+    Alert: { Text: 'Something to know.' }
+  };
+
+  var PROGRAM = [
+    'Option Explicit',
+    '',
+    'Control NoteBox',
+    '    TextBox txtNote',
+    '        Label = "Note"',
+    '        Placeholder = "Write a note"',
+    '    End TextBox',
+    '',
+    '    Public Function Take() As String',
+    '        Take = txtNote.Text',
+    '        txtNote.Text = ""',
+    '        txtNote.SetFocus',
+    '    End Function',
+    'End Control',
+    '',
+    'Page Notes',
+    '    Title = "Notes"',
+    '    NoteBox boxNew',
+    '    End NoteBox',
+    '    Button btnAdd',
+    '        Caption = "Add"',
+    '    End Button',
+    '    ListBox lstNotes',
+    '    End ListBox',
+    '    Button btnRemove',
+    '        Caption = "Remove"',
+    '        Style = "outline-danger"',
+    '        Enabled = False',
+    '    End Button',
+    '',
+    '    Sub btnAdd_Click()',
+    '        Dim note As String',
+    '        note = boxNew.Take()',
+    '        If note = "" Then Exit Sub',
+    '        lstNotes.AddItem note',
+    '        Title = "Notes (" & lstNotes.ListCount & ")"',
+    '        Debug.Print "added " & note',
+    '    End Sub',
+    '',
+    '    Sub lstNotes_Click()',
+    '        btnRemove.Enabled = lstNotes.ListIndex >= 0',
+    '    End Sub',
+    '',
+    '    Sub btnRemove_Click()',
+    '        lstNotes.RemoveItem lstNotes.ListIndex',
+    '        btnRemove.Enabled = False',
+    '        Title = "Notes (" & lstNotes.ListCount & ")"',
+    '    End Sub',
+    'End Page',
+    ''
+  ].join('\n');
+
+  function make(tag, className, text) {
+    var element = document.createElement(tag);
+    if (className) element.className = className;
+    if (text !== undefined) element.textContent = text;
+    return element;
+  }
+
+  /* ---- One card for each control type ---------------------------------------- */
+
+  var forms = F.create();
+  var cards = [];          // { form, control, refresh, said }
+
+  /** A property's value as its editor shows it. */
+  function shown(control, property) {
+    var value = control[property.name];
+    if (value === undefined || value === null) return '';
+    if (value instanceof Date) return F.isoDate(value);
+    if (Array.isArray(value)) return value.join(', ');
+    return value;
+  }
+
+  /** The editor of one property: a tick, a choice, or a box to type in. */
+  function editorOf(control, property, complain) {
+    var isTick = property.type === 'Boolean';
+    var editor = make(property.choices ? 'select' : 'input');
+    if (isTick) editor.type = 'checkbox';
+    (property.choices || []).forEach(function (choice) { editor.appendChild(make('option', '', choice)); });
+
+    function read() {
+      if (isTick) return editor.checked;
+      if (property.type !== 'Array') return editor.value;
+      return editor.value.trim() === '' ? [] : editor.value.split(',').map(function (item) { return item.trim(); });
+    }
+
+    editor.addEventListener(isTick || property.choices ? 'change' : 'input', function () {
+      try {
+        control[property.name] = read();
+        complain('');
+      } catch (error) {
+        complain(error.message);
+      }
+    });
+    editor.refresh = function () {
+      if (document.activeElement === editor) return;
+      if (isTick) editor.checked = !!control[property.name];
+      else editor.value = shown(control, property);
+    };
+    return editor;
+  }
+
+  function card(type) {
+    var about = forms.controls.describe(type.name);
+    var isForm = forms.controls.interfaces.isA(type.name, 'Page');
+    var name = 'sample' + type.name;
+    var sample = Object.assign({ type: type.name, name: name }, SAMPLES[type.name]);
+    var form;
+    if (isForm) form = forms.controls.create(type.name, name, SAMPLES[type.name]);
+    else if (about.placedIn && about.placedIn.length) form = forms.controls.create('FormPage', 'holder' + type.name, { ShowTitle: false, controls: [{ type: about.placedIn[0], name: 'holder', controls: [sample] }] });
+    else form = forms.controls.create('FormPage', 'holder' + type.name, { ShowTitle: false, controls: [sample] });
+    var control = isForm ? form : form.Find(name);
+
+    var element = make('section', 'card');
+    element.id = 'type-' + type.name;
+    element.appendChild(make('h2', '', type.name));
+    element.appendChild(make('p', 'about', about.description));
+    var place = element.appendChild(make('div', 'place'));
+    var said = element.appendChild(make('p', 'said'));
+    var table = element.appendChild(make('div', 'properties'));
+    var events = element.appendChild(make('ol', 'events'));
+    events.title = 'The events raised, the latest first';
+
+    function complain(message) {
+      said.textContent = message;
+    }
+
+    var editors = [];
+    about.properties.forEach(function (property) {
+      if (property.readOnly || property.name === 'Tag') return;
+      if (property.group === 'Place' && !(SAMPLES[type.name] && property.name in SAMPLES[type.name])) return;
+      var row = table.appendChild(make('label', 'property'));
+      row.appendChild(make('span', '', property.name));
+      row.title = property.description || '';
+      editors.push(row.appendChild(editorOf(control, property, complain)));
+    });
+
+    F.draw(form, place);
+    var entry = {
+      form: form,
+      holds: function (other) {
+        for (var current = other; current; current = current.Container) if (current === form) return true;
+        return false;
+      },
+      refresh: function () { editors.forEach(function (editor) { editor.refresh(); }); },
+      raised: function (line) {
+        events.insertBefore(make('li', '', line), events.firstChild);
+        while (events.children.length > 6) events.removeChild(events.lastChild);
+      },
+      complain: complain
+    };
+    entry.refresh();
+    cards.push(entry);
+    return element;
+  }
+
+  function cardOf(control) {
+    return cards.find(function (entry) { return entry.holds(control); });
+  }
+
+  forms.controls.on('change', function (control) {
+    var entry = cardOf(control);
+    if (entry) entry.refresh();
+  });
+  forms.controls.on('event', function (e) {
+    var entry = cardOf(e.control);
+    if (entry) entry.raised(e.control.Name + '_' + e.event + (e.args.length ? '(' + e.args.join(', ') + ')' : ''));
+  });
+  forms.controls.on('error', function (error) {
+    console.error(error);
+  });
+
+  var list = document.getElementById('types');
+  forms.controls.types().forEach(function (type) { list.appendChild(card(type)); });
+
+  /* ---- A form written in BasicScript -------------------------------------------- */
+
+  var source = document.getElementById('source');
+  var place = document.getElementById('program-place');
+  var output = document.getElementById('output');
+  var running = null;      // the forms runtime of the program that is shown
+
+  function say(line, isError) {
+    var item = output.appendChild(make('div', isError ? 'error' : '', line));
+    item.scrollIntoView({ block: 'nearest' });
+  }
+
+  /** Compiles the text, makes its first Page block and shows it in the place below the text. */
+  async function run() {
+    place.textContent = '';
+    output.textContent = '';
+    running = F.create({ place: function () { return place; } });
+    running.controls.on('error', function (error, context) { say((error.message || String(error)) + (context ? '  (' + context + ')' : ''), true); });
+    try {
+      var runtime = running.runtime({ maxSteps: 1000000, host: { print: function (line) { say(line, false); } } });
+      runtime.load(BasicScript.compile(source.value, { name: 'Notes.bas' }));
+      await runtime.run();
+      var page = runtime.designerClasses().find(function (item) { return item.kind === 'Page'; });
+      if (!page) {
+        say('The text has no Page block.', true);
+        return;
+      }
+      runtime.hostObjectOf(await runtime.create(page.name, [])).Show();
+    } catch (error) {
+      var errors = error.errors || [error];
+      errors.forEach(function (e) { say((e.line ? 'Line ' + e.line + ': ' : '') + e.message, true); });
+    }
+  }
+
+  source.value = PROGRAM;
+  document.getElementById('run').addEventListener('click', run);
+  run();
+})();

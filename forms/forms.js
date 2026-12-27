@@ -10,8 +10,18 @@
  * from the default palette (forms/palette.js). A forms runtime serves one Runtime; a
  * program that makes a new Runtime makes a new forms runtime for it.
  *
+ * Whoever runs the program gives the forms runtime one thing, a place for each form:
+ *
+ *   var forms = BasicScript.forms.create({
+ *     place: function (form) { return document.getElementById('forms'); }    // an element of a page
+ *   });
+ *
+ * Show then draws the form in its place (forms/view.js) and Close takes it away. With no
+ * place given, or where the function gives none, a form works as far as its code goes.
+ *
  *   forms.controls              the ControlRegistry: its control types, and the events of its controls
  *   forms.known()               the control types as plain data, for an editor
+ *   forms.viewOf(form)          the view of a form that is on screen, else undefined
  *   forms.adopted(control)      for a control that a Control block of a script stands behind:
  *                               a promise of its script object, else undefined
  *
@@ -19,8 +29,6 @@
  *
  *   var home = runtime.hostObjectOf(await runtime.create('Home', []));    // the form, a control
  *   home.btnSave.fire('Click');
- *
- * Nothing here draws. A form made where there is no screen works as far as its code goes.
  *
  * The engine is not changed by any of this: a forms runtime uses what every host can use,
  * the options designers, resolveHostClass and resolveType.
@@ -40,16 +48,24 @@
   }
 
   class Forms {
-    constructor() {
+    constructor(options) {
+      var given = options || {};
+      if (given.place !== undefined && typeof given.place !== 'function') {
+        fail('E_ARGUMENT', 'create: "place" must be a function (form) that gives an element of a page.');
+      }
       this.controls = new F.ControlRegistry();
       this.controls.interfaces.define(F.PAGE);
       this.controls.defineAll(F.palette, 'palette');
       this._runtime = null;
+      this._place = given.place || null;
+      this._views = new Map();           // form -> its view, while it is on screen
       this._adoptions = new WeakMap();   // control -> promise of its script object, for controls backed by a Control block
       this._creatingFromScript = 0;
       this._tried = new Set();           // names of Control blocks already looked for
       var self = this;
       this.controls.resolve = function (name) { return self._controlBlock(name); };
+      this.controls.on('show', function (form) { self._draw(form); });
+      this.controls.on('close', function (form) { self._undraw(form); });
     }
 
     /**
@@ -80,6 +96,27 @@
     /** For a control that a Control block stands behind: a promise of its script object. Undefined for any other. */
     adopted(control) {
       return this._adoptions.get(control);
+    }
+
+    /** The view of a form that is on screen in the place it was given. Undefined for any other. */
+    viewOf(form) {
+      return this._views.get(form);
+    }
+
+    /** A form was shown: it is drawn in its place, if it has one and is not there already. */
+    _draw(form) {
+      if (!this._place || this._views.has(form)) return;
+      var place = this._place(form);
+      if (!place) return;
+      this._views.set(form, F.draw(form, place));
+    }
+
+    /** A form was closed: it leaves its place. */
+    _undraw(form) {
+      var view = this._views.get(form);
+      if (!view) return;
+      this._views.delete(form);
+      view.remove();
     }
 
     /** "Dim b As Button", "Dim c As Container": any control type, or interface of controls. */
@@ -227,10 +264,10 @@
 
   F.DESIGNERS = DESIGNERS;
   F.Forms = Forms;
-  /** Makes a forms runtime. */
-  F.create = function () {
-    return new Forms();
+  /** Makes a forms runtime. "options" may give "place", a function (form) that gives the element of a page a form is drawn in. */
+  F.create = function (options) {
+    return new Forms(options);
   };
   /** The files of the forms runtime, in load order, for a program that serves them to a browser; forms.js at the root adds FOLDER. */
-  F.FILES = ['model.js', 'palette.js', 'forms.js'];
+  F.FILES = ['model.js', 'palette.js', 'view.js', 'forms.js'];
 })(typeof globalThis !== 'undefined' ? globalThis : this);

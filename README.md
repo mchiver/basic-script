@@ -173,7 +173,7 @@ A script cannot reach JavaScript by itself: not the constructors every object le
 
 ```
 npm test                 the engine under Node: unit tests, 1,275 conformance programs, the examples of the reference, the walls, the gate
-npm run test:browser     the same conformance programs in a browser
+npm run test:browser     the same conformance programs in a browser, and the forms drawn in one
 ```
 
 The browser tests use Playwright (`npm install`, then `npx playwright install chromium`). To use a browser that is already installed, set `BROWSER_CHANNEL` to `chrome` or `msedge`.
@@ -184,7 +184,7 @@ The browser tests use Playwright (`npm install`, then `npx playwright install ch
 |---|---|
 | `engine/` | The nine files of the engine. `engine/basic.js` says what each holds. |
 | `index.js` | The way in under Node. |
-| `forms/`, `forms.js` | The forms runtime: what a control is, and the default palette of controls. A program that wants forms loads it beside the engine; it does not draw yet. `forms.js` is the way in under Node. |
+| `forms/`, `forms.js` | The forms runtime: what a control is, the default palette of controls, and what draws a form in a place of a page, with its stylesheet `forms/forms.css`. A program that wants forms loads it beside the engine. `forms.js` is the way in under Node. Open `forms/gallery.html` in a browser to see every control. |
 | `bin/basic.js` | The command-line runner. |
 | `docs/language.md` | The language reference. |
 | `docs/forms.md` | How a program turns forms on, and the palette. |

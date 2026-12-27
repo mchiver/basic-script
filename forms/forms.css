@@ -1,0 +1,353 @@
+/*
+ * BasicScript forms: the look of the form and the controls of the default palette, as
+ * forms/view.js draws them. A page that shows forms links this file.
+ *
+ * Every rule is under .bs-form, the class of a form's element, so that the page around a
+ * form and the form do not restyle each other. The look is plain, and light or dark as the
+ * computer is set. The colours are the variables at the top: a page that wants another look
+ * sets them on .bs-form after this file.
+ */
+
+.bs-form {
+  --bs-gap: 12px;
+  --bs-radius: 6px;
+  --bs-text: #1c1e21;
+  --bs-muted: #667085;
+  --bs-back: #ffffff;
+  --bs-field: #ffffff;
+  --bs-line: #c9ced6;
+  --bs-focus: #2f6fed;
+  --bs-primary: #2f6fed;
+  --bs-secondary: #667085;
+  --bs-success: #1f8a4c;
+  --bs-danger: #d1383d;
+  --bs-warning: #c98a00;
+  --bs-info: #1287a8;
+  --bs-light: #eef0f3;
+  --bs-dark: #2b2f36;
+  --bs-on-colour: #ffffff;
+  --bs-on-light: #1c1e21;
+
+  color-scheme: light dark;
+  container-type: inline-size;
+  box-sizing: border-box;
+  padding: var(--bs-gap);
+  font: 14px/1.45 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  color: var(--bs-text);
+  background: var(--bs-back);
+  text-align: left;
+}
+
+@media (prefers-color-scheme: dark) {
+  .bs-form {
+    --bs-text: #e6e8eb;
+    --bs-muted: #9aa3b2;
+    --bs-back: #1e2025;
+    --bs-field: #2a2d34;
+    --bs-line: #4a4f5a;
+    --bs-focus: #7aa5ff;
+    --bs-primary: #4f86f7;
+    --bs-secondary: #7b8494;
+    --bs-success: #3aa869;
+    --bs-danger: #e2575b;
+    --bs-warning: #d9a021;
+    --bs-info: #2ea3c4;
+    --bs-light: #3a3e47;
+    --bs-dark: #111317;
+    --bs-on-light: #e6e8eb;
+  }
+}
+
+.bs-form *,
+.bs-form *::before,
+.bs-form *::after {
+  box-sizing: border-box;
+}
+
+.bs-form[hidden],
+.bs-form [hidden] {
+  display: none !important;
+}
+
+/* ---- The form and the containers ---- */
+
+.bs-form .bs-title {
+  margin: 0 0 var(--bs-gap);
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.bs-form .bs-body,
+.bs-form .bs-composite,
+.bs-form .bs-container,
+.bs-form .bs-column {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--bs-gap);
+  min-width: 0;
+}
+
+.bs-form .bs-panel.bs-boxed {
+  padding: var(--bs-gap);
+  border: 1px solid var(--bs-line);
+  border-radius: var(--bs-radius);
+}
+
+.bs-form .bs-caption {
+  margin-bottom: var(--bs-gap);
+  font-weight: 600;
+}
+
+.bs-form .bs-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--bs-gap);
+}
+
+.bs-form .bs-layout {
+  position: relative;
+  display: grid;
+  gap: var(--bs-gap);
+  align-items: start;
+  grid-auto-rows: auto;
+}
+
+.bs-form .bs-layout > .bs-control {
+  min-width: 0;
+}
+
+/* On a narrow form the columns of a Row, and the cells of a Layout that says Stack, go one below the other. */
+@container (max-width: 520px) {
+  .bs-form .bs-row > .bs-column {
+    flex: 1 1 100% !important;
+  }
+
+  .bs-form .bs-layout.bs-stack {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+/* ---- Text ---- */
+
+.bs-form .bs-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.bs-form .bs-text[data-style='heading'] {
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.bs-form .bs-text[data-style='subheading'] {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.bs-form .bs-text[data-style='muted'] {
+  color: var(--bs-muted);
+}
+
+/* ---- Inputs ---- */
+
+.bs-form .bs-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.bs-form .bs-label {
+  font-weight: 500;
+}
+
+.bs-form .bs-label.bs-required::after {
+  content: ' *';
+  color: var(--bs-danger);
+}
+
+.bs-form .bs-input {
+  width: 100%;
+  min-height: 32px;
+  margin: 0;
+  padding: 5px 8px;
+  border: 1px solid var(--bs-line);
+  border-radius: var(--bs-radius);
+  font: inherit;
+  color: var(--bs-text);
+  background: var(--bs-field);
+}
+
+.bs-form textarea.bs-input {
+  resize: vertical;
+}
+
+.bs-form select.bs-list[size] {
+  height: 100%;
+  min-height: 96px;
+  padding: 2px;
+}
+
+.bs-form .bs-number {
+  text-align: right;
+}
+
+.bs-form .bs-input::placeholder {
+  color: var(--bs-muted);
+}
+
+.bs-form .bs-input:read-only:not(select) {
+  background: var(--bs-light);
+}
+
+.bs-form .bs-input.bs-invalid {
+  border-color: var(--bs-danger);
+}
+
+.bs-form .bs-error {
+  font-size: 12.5px;
+  color: var(--bs-danger);
+}
+
+.bs-form .bs-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.bs-form .bs-check input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--bs-primary);
+}
+
+.bs-form .bs-disabled > .bs-check {
+  cursor: default;
+}
+
+.bs-form .bs-input:focus-visible,
+.bs-form .bs-button:focus-visible,
+.bs-form .bs-check input:focus-visible {
+  outline: 2px solid var(--bs-focus);
+  outline-offset: 1px;
+}
+
+.bs-form .bs-input:disabled,
+.bs-form .bs-button:disabled,
+.bs-form .bs-disabled > .bs-label,
+.bs-form .bs-disabled > .bs-check,
+.bs-form .bs-text.bs-disabled {
+  opacity: 0.55;
+}
+
+/* ---- Buttons ---- */
+
+.bs-form .bs-button {
+  --bs-colour: var(--bs-primary);
+  --bs-on: var(--bs-on-colour);
+  align-self: flex-start;
+  min-height: 32px;
+  margin: 0;
+  padding: 5px 14px;
+  border: 1px solid var(--bs-colour);
+  border-radius: var(--bs-radius);
+  font: inherit;
+  font-weight: 500;
+  color: var(--bs-on);
+  background: var(--bs-colour);
+  cursor: pointer;
+}
+
+.bs-form .bs-button:disabled {
+  cursor: default;
+}
+
+.bs-form .bs-button:hover:not(:disabled) {
+  filter: brightness(0.93);
+}
+
+.bs-form .bs-button:active:not(:disabled) {
+  filter: brightness(0.86);
+}
+
+.bs-form .bs-button[data-style$='secondary'] { --bs-colour: var(--bs-secondary); }
+.bs-form .bs-button[data-style$='success'] { --bs-colour: var(--bs-success); }
+.bs-form .bs-button[data-style$='danger'] { --bs-colour: var(--bs-danger); }
+.bs-form .bs-button[data-style$='warning'] { --bs-colour: var(--bs-warning); }
+.bs-form .bs-button[data-style$='info'] { --bs-colour: var(--bs-info); }
+.bs-form .bs-button[data-style$='light'] { --bs-colour: var(--bs-light); --bs-on: var(--bs-on-light); }
+.bs-form .bs-button[data-style$='dark'] { --bs-colour: var(--bs-dark); }
+
+.bs-form .bs-button[data-style^='outline-'] {
+  color: var(--bs-colour);
+  background: transparent;
+}
+
+.bs-form .bs-button[data-style='outline-light'],
+.bs-form .bs-button[data-style='outline-dark'] {
+  color: var(--bs-text);
+  border-color: var(--bs-line);
+}
+
+.bs-form .bs-button[data-style^='outline-']:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--bs-colour) 14%, transparent);
+  filter: none;
+}
+
+.bs-form .bs-button[data-style='link'] {
+  padding-left: 0;
+  padding-right: 0;
+  border-color: transparent;
+  color: var(--bs-primary);
+  background: transparent;
+  text-decoration: underline;
+}
+
+/* ---- Alerts ---- */
+
+.bs-form .bs-alert {
+  --bs-colour: var(--bs-info);
+  padding: 8px 12px;
+  border: 1px solid color-mix(in srgb, var(--bs-colour) 45%, transparent);
+  border-left-width: 4px;
+  border-left-color: var(--bs-colour);
+  border-radius: var(--bs-radius);
+  background: color-mix(in srgb, var(--bs-colour) 12%, transparent);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.bs-form .bs-alert[data-style='primary'] { --bs-colour: var(--bs-primary); }
+.bs-form .bs-alert[data-style='secondary'] { --bs-colour: var(--bs-secondary); }
+.bs-form .bs-alert[data-style='success'] { --bs-colour: var(--bs-success); }
+.bs-form .bs-alert[data-style='danger'] { --bs-colour: var(--bs-danger); }
+.bs-form .bs-alert[data-style='warning'] { --bs-colour: var(--bs-warning); }
+.bs-form .bs-alert[data-style='light'] { --bs-colour: var(--bs-line); }
+.bs-form .bs-alert[data-style='dark'] { --bs-colour: var(--bs-text); }
+
+/* ---- What has no look of its own, and a form drawn for a designer ---- */
+
+.bs-form .bs-unknown {
+  padding: 8px 12px;
+  border: 1px dashed var(--bs-line);
+  border-radius: var(--bs-radius);
+  color: var(--bs-muted);
+}
+
+.bs-form.bs-design .bs-body:empty,
+.bs-form.bs-design .bs-row:empty,
+.bs-form.bs-design .bs-column:empty,
+.bs-form.bs-design .bs-composite:empty,
+.bs-form.bs-design .bs-layout:empty {
+  min-height: 32px;
+  border: 1px dashed var(--bs-line);
+  border-radius: var(--bs-radius);
+}

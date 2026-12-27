@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:,">
+  <title>BasicScript forms: the controls</title>
+  <link rel="stylesheet" href="forms.css">
+  <style>
+    /* The page around the forms. The look of the forms themselves is forms.css. */
+    :root { color-scheme: light dark; --edge: #c9ced6; --soft: #667085; --page: #f4f5f7; --card: #ffffff; --ink: #1c1e21; }
+    @media (prefers-color-scheme: dark) {
+      :root { --edge: #4a4f5a; --soft: #9aa3b2; --page: #15171b; --card: #1e2025; --ink: #e6e8eb; }
+    }
+    body { margin: 0; padding: 24px; font: 14px/1.45 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; color: var(--ink); background: var(--page); }
+    h1 { margin: 0 0 4px; font-size: 22px; }
+    h2 { margin: 0; font-size: 16px; }
+    p { margin: 4px 0 12px; }
+    .lead, .about { color: var(--soft); }
+    #types { display: grid; grid-template-columns: repeat(auto-fill, minmax(600px, 1fr)); align-items: start; gap: 16px; margin: 20px 0 32px; }
+    .card, #program { padding: 16px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); min-width: 0; }
+    .place { border: 1px dashed var(--edge); border-radius: 6px; overflow: hidden; }
+    .said { min-height: 1.45em; margin: 6px 0; color: #d1383d; }
+    .properties { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 16px; }
+    .property { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
+    .property span { color: var(--soft); }
+    .property input:not([type=checkbox]), .property select { width: 55%; min-width: 0; padding: 3px 6px; border: 1px solid var(--edge); border-radius: 4px; font: inherit; color: inherit; background: transparent; }
+    .events { height: 7.5em; margin: 12px 0 0; padding: 6px 6px 6px 28px; overflow: auto; border-top: 1px solid var(--edge); font: 12.5px/1.4 ui-monospace, Consolas, monospace; color: var(--soft); }
+    #program .sides { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+    #source { width: 100%; height: 520px; box-sizing: border-box; padding: 8px; border: 1px solid var(--edge); border-radius: 6px; font: 12.5px/1.45 ui-monospace, Consolas, monospace; color: inherit; background: transparent; white-space: pre; tab-size: 4; }
+    #run { margin: 8px 0; padding: 5px 14px; font: inherit; }
+    #output { min-height: 3em; max-height: 10em; margin-top: 12px; padding: 6px 8px; overflow: auto; border: 1px solid var(--edge); border-radius: 6px; font: 12.5px/1.4 ui-monospace, Consolas, monospace; }
+    #output .error { color: #d1383d; }
+    @media (max-width: 900px) { #program .sides { grid-template-columns: minmax(0, 1fr); } }
+  </style>
+</head>
+<body>
+  <h1>BasicScript forms: the controls</h1>
+  <p class="lead">The form and the fourteen controls of the default palette, drawn by the forms runtime. Change a property and the control follows; use a control and its events are listed under it, the latest first.</p>
+
+  <main id="types"></main>
+
+  <section id="program">
+    <h2>A form written in BasicScript</h2>
+    <p class="about">A <code>Page</code> block with a <code>Control</code> block on it. Change the text and run it again.</p>
+    <div class="sides">
+      <div>
+        <textarea id="source" spellcheck="false"></textarea>
+        <button id="run" type="button">Run</button>
+      </div>
+      <div>
+        <div class="place" id="program-place"></div>
+        <div id="output" title="What the program prints, and its errors"></div>
+      </div>
+    </div>
+  </section>
+
+  <script src="../engine/basic.js"></script>
+  <script src="../engine/lexer.js"></script>
+  <script src="../engine/parser.js"></script>
+  <script src="../engine/builtins.js"></script>
+  <script src="../engine/classes.js"></script>
+  <script src="../engine/compiler.js"></script>
+  <script src="../engine/host.js"></script>
+  <script src="../engine/objects.js"></script>
+  <script src="../engine/vm.js"></script>
+  <script src="model.js"></script>
+  <script src="palette.js"></script>
+  <script src="view.js"></script>
+  <script src="forms.js"></script>
+  <script src="gallery.js"></script>
+</body>
+</html>

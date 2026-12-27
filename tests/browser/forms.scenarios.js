@@ -1,0 +1,762 @@
+/*
+ * Browser scenarios: the forms runtime drawing forms in a real browser (tests/browser/forms.html),
+ * with no host around it: each control of the palette drawn, properties seen as they change,
+ * what a person does reaching the controls, the Layout, and a form in its place.
+ */
+'use strict';
+
+const { scenario } = require('./run');
+
+/** Opens the page of the forms runtime, with helpers of its own under window.lab. */
+async function openForms(context, t, options) {
+  const page = await context.newPage();
+  page.problems = [];
+  page.on('pageerror', function (error) { page.problems.push('page error: ' + error.message); });
+  page.on('console', function (message) { if (message.type() === 'error') page.problems.push('console error: ' + message.text()); });
+  if (options && options.dark) await page.emulateMedia({ colorScheme: 'dark' });
+  await page.goto(t.base + 'tests/browser/forms.html');
+  await page.waitForFunction(function () { return window.BasicScript && BasicScript.forms && BasicScript.forms.draw; });
+  await page.evaluate(function () {
+    var lab = window.lab = { log: [], forms: null, form: null };
+    var place = document.getElementById('place');
+
+    function listen(forms) {
+      forms.controls.on('event', function (e) { lab.log.push(e.control.Name + '.' + e.event + (e.args.length ? '(' + e.args.join(', ') + ')' : '')); });
+      forms.controls.on('error', function (error, context) { lab.log.push('ERROR ' + error.message + ' | ' + context); });
+    }
+
+    /** A form made from a description, shown in the place of the page. */
+    lab.make = function (properties) {
+      lab.forms = BasicScript.forms.create({ place: function () { return place; } });
+      listen(lab.forms);
+      lab.form = lab.forms.controls.create('FormPage', 'Lab', properties);
+      lab.form.Show();
+    };
+
+    /** A program run, and its Page block "Home" made and shown. What it prints is in the log. */
+    lab.run = async function (source) {
+      lab.forms = BasicScript.forms.create({ place: function () { return place; } });
+      listen(lab.forms);
+      var runtime = lab.runtime = lab.forms.runtime({ host: { print: function (line) { lab.log.push('print ' + line); } } });
+      runtime.load(BasicScript.compile(source, { name: 'Home.bas' }));
+      await runtime.run();
+      lab.form = runtime.hostObjectOf(await runtime.create('Home', []));
+      lab.form.Show();
+    };
+
+    /** An element of a control: its own, or the first inside it that a selector finds. */
+    lab.el = function (name, selector) {
+      var element = lab.forms.viewOf(lab.form).elementOf(lab.form.Find(name) || lab.form);
+      return selector ? element.querySelector(selector) : element;
+    };
+
+    /** Where a control is, in whole pixels from the corner of the form: "left,top width x height". */
+    lab.at = function (name) {
+      var view = lab.forms.viewOf(lab.form);
+      var origin = view.rectOf(lab.form);
+      var rect = view.rectOf(lab.form.Find(name));
+      return Math.round(rect.left - origin.left) + ',' + Math.round(rect.top - origin.top) + ' ' + Math.round(rect.width) + 'x' + Math.round(rect.height);
+    };
+
+    /** What happened since this was last asked. */
+    lab.happened = function () {
+      return lab.log.splice(0);
+    };
+  });
+  return page;
+}
+
+/** Lets event procedures and checks that take a moment finish. */
+function settle(page) {
+  return page.evaluate(function () { return new Promise(function (resolve) { setTimeout(resolve, 30); }); });
+}
+
+scenario('forms: every control of the palette is drawn with its properties', async function (context, t) {
+  const assert = t.assert;
+  const page = await openForms(context, t);
+  const drawn = await page.evaluate(function () {
+    lab.make({ Title: 'Everything', controls: [
+      { type: 'Panel', name: 'pnl', Caption: 'A panel', controls: [
+        { type: 'Label', name: 'lbl', Caption: 'Two\nlines', Style: 'heading', ToolTip: 'a tip' },
+        { type: 'TextBox', name: 'txt', Label: 'Name', Placeholder: 'Your name', Text: 'Ann', Required: true },
+        { type: 'TextBox', name: 'txtSecret', Password: true },
+        { type: 'TextBox', name: 'txtNote', Multiline: true, Rows: 3, Text: 'a\nb' },
+        { type: 'NumberBox', name: 'num', Label: 'Amount', Value: 1234.5, NumberFormat: '#,##0.00' },
+        { type: 'DateBox', name: 'dat', Label: 'When', Value: '2026-12-14', Min: '2026-01-01' },
+        { type: 'CheckBox', name: 'chk', Caption: 'I agree', Value: true },
+        { type: 'ComboBox', name: 'cbo', Label: 'Colour', List: ['red', 'green'], ListIndex: 1 },
+        { type: 'ListBox', name: 'lst', List: ['one', 'two', 'three'] },
+        { type: 'Alert', name: 'alt', Text: 'Careful', Style: 'warning' },
+        { type: 'Button', name: 'btn', Caption: 'Save', Style: 'outline-danger' },
+        { type: 'Button', name: 'btnGone', Caption: 'Gone', Visible: false }
+      ] },
+      { type: 'Panel', name: 'pnlPlain' },
+      { type: 'Panel', name: 'pnlBorder', Border: true },
+      { type: 'Composite', name: 'cmp', controls: [{ type: 'Label', name: 'inner', Caption: 'inside' }] }
+    ] });
+    var text = function (name, selector) { return lab.el(name, selector).textContent; };
+    return {
+      form: [lab.el('Lab').className, text('Lab', '.bs-title'), lab.el('Lab').parentNode.id],
+      panels: [text('pnl', '.bs-caption'), lab.el('pnl').classList.contains('bs-boxed'), lab.el('pnlPlain').classList.contains('bs-boxed'), lab.el('pnlPlain', '.bs-caption').hidden, lab.el('pnlBorder').classList.contains('bs-boxed')],
+      label: [text('lbl'), lab.el('lbl').dataset.style, lab.el('lbl').title, getComputedStyle(lab.el('lbl')).whiteSpace],
+      text: [text('txt', 'label'), lab.el('txt', 'label').classList.contains('bs-required'), lab.el('txt', 'input').value, lab.el('txt', 'input').placeholder, lab.el('txt', 'input').type, lab.el('txt', 'label').htmlFor === lab.el('txt', 'input').id],
+      secret: [lab.el('txtSecret', 'input').type, lab.el('txtSecret', 'label').hidden],
+      note: [lab.el('txtNote', 'textarea').value, lab.el('txtNote', 'textarea').rows],
+      number: [lab.el('num', 'input').value, text('num', 'label')],
+      date: [lab.el('dat', 'input').type, lab.el('dat', 'input').value, lab.el('dat', 'input').min, lab.el('dat', 'input').max],
+      check: [lab.el('chk', 'input').checked, text('chk', 'span')],
+      combo: [Array.from(lab.el('cbo', 'select').options).map(function (o) { return o.text; }), lab.el('cbo', 'select').value, lab.el('cbo', 'select').size],
+      list: [Array.from(lab.el('lst', 'select').options).map(function (o) { return o.text; }), lab.el('lst', 'select').selectedIndex, lab.el('lst', 'select').size],
+      alert: [text('alt'), lab.el('alt').dataset.style, lab.el('alt').getAttribute('role')],
+      button: [text('btn'), lab.el('btn').dataset.style, lab.el('btn').localName, lab.el('btn').type],
+      gone: [lab.el('btnGone').hidden, getComputedStyle(lab.el('btnGone')).display],
+      composite: [lab.el('cmp').className, lab.el('cmp').querySelector('[data-name=inner]').parentNode === lab.el('cmp')],
+      names: Array.from(lab.el('pnl', '.bs-body').children).map(function (e) { return e.dataset.type + ' ' + e.dataset.name; }).slice(0, 3)
+    };
+  });
+  assert.deepEqual(drawn, {
+    form: ['bs-form bs-control', 'Everything', 'place'],
+    panels: ['A panel', true, false, true, true],
+    label: ['Two\nlines', 'heading', 'a tip', 'pre-wrap'],
+    text: ['Name', true, 'Ann', 'Your name', 'text', true],
+    secret: ['password', true],
+    note: ['a\nb', 3],
+    number: ['1,234.50', 'Amount'],
+    date: ['date', '2026-12-14', '2026-01-01', ''],
+    check: [true, 'I agree'],
+    combo: [['', 'red', 'green'], 'green', 0],
+    list: [['one', 'two', 'three'], -1, 6],
+    alert: ['Careful', 'warning', 'alert'],
+    button: ['Save', 'outline-danger', 'button', 'button'],
+    gone: [true, 'none'],
+    composite: ['bs-composite bs-control', true],
+    names: ['Label lbl', 'TextBox txt', 'TextBox txtSecret']
+  });
+  assert.deepEqual(page.problems, []);
+});
+
+scenario('forms: a property set by a script is seen at once, and only that control is drawn again', async function (context, t) {
+  const assert = t.assert;
+  const page = await openForms(context, t);
+  await page.evaluate(function () {
+    lab.make({ Title: 'Before', controls: [
+      { type: 'TextBox', name: 'txt', Label: 'Name' },
+      { type: 'Button', name: 'btn', Caption: 'Go' },
+      { type: 'Label', name: 'lbl', Caption: 'text' },
+      { type: 'Alert', name: 'alt', Text: 'note' },
+      { type: 'ComboBox', name: 'cbo', List: ['a', 'b'] },
+      { type: 'CheckBox', name: 'chk', Caption: 'Tick' }
+    ] });
+    window.before = { txt: lab.el('txt'), input: lab.el('txt', 'input'), btn: lab.el('btn'), form: lab.el('Lab') };
+  });
+  await page.focus('[data-name=txt] input');
+  await page.keyboard.type('typing');
+  const seen = await page.evaluate(function () {
+    var form = lab.form;
+    form.Title = 'After';
+    form.btn.Caption = 'Went';
+    form.btn.Style = 'success';
+    form.btn.ToolTip = 'done';
+    form.lbl.Caption = 'changed';
+    form.lbl.Style = 'muted';
+    form.alt.Text = 'saved';
+    form.alt.Style = 'success';
+    form.cbo.AddItem('c');
+    form.cbo.Text = 'c';
+    form.chk.Value = true;
+    form.txt.Label = 'Full name';
+    form.txt.Placeholder = 'here';
+    return {
+      title: lab.el('Lab', '.bs-title').textContent,
+      button: [lab.el('btn').textContent, lab.el('btn').dataset.style, lab.el('btn').title],
+      label: [lab.el('lbl').textContent, lab.el('lbl').dataset.style],
+      alert: [lab.el('alt').textContent, lab.el('alt').dataset.style],
+      combo: [lab.el('cbo', 'select').options.length, lab.el('cbo', 'select').value],
+      check: lab.el('chk', 'input').checked,
+      text: [lab.el('txt', 'label').textContent, lab.el('txt', 'input').placeholder, lab.el('txt', 'input').value],
+      sameElements: [lab.el('txt') === before.txt, lab.el('txt', 'input') === before.input, lab.el('btn') === before.btn, lab.el('Lab') === before.form],
+      focusKept: document.activeElement === before.input
+    };
+  });
+  assert.deepEqual(seen, {
+    title: 'After',
+    button: ['Went', 'success', 'done'],
+    label: ['changed', 'muted'],
+    alert: ['saved', 'success'],
+    combo: [4, 'c'],
+    check: true,
+    text: ['Full name', 'here', 'typing'],
+    sameElements: [true, true, true, true],
+    focusKept: true
+  });
+  // The title can be hidden, and a text box can change between one line and several.
+  const more = await page.evaluate(function () {
+    lab.form.ShowTitle = false;
+    lab.form.txt.Multiline = true;
+    lab.form.txt.Text = 'one\ntwo';
+    var box = lab.el('txt', '.bs-input');
+    return [lab.el('Lab', '.bs-title').hidden, box.localName, box.value, lab.el('txt', 'label').htmlFor === box.id];
+  });
+  assert.deepEqual(more, [true, 'textarea', 'one\ntwo', true]);
+  assert.deepEqual(page.problems, []);
+});
+
+const NOTES = [
+  'Option Explicit',
+  'Page Home',
+  '    Title = "Notes"',
+  '    TextBox txtNote',
+  '        Label = "Note"',
+  '    End TextBox',
+  '    CheckBox chkDone',
+  '        Caption = "Done"',
+  '    End CheckBox',
+  '    ListBox lstNotes',
+  '    End ListBox',
+  '    Button btnAdd',
+  '        Caption = "Add"',
+  '    End Button',
+  '    Label lblCount',
+  '    End Label',
+  '',
+  '    Sub btnAdd_Click()',
+  '        lstNotes.AddItem txtNote.Text & IIf(chkDone.Value, " (done)", "")',
+  '        lblCount.Caption = lstNotes.ListCount & " notes"',
+  '        txtNote.Text = ""',
+  '        txtNote.SetFocus',
+  '    End Sub',
+  '',
+  '    Sub txtNote_Enter()',
+  '        btnAdd_Click',
+  '    End Sub',
+  '',
+  '    Sub chkDone_Click()',
+  '        Debug.Print "done is " & chkDone.Value',
+  '    End Sub',
+  '',
+  '    Sub lstNotes_Click()',
+  '        Title = "Chosen: " & lstNotes.Text',
+  '    End Sub',
+  '',
+  '    Sub txtNote_KeyDown(ByVal key As String, ByVal modifiers As String)',
+  '        If key = "F2" Then Debug.Print "F2 with " & modifiers',
+  '    End Sub',
+  'End Page'
+].join('\n');
+
+scenario('forms: typing, clicking, keys and the focus reach the control and its event procedures', async function (context, t) {
+  const assert = t.assert;
+  const page = await openForms(context, t);
+  await page.evaluate(function (source) { return lab.run(source); }, NOTES);
+  assert.deepEqual(await page.evaluate(function () { return lab.happened(); }), ['Home.Load']);
+
+  await page.click('[data-name=txtNote] label');            // the caption hands the click on to its box
+  await page.keyboard.type('milk');
+  await page.keyboard.press('Shift+F2');
+  await page.click('[data-name=chkDone] span');
+  await page.click('[data-name=btnAdd]');
+  await settle(page);
+  assert.deepEqual(await page.evaluate(function () { return lab.happened(); }), [
+    'txtNote.GotFocus', 'txtNote.Click',
+    'txtNote.KeyDown(m, )', 'txtNote.Change', 'txtNote.KeyDown(i, )', 'txtNote.Change', 'txtNote.KeyDown(l, )', 'txtNote.Change', 'txtNote.KeyDown(k, )', 'txtNote.Change',
+    'txtNote.KeyDown(Shift, Shift)', 'print F2 with Shift', 'txtNote.KeyDown(F2, Shift)',
+    'txtNote.LostFocus', 'chkDone.GotFocus', 'chkDone.Change', 'print done is True', 'chkDone.Click',
+    // The procedure of the button gives the focus back to the box before it ends; an event is listed when its procedures have run.
+    'chkDone.LostFocus', 'btnAdd.GotFocus', 'btnAdd.LostFocus', 'txtNote.GotFocus', 'btnAdd.Click'
+  ]);
+  assert.deepEqual(await page.evaluate(function () {
+    return [Array.from(lab.el('lstNotes', 'select').options).map(function (o) { return o.text; }), lab.el('lblCount').textContent, lab.el('txtNote', 'input').value, document.activeElement === lab.el('txtNote', 'input')];
+  }), [['milk (done)'], '1 notes', '', true]);
+
+  // Enter in a text box of one line, a choice in a list, and a double click.
+  await page.keyboard.type('eggs');
+  await page.keyboard.press('Enter');
+  await settle(page);
+  await page.selectOption('[data-name=lstNotes] select', 'eggs (done)');
+  await page.dblclick('[data-name=lblCount]');
+  await settle(page);
+  const log = await page.evaluate(function () { return lab.happened(); });
+  assert.deepEqual(log.filter(function (line) { return !/KeyDown|Change|Focus/.test(line) || /lst/.test(line); }), ['txtNote.Enter', 'lstNotes.Change', 'lstNotes.Click', 'lblCount.Click', 'lblCount.Click', 'lblCount.DblClick']);
+  assert.deepEqual(await page.evaluate(function () { return [lab.el('Lab', '.bs-title').textContent, lab.form.lstNotes.ListIndex, lab.el('lblCount').textContent]; }), ['Chosen: eggs (done)', 1, '2 notes']);
+  assert.deepEqual(page.problems, []);
+});
+
+scenario('forms: an event procedure that fails is reported, and the form goes on', async function (context, t) {
+  const assert = t.assert;
+  const page = await openForms(context, t);
+  await page.evaluate(function (source) { return lab.run(source); }, [
+    'Page Home',
+    '    Button btn',
+    '        Caption = "Go"',
+    '    End Button',
+    '    Public Clicks As Long',
+    '    Sub btn_Click()',
+    '        Clicks = Clicks + 1',
+    '        btn.Caption = "Clicked " & Clicks',
+    '        If Clicks = 1 Then Err.Raise 5',
+    '    End Sub',
+    'End Page'
+  ].join('\n'));
+  await page.click('[data-name=btn]');
+  await settle(page);
+  await page.click('[data-name=btn]');
+  await settle(page);
+  const log = await page.evaluate(function () { return lab.happened(); });
+  assert.equal(log.filter(function (line) { return /^ERROR/.test(line); }).length, 1);
+  assert.match(log.join('\n'), /ERROR .* \| in a handler for btn Click/);
+  assert.equal(await page.evaluate(function () { return lab.el('btn').textContent; }), 'Clicked 2');
+  assert.deepEqual(page.problems, []);
+});
+
+scenario('forms: leaving an input that was changed checks it, and what is wrong is shown beside it', async function (context, t) {
+  const assert = t.assert;
+  const page = await openForms(context, t);
+  await page.evaluate(function () {
+    lab.make({ controls: [
+      { type: 'TextBox', name: 'txt', Label: 'Name', Required: true },
+      { type: 'NumberBox', name: 'num', Min: 0, Max: 10 },
+      { type: 'DateBox', name: 'dat', Min: '2026-01-01' },
+      { type: 'Button', name: 'btn', Caption: 'Elsewhere' }
+    ] });
+  });
+  const shown = function () {
+    return page.evaluate(function () {
+      return ['txt', 'num', 'dat'].map(function (name) {
+        var error = lab.el(name, '.bs-error');
+        return name + ': ' + (error.hidden ? '' : error.textContent) + (lab.el(name, '.bs-input').classList.contains('bs-invalid') ? ' !' : '');
+      });
+    });
+  };
+  // Passing through changes nothing.
+  await page.focus('[data-name=txt] input');
+  await page.focus('[data-name=num] input');
+  await page.focus('[data-name=btn]');
+  await settle(page);
+  assert.deepEqual(await shown(), ['txt: ', 'num: ', 'dat: ']);
+
+  await page.fill('[data-name=txt] input', 'x');
+  await page.fill('[data-name=txt] input', '');
+  await page.fill('[data-name=num] input', '12');
+  await page.focus('[data-name=dat] input');
+  await page.keyboard.type('12');                           // half a date
+  await page.focus('[data-name=btn]');
+  await settle(page);
+  assert.deepEqual(await shown(), ['txt: This is required. !', 'num: This must be from 0 to 10. !', 'dat: Enter a date. !']);
+
+  await page.fill('[data-name=txt] input', 'Ann');
+  await page.fill('[data-name=num] input', 'abc');
+  await page.fill('[data-name=dat] input', '2025-06-01');
+  await page.focus('[data-name=btn]');
+  await settle(page);
+  const early = await shown();
+  assert.deepEqual(early.slice(0, 2), ['txt: ', 'num: Enter a number. !']);
+  assert.match(early[2], /^dat: This must be .* or later\. !$/);
+
+  // Validate of the form checks all, shows what is wrong, and goes to the first that is.
+  const result = await page.evaluate(async function () {
+    lab.form.num.Value = 5;
+    lab.form.dat.Value = '2026-03-01';
+    lab.form.txt.Text = '';
+    var ok = await lab.form.Validate();
+    return [ok, document.activeElement === lab.el('txt', 'input'), lab.el('txt', 'input').getAttribute('aria-invalid'), lab.el('txt', 'input').getAttribute('aria-describedby') === lab.el('txt', '.bs-error').id];
+  });
+  assert.deepEqual(result, [false, true, 'true', true]);
+  assert.deepEqual(await shown(), ['txt: This is required. !', 'num: ', 'dat: ']);
+  assert.deepEqual(page.problems, []);
+});
+
+scenario('forms: a NumberBox shows what is typed while the person is in it, and the number formatted when not', async function (context, t) {
+  const assert = t.assert;
+  const page = await openForms(context, t);
+  await page.evaluate(function () {
+    lab.make({ controls: [
+      { type: 'NumberBox', name: 'num', Decimals: 1, Increment: 0.5, NumberFormat: '#,##0.00', Placeholder: 'amount' },
+      { type: 'NumberBox', name: 'plain' },
+      { type: 'Button', name: 'btn', Caption: 'Elsewhere' }
+    ] });
+  });
+  const state = function () {
+    return page.evaluate(function () { return [lab.el('num', 'input').value, lab.form.num.Value === undefined ? 'Empty' : lab.form.num.Value]; });
+  };
+  assert.deepEqual(await page.evaluate(function () { return [lab.el('num', 'input').placeholder, lab.el('num', 'input').getAttribute('inputmode')]; }), ['amount', 'decimal']);
+  await page.focus('[data-name=num] input');
+  await page.keyboard.type('1234.56');
+  assert.deepEqual(await state(), ['1234.56', 1234.6]);
+  await page.keyboard.press('ArrowUp');
+  assert.deepEqual(await state(), ['1235.1', 1235.1]);
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowDown');
+  assert.deepEqual(await state(), ['1234.1', 1234.1]);
+  await page.focus('[data-name=btn]');
+  assert.deepEqual(await state(), ['1,234.10', 1234.1]);
+  await page.focus('[data-name=num] input');
+  assert.deepEqual(await state(), ['1234.1', 1234.1]);
+  await page.evaluate(function () { lab.form.num.Value = 7; lab.form.plain.Value = 2.5; });
+  assert.deepEqual(await state(), ['7', 7]);
+  await page.focus('[data-name=btn]');
+  assert.deepEqual(await state(), ['7.00', 7]);
+  assert.equal(await page.evaluate(function () { return lab.el('plain', 'input').value; }), '2.5');
+  await page.focus('[data-name=num] input');
+  await page.keyboard.press('Control+A');
+  await page.keyboard.press('Delete');
+  assert.deepEqual(await state(), ['', 'Empty']);
+  assert.deepEqual(page.problems, []);
+});
+
+scenario('forms: a ComboBox and a ListBox follow their list and their selection both ways', async function (context, t) {
+  const assert = t.assert;
+  const page = await openForms(context, t);
+  await page.evaluate(function () {
+    lab.make({ controls: [
+      { type: 'ComboBox', name: 'cbo', Label: 'Colour', List: ['red', 'green', 'blue'] },
+      { type: 'ListBox', name: 'lst', List: ['one', 'two'] }
+    ] });
+  });
+  const state = function () {
+    return page.evaluate(function () {
+      return ['cbo', 'lst'].map(function (name) {
+        var select = lab.el(name, 'select');
+        return [Array.from(select.options).map(function (o) { return o.text; }).join('|'), select.selectedIndex, lab.form[name].ListIndex, lab.form[name].Text];
+      });
+    });
+  };
+  assert.deepEqual(await state(), [['|red|green|blue', 0, -1, ''], ['one|two', -1, -1, '']]);
+  await page.selectOption('[data-name=cbo] select', 'green');
+  await page.selectOption('[data-name=lst] select', 'two');
+  assert.deepEqual(await state(), [['|red|green|blue', 2, 1, 'green'], ['one|two', 1, 1, 'two']]);
+  assert.deepEqual(await page.evaluate(function () { return lab.happened().filter(function (line) { return !/Focus|Load/.test(line); }); }), ['cbo.Change', 'cbo.Click', 'lst.Change', 'lst.Click']);
+  await page.selectOption('[data-name=cbo] select', '');     // nothing chosen
+  assert.deepEqual((await state())[0], ['|red|green|blue', 0, -1, '']);
+  await page.evaluate(function () {
+    lab.form.cbo.Text = 'blue';
+    lab.form.cbo.AddItem('first', 0);
+    lab.form.lst.RemoveItem(1);
+    lab.form.lst.AddItem('three');
+    lab.form.lst.ListIndex = 1;
+  });
+  assert.deepEqual(await state(), [['|first|red|green|blue', 4, 3, 'blue'], ['one|three', 1, 1, 'three']]);
+  await page.dblclick('[data-name=lst] option >> nth=0');
+  assert.deepEqual(await page.evaluate(function () { return lab.happened().filter(function (line) { return /DblClick/.test(line); }); }), ['lst.DblClick']);
+  await page.evaluate(function () { lab.form.cbo.Clear(); });
+  assert.deepEqual((await state())[0], ['', 0, -1, '']);
+  assert.deepEqual(page.problems, []);
+});
+
+scenario('forms: a Layout puts its controls in cells, ranges, the next free cell and exact places', async function (context, t) {
+  const assert = t.assert;
+  const page = await openForms(context, t);
+  await page.evaluate(function () {
+    lab.make({ ShowTitle: false, controls: [
+      { type: 'Layout', name: 'lay', Columns: '200, *, 2*', Rows: '40, 60', controls: [
+        { type: 'ListBox', name: 'lst', Cell: 'A1:A3' },
+        { type: 'Label', name: 'one', Caption: 'one' },
+        { type: 'Label', name: 'wide', Caption: 'wide', Cell: 'B2:C2' },
+        { type: 'Label', name: 'two', Caption: 'two' },
+        { type: 'Label', name: 'three', Caption: 'three', Height: 30 },
+        { type: 'Button', name: 'loose', Caption: 'loose', X: '50%', Y: 5 },
+        { type: 'Button', name: 'pinned', Caption: 'pinned', Cell: 'C3', X: 10, Y: 4, Width: 100 }
+      ] }
+    ] });
+  });
+  const places = function (names) {
+    return page.evaluate(function (list) { return list.map(function (name) { return name + ' ' + lab.at(name); }); }, names);
+  };
+  // The form is 800 wide with 12 around it: the layout is 776, its gaps 12, so the shares are 184 and 368.
+  assert.deepEqual(await page.evaluate(function () { return [lab.el('lay').style.gridTemplateColumns, lab.el('lay').style.gridTemplateRows, lab.at('lay').split(' ')[0]]; }),
+    ['200px minmax(0px, 1fr) minmax(0px, 2fr)', '40px 60px', '12,12']);
+  const first = await places(['lst', 'one', 'wide', 'two', 'three', 'loose', 'pinned']);
+  assert.deepEqual(first.map(function (line) { return line.split(' ').slice(0, 2).join(' '); }),
+    ['lst 12,12', 'one 224,12', 'wide 224,64', 'two 420,12', 'three 224,136', 'loose 400,17', 'pinned 430,140']);
+  assert.match(first[0], / 200x\d+$/);
+  assert.match(first[2], / 564x\d+$/, 'a range takes its cells and the gap between them');
+  assert.match(first[4], / 184x30$/);
+  assert.match(first[6], / 100x\d+$/);
+
+  // A hidden control leaves its cell free; a control can be moved; columns can change.
+  await page.evaluate(function () { lab.form.one.Visible = false; });
+  assert.deepEqual((await places(['two']))[0].split(' ')[1], '224,12');
+  await page.evaluate(function () { lab.form.one.Visible = true; lab.form.wide.Cell = 'B4'; lab.form.lay.Columns = '100, 100, 100'; lab.form.lay.Rows = ''; });
+  const second = await places(['one', 'two', 'wide']);
+  assert.deepEqual(second.map(function (line) { return line.split(' ')[1].split(',')[0]; }), ['124', '236', '124']);
+
+  // With no columns said, there are as many equal ones as the cells in use need.
+  await page.evaluate(function () { lab.form.lay.Columns = ''; });
+  assert.equal(await page.evaluate(function () { return lab.el('lay').style.gridTemplateColumns; }), 'repeat(3, minmax(0px, 1fr))');
+  assert.deepEqual(page.problems, []);
+});
+
+scenario('forms: the columns of a Row share its width in twelfths, and go one below the other on a narrow form', async function (context, t) {
+  const assert = t.assert;
+  const page = await openForms(context, t);
+  await page.evaluate(function () {
+    lab.make({ ShowTitle: false, controls: [
+      { type: 'Row', name: 'row', controls: [
+        { type: 'Column', name: 'a', Width: 3, controls: [{ type: 'Label', name: 'la', Caption: 'a' }] },
+        { type: 'Column', name: 'b', Width: 6, controls: [{ type: 'Label', name: 'lb', Caption: 'b' }] },
+        { type: 'Column', name: 'c', controls: [{ type: 'Label', name: 'lc', Caption: 'c' }] }
+      ] },
+      { type: 'Layout', name: 'lay', Columns: '*, *', controls: [{ type: 'Label', name: 'g1', Caption: 'g1' }, { type: 'Label', name: 'g2', Caption: 'g2' }] },
+      { type: 'Layout', name: 'kept', Columns: '*, *', Stack: false, controls: [{ type: 'Label', name: 'k1', Caption: 'k1' }, { type: 'Label', name: 'k2', Caption: 'k2' }] }
+    ] });
+  });
+  const lefts = function (names) {
+    return page.evaluate(function (list) { return list.map(function (name) { return lab.at(name).split(' ')[0]; }); }, names);
+  };
+  // 776 across, two gaps of 12: three and six twelfths of the row, less their part of the gaps.
+  assert.deepEqual(await page.evaluate(function () { return ['a', 'b', 'c'].map(function (name) { return lab.at(name).split(' ')[1].split('x')[0]; }); }), ['185', '382', '185']);
+  const wide = await lefts(['a', 'b', 'c', 'g1', 'g2']);
+  assert.deepEqual(wide.map(function (place) { return place.split(',')[0]; }), ['12', '209', '603', '12', '406']);
+  assert.equal(wide[3].split(',')[1], wide[4].split(',')[1], 'side by side');
+  await page.evaluate(function () { document.getElementById('place').style.width = '400px'; });
+  const narrow = await lefts(['a', 'b', 'c', 'g1', 'g2', 'k1', 'k2']);
+  assert.deepEqual(narrow.map(function (place) { return place.split(',')[0]; }), ['12', '12', '12', '12', '12', '12', '206']);
+  assert.deepEqual(page.problems, []);
+});
+
+scenario('forms: what cannot be used: a holder that is not enabled, Locked, Visible and TabStop', async function (context, t) {
+  const assert = t.assert;
+  const page = await openForms(context, t);
+  await page.evaluate(function () {
+    lab.make({ controls: [
+      { type: 'TextBox', name: 'first' },
+      { type: 'Panel', name: 'pnl', controls: [
+        { type: 'TextBox', name: 'txt' },
+        { type: 'CheckBox', name: 'chk', Caption: 'Tick' },
+        { type: 'ComboBox', name: 'cbo', List: ['a'] },
+        { type: 'Button', name: 'btn', Caption: 'Go' },
+        { type: 'Label', name: 'lbl', Caption: 'text' }
+      ] },
+      { type: 'Button', name: 'skipped', Caption: 'Skipped', TabStop: false },
+      { type: 'Button', name: 'last', Caption: 'Last' }
+    ] });
+  });
+  const disabled = function () {
+    return page.evaluate(function () {
+      return ['txt', 'chk', 'cbo', 'btn'].map(function (name) { return (lab.el(name, 'input, select') || lab.el(name)).disabled; }).concat(lab.el('lbl').classList.contains('bs-disabled'));
+    });
+  };
+  await page.evaluate(function () { lab.form.pnl.Enabled = false; lab.happened(); });
+  assert.deepEqual(await disabled(), [true, true, true, true, true]);
+  await page.click('[data-name=lbl]');
+  await page.click('[data-name=btn]', { force: true });
+  assert.deepEqual(await page.evaluate(function () { return lab.happened(); }), [], 'nothing is raised for what cannot be used');
+  await page.evaluate(function () { lab.form.pnl.Enabled = true; lab.form.btn.Enabled = false; });
+  assert.deepEqual(await disabled(), [false, false, false, true, false]);
+
+  await page.evaluate(function () { lab.form.txt.Locked = true; lab.form.chk.Locked = true; lab.form.cbo.Locked = true; });
+  assert.deepEqual(await page.evaluate(function () { return [lab.el('txt', 'input').readOnly, lab.el('txt', 'input').disabled, lab.el('chk', 'input').disabled, lab.el('cbo', 'select').disabled]; }), [true, false, true, true]);
+
+  // Tab follows the order the controls are written in, and passes what has no tab stop and what is hidden.
+  await page.evaluate(function () { lab.form.txt.Locked = false; lab.form.chk.Visible = false; lab.form.cbo.Locked = false; });
+  await page.focus('[data-name=first] input');
+  const order = [];
+  for (let i = 0; i < 3; i++) {
+    await page.keyboard.press('Tab');
+    order.push(await page.evaluate(function () { return lab.forms.viewOf(lab.form).controlAt(document.activeElement).Name; }));
+  }
+  assert.deepEqual(order, ['txt', 'cbo', 'last']);
+  assert.deepEqual(page.problems, []);
+});
+
+scenario('forms: controls added and removed while the program runs are drawn, those of a Control block too', async function (context, t) {
+  const assert = t.assert;
+  const page = await openForms(context, t);
+  await page.evaluate(function (source) { return lab.run(source); }, [
+    'Control AddressBox',
+    '    TextBox txtStreet',
+    '        Label = "Street"',
+    '    End TextBox',
+    '    Public Function Street() As String',
+    '        Street = txtStreet.Text',
+    '    End Function',
+    'End Control',
+    '',
+    'Page Home',
+    '    Panel pnl',
+    '        AddressBox addrHome',
+    '        End AddressBox',
+    '    End Panel',
+    '    Button btnMore',
+    '        Caption = "More"',
+    '    End Button',
+    '    Button btnLess',
+    '        Caption = "Less"',
+    '    End Button',
+    '    Label lblSays',
+    '    End Label',
+    '    Sub btnMore_Click()',
+    '        Dim added',
+    '        Set added = pnl.Add("AddressBox", "addrWork")',
+    '        pnl.Add "Label", "lblLate"',
+    '        Me.lblLate.Caption = "added"',
+    '        lblSays.Caption = addrHome.Street()',
+    '    End Sub',
+    '    Sub btnLess_Click()',
+    '        pnl.Remove "addrHome"',
+    '    End Sub',
+    'End Page'
+  ].join('\n'));
+  const inside = function () {
+    return page.evaluate(function () {
+      return Array.from(lab.el('pnl', '.bs-body').children).map(function (e) { return e.dataset.type + ' ' + e.dataset.name + (e.querySelector('label') ? ' (' + e.querySelector('label').textContent + ')' : ''); });
+    });
+  };
+  assert.deepEqual(await inside(), ['AddressBox addrHome (Street)']);
+  await page.fill('[data-name=addrHome] input', 'Main St');
+  await page.click('[data-name=btnMore]');
+  await settle(page);
+  assert.deepEqual(await inside(), ['AddressBox addrHome (Street)', 'AddressBox addrWork (Street)', 'Label lblLate']);
+  assert.deepEqual(await page.evaluate(function () { return [lab.el('lblLate').textContent, lab.el('lblSays').textContent, lab.el('addrWork').className]; }), ['added', 'Main St', 'bs-composite bs-control']);
+  await page.click('[data-name=btnLess]');
+  await settle(page);
+  assert.deepEqual(await inside(), ['AddressBox addrWork (Street)', 'Label lblLate']);
+  assert.deepEqual(await page.evaluate(function () { return lab.happened().filter(function (line) { return /^ERROR/.test(line); }); }), []);
+  assert.deepEqual(page.problems, []);
+});
+
+scenario('forms: Show draws a form in its place and Close takes it away; with no place it is not drawn', async function (context, t) {
+  const assert = t.assert;
+  const page = await openForms(context, t);
+  const result = await page.evaluate(function () {
+    var place = document.getElementById('place');
+    var asked = [];
+    var forms = BasicScript.forms.create({ place: function (form) { asked.push(form.Name); return form.Name === 'Nowhere' ? null : place; } });
+    var one = forms.controls.create('FormPage', 'One', { Title: 'One' });
+    var two = forms.controls.create('FormPage', 'Two', { Title: 'Two' });
+    var nowhere = forms.controls.create('FormPage', 'Nowhere');
+    var steps = [];
+    var titles = function () { return Array.from(place.querySelectorAll('.bs-title')).map(function (e) { return e.textContent; }).join('+'); };
+    steps.push(titles());
+    one.Show();
+    one.Show();
+    two.Show();
+    nowhere.Show();
+    steps.push(titles());
+    steps.push([forms.viewOf(one).element.parentNode === place, forms.viewOf(nowhere) === undefined, forms.controls.isOpen(nowhere)]);
+    one.Close();
+    one.Title = 'One again';                                  // a form that is closed still works
+    steps.push(titles());
+    steps.push(forms.viewOf(one) === undefined);
+    one.Show();
+    steps.push(titles());
+
+    var bare = BasicScript.forms.create();
+    var alone = bare.controls.create('FormPage', 'Alone');
+    alone.Show();
+    steps.push([bare.controls.isOpen(alone), bare.viewOf(alone) === undefined, place.children.length]);
+    var refused = '';
+    try { BasicScript.forms.create({ place: place }); } catch (error) { refused = error.code; }
+    steps.push(refused);
+    return { asked: asked, steps: steps };
+  });
+  assert.deepEqual(result.asked, ['One', 'Two', 'Nowhere', 'One'], 'the place is asked for when a form opens, not when it is shown again');
+  assert.deepEqual(result.steps, ['', 'One+Two', [true, true, true], 'Two', true, 'Two+One again', [true, true, 2], 'E_ARGUMENT']);
+  assert.deepEqual(page.problems, []);
+});
+
+scenario('forms: a form drawn for a designer cannot be used, and says where its controls are', async function (context, t) {
+  const assert = t.assert;
+  const page = await openForms(context, t);
+  await page.evaluate(function () {
+    var forms = BasicScript.forms.create();
+    forms.controls.inDesignTime = true;
+    lab.forms = forms;
+    forms.controls.on('event', function (e) { lab.log.push(e.control.Name + '.' + e.event); });
+    lab.form = forms.controls.create('FormPage', 'Designed', { Title: 'Design', controls: [
+      { type: 'Button', name: 'btn', Caption: 'Inert' },
+      { type: 'TextBox', name: 'txt' },
+      { type: 'Row', name: 'row' }
+    ] });
+    lab.view = BasicScript.forms.draw(lab.form, document.getElementById('place'), { design: true });
+  });
+  await page.mouse.click(40, 70);
+  await page.keyboard.press('Tab');
+  await page.keyboard.type('x');
+  const result = await page.evaluate(function () {
+    var view = lab.view;
+    var rect = view.rectOf(lab.form.btn);
+    var onButton = document.elementFromPoint(rect.left + 5, rect.top + 5);
+    lab.form.btn.Caption = 'Changed';                         // a designer changes properties, and they are drawn
+    return {
+      log: lab.log,
+      inert: view.element.inert,
+      classes: view.element.className,
+      inDesignTime: lab.form.btn.InDesignTime,
+      text: lab.form.txt.Text,
+      rect: [Math.round(rect.left), rect.width > 20, rect.height > 20],
+      controlAt: view.controlAt(view.elementOf(lab.form.btn).firstChild).Name,
+      underPointer: onButton === view.elementOf(lab.form.btn),
+      caption: view.elementOf(lab.form.btn).textContent,
+      emptyRow: view.rectOf(lab.form.row).height >= 32
+    };
+  });
+  assert.deepEqual(result, {
+    log: [], inert: true, classes: 'bs-form bs-control bs-design', inDesignTime: true, text: '',
+    rect: [12, true, true], controlAt: 'btn', underPointer: false, caption: 'Changed', emptyRow: true
+  });
+  await page.evaluate(function () { lab.view.remove(); });
+  assert.equal(await page.evaluate(function () { return document.getElementById('place').children.length; }), 0);
+  assert.deepEqual(page.problems, []);
+});
+
+scenario('forms: the look is light or dark as the computer is set', async function (context, t) {
+  const assert = t.assert;
+  const colours = [];
+  for (const dark of [false, true]) {
+    const page = await openForms(context, t, { dark: dark });
+    colours.push(await page.evaluate(function () {
+      lab.make({ controls: [{ type: 'TextBox', name: 'txt' }, { type: 'Button', name: 'btn', Caption: 'Go' }] });
+      return [getComputedStyle(lab.el('Lab')).backgroundColor, getComputedStyle(lab.el('Lab')).color, getComputedStyle(lab.el('txt', 'input')).backgroundColor];
+    }));
+    assert.deepEqual(page.problems, []);
+    await page.close();
+  }
+  assert.deepEqual(colours[0], ['rgb(255, 255, 255)', 'rgb(28, 30, 33)', 'rgb(255, 255, 255)']);
+  assert.deepEqual(colours[1], ['rgb(30, 32, 37)', 'rgb(230, 232, 235)', 'rgb(42, 45, 52)']);
+});
+
+scenario('forms: the page of controls draws every type, follows its properties and runs its form', async function (context, t) {
+  const assert = t.assert;
+  const page = await context.newPage();
+  const problems = [];
+  page.on('pageerror', function (error) { problems.push('page error: ' + error.message); });
+  page.on('console', function (message) { if (message.type() === 'error') problems.push('console error: ' + message.text()); });
+  await page.goto(t.base + 'forms/gallery.html');
+  await page.waitForSelector('#program-place .bs-form');
+  const cards = await page.evaluate(function () {
+    return Array.from(document.querySelectorAll('#types .card')).map(function (card) {
+      return card.querySelector('h2').textContent + (card.querySelector('.place .bs-form [data-type="' + card.querySelector('h2').textContent + '"], .place .bs-form[data-type="' + card.querySelector('h2').textContent + '"]') ? '' : ' is not drawn');
+    });
+  });
+  assert.deepEqual(cards, ['FormPage', 'Panel', 'Row', 'Column', 'Composite', 'Layout', 'Label', 'TextBox', 'NumberBox', 'DateBox', 'Button', 'CheckBox', 'ComboBox', 'ListBox', 'Alert']);
+
+  // A property changed in a card is drawn, a wrong one is said, and what the control raises is listed.
+  await page.fill('#type-Button .property:has(span:text-is("Caption")) input', 'Changed');
+  await page.selectOption('#type-Button .property:has(span:text-is("Style")) select', 'danger');
+  await page.click('#type-Button .bs-button');
+  await page.fill('#type-TextBox .bs-input', 'typed');
+  await page.fill('#type-NumberBox .property:has(span:text-is("Decimals")) input', '99');
+  const seen = await page.evaluate(function () {
+    return [
+      document.querySelector('#type-Button .bs-button').textContent,
+      document.querySelector('#type-Button .bs-button').dataset.style,
+      Array.from(document.querySelectorAll('#type-Button .events li')).some(function (item) { return item.textContent === 'sampleButton_Click'; }),
+      document.querySelector('#type-TextBox .property:has(span) input:not([type=checkbox])') !== null,
+      Array.from(document.querySelectorAll('#type-TextBox .property')).filter(function (row) { return row.querySelector('span').textContent === 'Text'; })[0].querySelector('input').value,
+      /Decimals must be a whole number/.test(document.querySelector('#type-NumberBox .said').textContent)
+    ];
+  });
+  assert.deepEqual(seen, ['Changed', 'danger', true, true, 'typed', true]);
+
+  // The form written in BasicScript runs: its Control block, its event procedures, what it prints.
+  await page.fill('#program-place [data-name=txtNote] input', 'milk');
+  await page.click('#program-place [data-name=btnAdd]');
+  await page.waitForFunction(function () { return document.querySelector('#program-place .bs-title').textContent === 'Notes (1)'; });
+  await page.selectOption('#program-place [data-name=lstNotes] select', 'milk');
+  await page.waitForFunction(function () { return !document.querySelector('#program-place [data-name=btnRemove]').disabled; });
+  assert.equal(await page.evaluate(function () { return document.getElementById('output').textContent; }), 'added milk');
+  await page.fill('#source', 'Page Broken\n    Whatever w\n    End Whatever\nEnd Page\n');
+  await page.click('#run');
+  await page.waitForFunction(function () { return /There is no control type "Whatever"/.test(document.getElementById('output').textContent); });
+  assert.deepEqual(problems, []);
+});

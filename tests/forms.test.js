@@ -385,8 +385,41 @@ test('a forms runtime serves one Runtime', function () {
 test('under Node the forms runtime comes from the package, and says where its files are', function () {
   const fs = require('fs');
   assert.equal(F, BasicScript.forms);
-  assert.deepEqual(F.FILES, ['model.js', 'palette.js', 'forms.js']);
+  assert.deepEqual(F.FILES, ['model.js', 'palette.js', 'view.js', 'forms.js']);
   F.FILES.forEach(function (file) { assert.ok(fs.existsSync(path.join(F.FOLDER, file)), file); });
+  assert.ok(fs.existsSync(path.join(F.FOLDER, F.STYLESHEET)), 'the stylesheet of the forms lies beside them');
   const listed = require(path.join(__dirname, '..', 'package.json')).files;
   assert.ok(listed.indexOf('forms') >= 0 && listed.indexOf('forms.js') >= 0, 'the package ships the forms runtime');
+});
+
+/* ---- Where there is no screen ------------------------------------------------------------------- */
+
+test('what draws forms is loaded under Node too, and does nothing until a form has a place', function () {
+  assert.equal(typeof F.draw, 'function');
+  assert.equal(F.drawers.has('Button'), true);
+  assert.equal(F.drawers.has('button'), true, 'names ignore case, as everywhere');
+  assert.equal(F.drawers.has('Nope'), false);
+
+  const forms = F.create();
+  const form = forms.controls.create('FormPage', 'Lab', { controls: [{ type: 'Button', name: 'btn' }] });
+  form.Show();
+  assert.equal(forms.controls.isOpen(form), true);
+  assert.equal(forms.viewOf(form), undefined, 'no place was given, so nothing is drawn');
+  form.btn.Caption = 'still works';
+  form.Close();
+
+  assert.throws(function () { F.draw(form, null); }, function (error) { return error instanceof F.Error && error.code === 'E_ARGUMENT'; });
+  assert.throws(function () { F.draw({}, {}); }, function (error) { return error instanceof F.Error && error.code === 'E_ARGUMENT'; });
+});
+
+test('a forms runtime asks for the place of a form when the form opens, and a place that is none draws nothing', function () {
+  const asked = [];
+  const forms = F.create({ place: function (form) { asked.push(form.Name); return null; } });
+  const form = forms.controls.create('FormPage', 'Lab');
+  form.Show();
+  form.Show();
+  assert.deepEqual(asked, ['Lab', 'Lab'], 'asked again while it has no place');
+  assert.equal(forms.viewOf(form), undefined);
+  form.Close();
+  assert.throws(function () { F.create({ place: 'here' }); }, function (error) { return error instanceof F.Error && error.code === 'E_ARGUMENT'; });
 });

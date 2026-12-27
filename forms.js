@@ -21,7 +21,7 @@ const vm = require('vm');
 const BasicScript = require('./index.js');
 
 const FOLDER = path.join(__dirname, 'forms');
-const FILES = ['model.js', 'palette.js', 'forms.js'];
+const FILES = ['model.js', 'palette.js', 'view.js', 'forms.js'];
 
 if (!BasicScript.forms || !BasicScript.forms.create) {
   const root = { BasicScript: BasicScript };

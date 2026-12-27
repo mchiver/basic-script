@@ -296,8 +296,69 @@
 }
 
 .bs-form .bs-layout > .bs-tabs,
-.bs-form .bs-layout > .bs-split {
+.bs-form .bs-layout > .bs-split,
+.bs-form .bs-layout > .bs-tree {
   align-self: stretch;
+}
+
+/* ---- Tree ---- */
+
+.bs-form .bs-tree {
+  min-width: 0;
+  min-height: 0;
+  padding: 4px 0;
+  overflow: auto;
+  border: 1px solid var(--bs-line);
+  border-radius: var(--bs-radius);
+  background: var(--bs-field);
+}
+
+.bs-form .bs-tree-item {
+  display: flex;
+  align-items: center;
+  padding: 2px 8px 2px 4px;
+  white-space: nowrap;
+  cursor: default;
+  user-select: none;
+}
+
+.bs-form .bs-tree-item[aria-selected="true"] {
+  background: color-mix(in srgb, var(--bs-primary) 20%, transparent);
+}
+
+.bs-form .bs-tree-item:focus-visible {
+  outline: 2px solid var(--bs-focus);
+  outline-offset: -2px;
+}
+
+.bs-form .bs-tree-arrow {
+  flex: none;
+  width: 16px;
+  color: var(--bs-muted);
+  line-height: 0;
+  text-align: center;
+}
+
+/* The arrow of a branch is drawn, not written, so that it is as large in every font: it points right, and down when the branch is open. */
+.bs-form .bs-tree-item[aria-expanded] > .bs-tree-arrow::before {
+  content: "";
+  display: inline-block;
+  border-style: solid;
+  border-color: transparent;
+}
+
+.bs-form .bs-tree-item[aria-expanded="false"] > .bs-tree-arrow::before {
+  border-width: 5px 0 5px 7px;
+  border-left-color: currentColor;
+}
+
+.bs-form .bs-tree-item[aria-expanded="true"] > .bs-tree-arrow::before {
+  border-width: 7px 5px 0 5px;
+  border-top-color: currentColor;
+}
+
+.bs-form .bs-tree.bs-disabled {
+  color: var(--bs-muted);
 }
 
 /* On a narrow form the columns of a Row, and the cells of a Layout that says Stack, go one below the other. */

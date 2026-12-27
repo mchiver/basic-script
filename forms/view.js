@@ -943,6 +943,132 @@
     return drawList(control, view, false, 0, 6);
   }
 
+  /**
+   * A Tree: one line for each item whose branches are open, indented by its depth. One line takes
+   * the Tab key, the selected one or the first; the arrow keys go on from there.
+   */
+  function drawTree(control, view) {
+    var element = view.make('div', 'bs-tree');
+    var takeFocus = false;      // after a key: the line gone to takes the focus when it is drawn
+    element.setAttribute('role', 'tree');
+
+    function rowOf(node) {
+      for (var current = node; current && current !== element; current = current.parentNode) {
+        if (current.classList && current.classList.contains('bs-tree-item')) return current;
+      }
+      return null;
+    }
+
+    function select(path) {
+      if (path === control.Selected) return;
+      view.apply(control, function () { control.Selected = path; });
+      view.raise(control, 'ItemSelected', [path]);
+    }
+
+    function toggle(row) {
+      view.apply(control, function () {
+        if (row.open) control.Collapse(row.path);
+        else control.Expand(row.path);
+      });
+    }
+
+    /** A double click or Enter: a branch opens or closes, any other item is opened by the program. */
+    function open(row) {
+      if (row.branch) toggle(row);
+      else view.raise(control, 'ItemOpened', [row.path]);
+    }
+
+    function find(line) {
+      var rows = F.treeRows(control);
+      var at = rows.findIndex(function (row) { return row.path === line.dataset.path; });
+      return { rows: rows, at: at, row: rows[at] };
+    }
+
+    element.addEventListener('click', function (event) {
+      var line = rowOf(event.target);
+      if (!line || !view.enabled(control)) return;
+      var found = find(line);
+      if (!found.row) return;
+      select(found.row.path);
+      if (event.target.classList.contains('bs-tree-arrow') && found.row.branch) toggle(found.row);
+    });
+
+    element.addEventListener('dblclick', function (event) {
+      var line = rowOf(event.target);
+      if (!line || !view.enabled(control) || event.target.classList.contains('bs-tree-arrow')) return;
+      var found = find(line);
+      if (found.row) open(found.row);
+    });
+
+    element.addEventListener('keydown', function (event) {
+      var line = rowOf(event.target);
+      if (!line || !view.enabled(control) || event.ctrlKey || event.altKey || event.metaKey) return;
+      var found = find(line);
+      var rows = found.rows;
+      var row = found.row;
+      if (!row) return;
+      var to = found.at;
+      if (event.key === 'ArrowDown') to = found.at + 1;
+      else if (event.key === 'ArrowUp') to = found.at - 1;
+      else if (event.key === 'Home') to = 0;
+      else if (event.key === 'End') to = rows.length - 1;
+      else if (event.key === 'ArrowRight') {
+        if (row.branch && !row.open) toggle(row);
+        else if (row.filled) to = found.at + 1;
+      } else if (event.key === 'ArrowLeft') {
+        if (row.open) {
+          toggle(row);
+        } else if (row.level > 1) {
+          var around = row.path.slice(0, row.path.lastIndexOf('/'));
+          to = rows.findIndex(function (other) { return other.path === around; });
+        }
+      } else if (event.key === 'Enter') open(row);
+      else return;
+      event.preventDefault();
+      takeFocus = true;
+      if (to !== found.at && rows[to]) select(rows[to].path);
+      // What a key did not draw anew still has the focus where it was.
+      takeFocus = false;
+    });
+
+    return {
+      element: element,
+      update: function () {
+        var rows = F.treeRows(control);
+        var enabled = view.enabled(control);
+        var selected = control.Selected;
+        var hadFocus = takeFocus || element.contains(document.activeElement);
+        var stop = null;
+        // In a Layout the cell says how high it is; elsewhere its Height does, or it has a height to start with.
+        var inLayout = control._container && control._container._type.place;
+        if (!inLayout) element.style.height = size(control.Height) || '200px';
+        element.classList.toggle('bs-disabled', !enabled);
+        setAttribute(element, 'aria-disabled', enabled ? '' : 'true');
+        var lines = rows.map(function (row, index) {
+          var line = view.make('div', 'bs-tree-item');
+          var arrow = view.make('span', 'bs-tree-arrow');
+          var text = view.make('span', 'bs-tree-text');
+          var isStop = selected ? row.path === selected : index === 0;
+          line.setAttribute('role', 'treeitem');
+          line.dataset.path = row.path;
+          line.setAttribute('aria-level', String(row.level));
+          line.setAttribute('aria-selected', row.path === selected ? 'true' : 'false');
+          if (row.branch) line.setAttribute('aria-expanded', row.open ? 'true' : 'false');
+          line.style.paddingLeft = (4 + (row.level - 1) * 16) + 'px';
+          // A tree that cannot be used takes no focus, not from a click either.
+          if (enabled) line.tabIndex = isStop ? 0 : -1;
+          text.textContent = row.text;
+          line.appendChild(arrow);
+          line.appendChild(text);
+          if (isStop) stop = line;
+          return line;
+        });
+        element.replaceChildren.apply(element, lines);
+        if (hadFocus && stop && enabled) stop.focus();
+      }
+    };
+  }
+
   /* ---- Which type is drawn how ------------------------------------------------------ */
 
   /** Says how a control type is drawn; a later word for a type replaces the earlier one. */
@@ -968,6 +1094,7 @@
   define('CheckBox', drawCheckBox);
   define('ComboBox', drawComboBox);
   define('ListBox', drawListBox);
+  define('Tree', drawTree);
   define('Alert', drawAlert);
 
   F.View = View;

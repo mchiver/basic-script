@@ -728,7 +728,7 @@ scenario('forms: the page of controls draws every type, follows its properties a
       return card.querySelector('h2').textContent + (card.querySelector('.place .bs-form [data-type="' + card.querySelector('h2').textContent + '"], .place .bs-form[data-type="' + card.querySelector('h2').textContent + '"]') ? '' : ' is not drawn');
     });
   });
-  assert.deepEqual(cards, ['FormPage', 'Panel', 'Row', 'Column', 'Composite', 'Layout', 'Tabs', 'Tab', 'SplitPane', 'Label', 'TextBox', 'NumberBox', 'DateBox', 'Button', 'CheckBox', 'ComboBox', 'ListBox', 'Alert']);
+  assert.deepEqual(cards, ['FormPage', 'Panel', 'Row', 'Column', 'Composite', 'Layout', 'Tabs', 'Tab', 'SplitPane', 'Label', 'TextBox', 'NumberBox', 'DateBox', 'Button', 'CheckBox', 'ComboBox', 'ListBox', 'Tree', 'Alert']);
 
   // A property changed in a card is drawn, a wrong one is said, and what the control raises is listed.
   await page.fill('#type-Button .property:has(span:text-is("Caption")) input', 'Changed');
@@ -960,5 +960,111 @@ scenario('forms: a split pane gives its two controls a size, and its divider is 
     return lab.sizeOf('spl')[1];
   });
   assert.equal(inCell, 300);
+  assert.deepEqual(page.problems, []);
+});
+
+scenario('forms: a tree shows its items in branches, which open and close, and one item is selected', async function (context, t) {
+  const assert = t.assert;
+  const page = await openForms(context, t);
+  await page.evaluate(function () {
+    lab.make({ ShowTitle: false, controls: [
+      { type: 'Tree', name: 'tre', ToolTip: 'files', Items: ['pages/about.html', 'pages/blog/first.html', 'pages/index.html', 'images/', 'readme.txt'] },
+      { type: 'Button', name: 'btn', Caption: 'after' }
+    ] });
+    /** The lines as they are drawn: indent, text, and what is special about each. */
+    lab.lines = function () {
+      return Array.from(lab.el('tre').querySelectorAll('.bs-tree-item')).map(function (line) {
+        var notes = [line.getAttribute('aria-level') + ' ' + line.querySelector('.bs-tree-text').textContent];
+        if (line.getAttribute('aria-expanded')) notes.push(line.getAttribute('aria-expanded') === 'true' ? 'open' : 'closed');
+        if (line.getAttribute('aria-selected') === 'true') notes.push('selected');
+        if (line.tabIndex === 0) notes.push('stop');
+        if (line === document.activeElement) notes.push('focus');
+        return notes.join(' ');
+      });
+    };
+    lab.treeEvents = function () {
+      return lab.happened().filter(function (line) { return /Item/.test(line); });
+    };
+  });
+  const line = function (path) { return '[data-name=tre] [data-path="' + path + '"]'; };
+  const state = function () { return page.evaluate(function () { return [lab.form.tre.Selected, lab.lines(), lab.treeEvents()]; }); };
+
+  assert.deepEqual(await state(), ['', ['1 pages closed stop', '1 images closed', '1 readme.txt'], []]);
+  const looks = await page.evaluate(function () {
+    var tree = lab.el('tre');
+    var arrow = function (path) { return getComputedStyle(tree.querySelector('[data-path="' + path + '"] .bs-tree-arrow'), '::before').content; };
+    return [tree.getAttribute('role'), tree.querySelector('.bs-tree-item').getAttribute('role'), Math.round(tree.getBoundingClientRect().height), arrow('pages') !== 'none', arrow('readme.txt')];
+  });
+  assert.deepEqual(looks, ['tree', 'treeitem', 200, true, 'none']);
+
+  // A click selects; the arrow opens and closes; a double click opens a branch, and an item for the program.
+  await page.click(line('readme.txt'));
+  assert.deepEqual(await state(), ['readme.txt', ['1 pages closed', '1 images closed', '1 readme.txt selected stop focus'], ['tre.ItemSelected(readme.txt)']]);
+  await page.click(line('readme.txt'));
+  assert.deepEqual((await state())[2], [], 'the selected item is not selected again');
+  await page.click(line('pages') + ' .bs-tree-arrow');
+  assert.deepEqual(await state(), ['pages', ['1 pages open selected stop focus', '2 about.html', '2 blog closed', '2 index.html', '1 images closed', '1 readme.txt'], ['tre.ItemSelected(pages)']]);
+  await page.dblclick(line('pages/blog'));
+  assert.deepEqual(await state(), ['pages/blog', ['1 pages open', '2 about.html', '2 blog open selected stop focus', '3 first.html', '2 index.html', '1 images closed', '1 readme.txt'], ['tre.ItemSelected(pages/blog)']]);
+  await page.dblclick(line('pages/index.html'));
+  assert.deepEqual((await state()).slice(0, 3).filter(function (part, index) { return index !== 1; }), ['pages/index.html', ['tre.ItemSelected(pages/index.html)', 'tre.ItemOpened(pages/index.html)']]);
+  const indent = await page.evaluate(function () {
+    var left = function (path) { return Math.round(lab.el('tre', '[data-path="' + path + '"] .bs-tree-text').getBoundingClientRect().left); };
+    return [left('pages/blog') - left('pages'), left('pages/blog/first.html') - left('pages/blog')];
+  });
+  assert.deepEqual(indent, [16, 16]);
+
+  // The keys, from the line that has the focus.
+  await page.keyboard.press('Home');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowDown');
+  assert.deepEqual((await state()).filter(function (part, index) { return index !== 1; }), ['pages/blog', ['tre.ItemSelected(pages)', 'tre.ItemSelected(pages/about.html)', 'tre.ItemSelected(pages/blog)']]);
+  await page.keyboard.press('ArrowRight');
+  assert.deepEqual((await state()).filter(function (part, index) { return index !== 1; }), ['pages/blog/first.html', ['tre.ItemSelected(pages/blog/first.html)']], 'right goes into an open branch');
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.press('ArrowLeft');
+  assert.deepEqual(await state(), ['pages/blog', ['1 pages open', '2 about.html', '2 blog closed selected stop focus', '2 index.html', '1 images closed', '1 readme.txt'],
+    ['tre.ItemOpened(pages/blog/first.html)', 'tre.ItemSelected(pages/blog)']], 'left goes to the branch around, then closes it');
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('End');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowUp');
+  assert.deepEqual(await state(), ['images', ['1 pages open', '2 about.html', '2 blog closed', '2 index.html', '1 images closed selected stop focus', '1 readme.txt'],
+    ['tre.ItemSelected(readme.txt)', 'tre.ItemSelected(images)']], 'Enter opens and closes a branch');
+  await page.keyboard.press('Tab');
+  assert.equal(await page.evaluate(function () { return document.activeElement.textContent; }), 'after', 'the tree is one stop of the Tab key');
+
+  // What a script does is seen at once and raises nothing.
+  const scripted = await page.evaluate(function () {
+    var tree = lab.form.tre;
+    var seen = [];
+    tree.Collapse('pages');
+    tree.Selected = 'pages/blog/first.html';
+    seen.push(lab.lines().join('|'));
+    tree.Items = ['a/b', 'c'];
+    seen.push(lab.lines().join('|'));
+    tree.Height = 80;
+    seen.push(Math.round(lab.el('tre').getBoundingClientRect().height));
+    tree.Enabled = false;
+    seen.push(lab.el('tre').getAttribute('aria-disabled') + ' ' + lab.el('tre').querySelectorAll('[tabindex="0"]').length);
+    return seen;
+  });
+  assert.deepEqual(scripted, ['1 pages open|2 about.html|2 blog open|3 first.html selected stop|2 index.html|1 images closed|1 readme.txt', '1 a closed stop|1 c', 80, 'true 0']);
+  await page.click(line('c'), { force: true });
+  await page.dblclick(line('a'), { force: true });
+  assert.deepEqual(await state(), ['', ['1 a closed', '1 c'], []], 'not enabled, it takes no clicks');
+
+  // In a cell of a Layout it is as high as the cell, and what does not fit is scrolled to.
+  const inCell = await page.evaluate(function () {
+    lab.el('Lab').remove();
+    var items = [];
+    for (var i = 0; i < 40; i++) items.push('item ' + i);
+    lab.make({ ShowTitle: false, controls: [{ type: 'Layout', name: 'lay', Rows: '120', controls: [{ type: 'Tree', name: 'tre', Items: items }] }] });
+    var tree = lab.el('tre');
+    return [Math.round(tree.getBoundingClientRect().height), tree.scrollHeight > tree.clientHeight];
+  });
+  assert.deepEqual(inCell, [120, true]);
   assert.deepEqual(page.problems, []);
 });

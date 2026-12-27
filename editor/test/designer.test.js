@@ -160,7 +160,7 @@ test('a file with a Page or Control block shows its form beside the code, and th
   await until(() => app.root.querySelector('.ds-head select').value === 'Home', 'the form to follow again');
   await page.evaluate(() => app.command('view.form'));
   const side = await page.evaluate(() => [app.side, Array.from(app.root.querySelectorAll('.ds-tool')).map((t) => t.dataset.type).join(' '), Array.from(app.root.querySelectorAll('.ds-tree .row .name')).map((n) => n.textContent).join(' ')]);
-  assert.deepStrictEqual(side, ['design', 'Panel Row Composite Layout Tabs SplitPane Column Tab Label TextBox NumberBox DateBox Button CheckBox ComboBox ListBox Alert AddressBox',
+  assert.deepStrictEqual(side, ['design', 'Panel Row Composite Layout Tabs SplitPane Column Tab Label TextBox NumberBox DateBox Button CheckBox ComboBox ListBox Tree Alert AddressBox',
     'Home txtNote rowMain colLeft btnAdd colRight lstNotes layMain lblA btnExact']);
 });
 

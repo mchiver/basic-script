@@ -43,6 +43,7 @@
     CheckBox: { Caption: 'Tick me' },
     ComboBox: { Label: 'Colour', List: ['red', 'green', 'blue'] },
     ListBox: { List: ['one', 'two', 'three'] },
+    Tree: { Items: ['pages/about.html', 'pages/index.html', 'pages/blog/first.html', 'images/', 'readme.txt'], Selected: 'pages/index.html', Height: 150 },
     Alert: { Text: 'Something to know.' }
   };
 

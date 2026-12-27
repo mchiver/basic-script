@@ -638,6 +638,153 @@
     designer: { group: 'Standard', icon: 'listbox', defaultEvent: 'Click', defaultProperty: 'List' }
   };
 
+  /* ---- Tree --------------------------------------------------------------- */
+
+  function parentPath(path) {
+    return path.indexOf('/') < 0 ? '' : path.slice(0, path.lastIndexOf('/'));
+  }
+
+  /** A path as the tree keeps it, without "/" at its ends. */
+  function plainPath(path) {
+    return String(path).replace(/^\/+|\/+$/g, '');
+  }
+
+  /** The items of a tree by path, in their order: { path, text, branch, children }. "" is the root. */
+  function buildNodes(items) {
+    var nodes = new Map([['', { path: '', branch: true, children: [] }]]);
+    function node(path, branch) {
+      var found = nodes.get(path);
+      if (!found) {
+        found = { path: path, text: path.slice(path.lastIndexOf('/') + 1), branch: false, children: [] };
+        nodes.set(path, found);
+        node(parentPath(path), true).children.push(found);
+      }
+      if (branch) found.branch = true;
+      return found;
+    }
+    items.forEach(function (item) {
+      if (plainPath(item)) node(plainPath(item), /\/$/.test(item));
+    });
+    return nodes;
+  }
+
+  /** What a tree keeps besides its properties: its items by path, the open branches, the selected path. */
+  function treeState(tree) {
+    if (!tree._tree) tree._tree = { nodes: buildNodes([]), open: new Set(), selected: '', rows: null };
+    return tree._tree;
+  }
+
+  function treeNode(tree, path) {
+    var found = treeState(tree).nodes.get(plainPath(path));
+    if (!found || !found.path) fail('E_NOT_FOUND', tree.Name + ' has no item "' + path + '".');
+    return found;
+  }
+
+  /** Opens or closes a branch. Returns whether that changed anything. */
+  function setOpen(tree, node, open) {
+    var state = treeState(tree);
+    if (!node.branch || state.open.has(node.path) === open) return false;
+    if (open) state.open.add(node.path);
+    else state.open.delete(node.path);
+    // What is selected does not disappear into a closed branch.
+    if (!open && state.selected.indexOf(node.path + '/') === 0) state.selected = node.path;
+    state.rows = null;
+    return true;
+  }
+
+  /** Opens the branches that lead to an item. */
+  function revealItem(tree, path) {
+    var state = treeState(tree);
+    for (var at = parentPath(path); at; at = parentPath(at)) setOpen(tree, state.nodes.get(at), true);
+  }
+
+  /**
+   * The items of a tree that are on screen, top to bottom: those whose branches are all open.
+   * Each is { path, text, level, branch, open, filled }; "filled" says a branch has items in it.
+   * For whoever draws a tree.
+   */
+  F.treeRows = function (tree) {
+    var state = treeState(tree);
+    if (!state.rows) {
+      state.rows = [];
+      (function walk(node, level) {
+        node.children.forEach(function (child) {
+          var open = state.open.has(child.path);
+          state.rows.push({ path: child.path, text: child.text, level: level, branch: child.branch, open: open, filled: child.children.length > 0 });
+          if (open) walk(child, level + 1);
+        });
+      })(state.nodes.get(''), 1);
+    }
+    return state.rows;
+  };
+
+  var Tree = {
+    name: 'Tree',
+    description: 'Items in branches that open and close, such as the files of a folder.',
+    properties: {
+      Items: {
+        type: 'Array',
+        default: [],
+        group: 'Content',
+        editor: 'list',
+        description: 'The items as paths, such as "pages/about.html". One that ends in "/" is a branch even with nothing in it.',
+        set: function (control, value) {
+          var state = treeState(control);
+          control._values.Items = Object.freeze(value.map(String));
+          state.nodes = buildNodes(control._values.Items);
+          state.rows = null;
+          // A branch that was open and is still there stays open, and so does what was selected.
+          Array.from(state.open).forEach(function (path) {
+            var node = state.nodes.get(path);
+            if (!node || !node.branch) state.open.delete(path);
+          });
+          if (!state.nodes.has(state.selected)) state.selected = '';
+        }
+      },
+      Selected: {
+        type: 'String',
+        group: 'Content',
+        description: 'The path of the selected item, or "". Setting it opens the branches that lead to it.',
+        get: function (control) { return treeState(control).selected; },
+        set: function (control, value) {
+          var path = value === '' ? '' : treeNode(control, value).path;
+          revealItem(control, path);
+          treeState(control).selected = path;
+        }
+      }
+    },
+    methods: {
+      Expand: {
+        params: ['path As String'],
+        description: 'Opens a branch, and those that lead to it.',
+        call: function (path) {
+          var node = treeNode(this, path);
+          revealItem(this, node.path);
+          setOpen(this, node, true);
+          this._registry.emit('change', this, 'Items');
+        }
+      },
+      Collapse: {
+        params: ['path As String'],
+        description: 'Closes a branch.',
+        call: function (path) {
+          if (setOpen(this, treeNode(this, path), false)) this._registry.emit('change', this, 'Items');
+        }
+      },
+      IsBranch: {
+        params: ['path As String'],
+        returns: 'Boolean',
+        description: 'Whether the item can hold others.',
+        call: function (path) { return treeNode(this, path).branch; }
+      }
+    },
+    events: {
+      ItemSelected: { params: ['path As String'], description: 'The user went to another item.' },
+      ItemOpened: { params: ['path As String'], description: 'The user double-clicked an item that is not a branch, or pressed Enter on it.' }
+    },
+    designer: { group: 'Standard', icon: 'tree', prefix: 'tre', defaultEvent: 'ItemOpened', defaultProperty: 'Items' }
+  };
+
   var Alert = {
     name: 'Alert',
     description: 'A message in a coloured box.',
@@ -649,5 +796,5 @@
   };
 
   F.PAGE = PAGE;
-  F.palette = [FormPage, Panel, Row, Column, Composite, Layout, Tabs, Tab, SplitPane, Label, TextBox, NumberBox, DateBox, Button, CheckBox, ComboBox, ListBox, Alert];
+  F.palette = [FormPage, Panel, Row, Column, Composite, Layout, Tabs, Tab, SplitPane, Label, TextBox, NumberBox, DateBox, Button, CheckBox, ComboBox, ListBox, Tree, Alert];
 })(typeof globalThis !== 'undefined' ? globalThis : this);

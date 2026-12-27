@@ -122,7 +122,7 @@ End Page
 
 ## The palette
 
-Seventeen controls and the form. Their names, properties, methods and events are those of WebStarter's controls.
+Eighteen controls and the form. Their names, properties, methods and events are those of WebStarter's controls.
 
 **Every control** has:
 
@@ -155,6 +155,7 @@ Seventeen controls and the form. Their names, properties, methods and events are
 | `CheckBox` | An input. A box the user ticks. | `Caption` |
 | `ComboBox` | An input. A drop-down list to choose one item from. | `Label`, `List`, `ListIndex`, `ListCount`, `Text`, `AddItem`, `RemoveItem`, `Clear` |
 | `ListBox` | An input. A list to choose one item from. | `List`, `ListIndex`, `ListCount`, `Text`, `AddItem`, `RemoveItem`, `Clear` |
+| `Tree` | Items in branches that open and close. | `Items`, `Selected`, `Expand`, `Collapse`, `IsBranch`; events `ItemSelected(path)`, `ItemOpened(path)` |
 | `Alert` | A message in a coloured box. | `Text`, `Style` |
 
 The types are types of the language: `Dim box As TextBox`, `TypeOf box Is Input`, `TypeOf form Is Page`.
@@ -166,7 +167,9 @@ The types are types of the language: `Dim box As TextBox`, `TypeOf box Is Input`
 
 **Split panes.** `Position` is the size of one of the two panes, a number of pixels or a percentage such as `"30%"`; `Sized` says which, `"First"` or `"Second"`, and the other pane takes the rest. `Direction` is `"Horizontal"` (side by side) or `"Vertical"` (one above the other). The user drags the divider or moves it with the arrow keys, no further than `MinSize` leaves each pane; `Position` then has the new size, in the unit it was written in, and `Resized` is raised. To put several controls in a pane, a container goes there. With one control, or one of the two not visible, there is no divider.
 
-**How high they are.** In a cell of a `Layout`, `Tabs` and a `SplitPane` fill the cell. Where controls follow each other, `Tabs` is as high as its highest sheet needs, and a `SplitPane` as high as its `Height` says, or 240 pixels.
+**Trees.** `Items` is a list of paths, `Array("pages/about.html", "pages/index.html", "images/", "readme.txt")`. The parts of a path are the branches, so these make a branch `pages` with two items in it; a path that ends in `/` is a branch even with nothing in it. The items are shown in the order they are given, and a new tree shows its branches closed. `Selected` is the path of the selected item, or `""`; setting it opens the branches that lead to it. `Expand(path)` opens a branch and those that lead to it, `Collapse(path)` closes one, and `IsBranch(path)` says whether an item can hold others. A path the tree does not have is refused. A click selects an item and raises `ItemSelected`; a branch opens and closes by its arrow, by a double click, and by the right and left arrow keys; a double click or Enter on an item that is not a branch raises `ItemOpened`. Up, down, Home and End go to another item. What a script does raises nothing. When `Items` is set anew, the branches that were open and the item that was selected stay so if they are still there.
+
+**How high they are.** In a cell of a `Layout`, `Tabs`, a `SplitPane` and a `Tree` fill the cell. Where controls follow each other, `Tabs` is as high as its highest sheet needs, a `SplitPane` as high as its `Height` says, or 240 pixels, and a `Tree` as high as its `Height` says, or 200 pixels; items that do not fit are scrolled to.
 
 
 ## For a host

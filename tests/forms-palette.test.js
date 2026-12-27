@@ -13,7 +13,7 @@ const path = require('path');
 
 const F = require(path.join(__dirname, '..', 'forms.js'));
 
-const NAMES = ['FormPage', 'Panel', 'Row', 'Column', 'Composite', 'Layout', 'Tabs', 'Tab', 'SplitPane', 'Label', 'TextBox', 'NumberBox', 'DateBox', 'Button', 'CheckBox', 'ComboBox', 'ListBox', 'Alert'];
+const NAMES = ['FormPage', 'Panel', 'Row', 'Column', 'Composite', 'Layout', 'Tabs', 'Tab', 'SplitPane', 'Label', 'TextBox', 'NumberBox', 'DateBox', 'Button', 'CheckBox', 'ComboBox', 'ListBox', 'Tree', 'Alert'];
 
 function setup() {
   const forms = F.create();
@@ -55,7 +55,7 @@ function one(controls, type) {
 
 /* ---- the palette ---- */
 
-test('the palette is the form and seventeen controls', function () {
+test('the palette is the form and eighteen controls', function () {
   const { controls } = setup();
   assert.deepEqual(controls.types().map(function (type) { return type.name; }), NAMES);
   assert.deepEqual(controls.types().filter(function (type) { return type.container; }).map(function (type) { return type.name; }),
@@ -624,4 +624,96 @@ test('a script lays out tabs and a split pane in a Page block, and hears TabChan
   await home.tabsMain.fireAndWait('TabChanged');
   await home.tabsMain.fireAndWait('TabClose', 'tabLog');
   assert.deepEqual(printed.slice(1), ['front: tabNotes', 'closed tabLog, front: tabNotes']);
+});
+
+/* ---- Tree ---- */
+
+test('Tree: paths make branches, and the items on screen are those whose branches are open', function () {
+  const { controls, page } = setup();
+  const tree = page.Add('Tree', 'treFiles', { Items: ['pages/about.html', 'pages/blog/first.html', '/images/', 'readme.txt', 'pages/index.html', ''] });
+  const shown = function () {
+    return F.treeRows(tree).map(function (row) { return row.level + ' ' + row.path + (row.branch ? (row.open ? ' open' : ' closed') : '') + (row.branch && !row.filled ? ' empty' : ''); });
+  };
+  assert.deepEqual(tree.Items, ['pages/about.html', 'pages/blog/first.html', '/images/', 'readme.txt', 'pages/index.html', '']);
+  assert.deepEqual(shown(), ['1 pages closed', '1 images closed empty', '1 readme.txt'], 'a new tree shows its branches closed');
+  assert.deepEqual([tree.IsBranch('pages'), tree.IsBranch('images/'), tree.IsBranch('/pages/blog/'), tree.IsBranch('readme.txt'), tree.IsBranch('pages/about.html')], [true, true, true, false, false]);
+
+  const changes = [];
+  controls.on('change', function (control, property) { if (control === tree) changes.push(property); });
+  tree.Expand('pages/blog');
+  assert.deepEqual(shown(), ['1 pages open', '2 pages/about.html', '2 pages/blog open', '3 pages/blog/first.html', '2 pages/index.html', '1 images closed empty', '1 readme.txt'], 'in the order given, and the branches that lead there open too');
+  tree.Collapse('pages/blog');
+  tree.Collapse('pages/blog');
+  tree.Expand('readme.txt');
+  assert.deepEqual(changes, ['Items', 'Items', 'Items'], 'whoever draws it is told; closing what is closed tells nothing');
+  assert.deepEqual(shown().slice(0, 4), ['1 pages open', '2 pages/about.html', '2 pages/blog closed', '2 pages/index.html']);
+
+  assert.throws(function () { tree.Expand('nowhere'); }, /treFiles has no item "nowhere"\./);
+  assert.throws(function () { tree.IsBranch(''); }, code('E_NOT_FOUND'));
+  assert.throws(function () { tree.Items = 'pages'; }, code('E_VALUE'));
+});
+
+test('Tree: Selected opens the way to an item, and stays out of a closed branch', function () {
+  const { page } = setup();
+  const tree = page.Add('Tree', 'treFiles', { Items: ['pages/blog/first.html', 'pages/index.html', 'readme.txt'] });
+  const paths = function () { return F.treeRows(tree).map(function (row) { return row.path; }); };
+  assert.equal(tree.Selected, '');
+  tree.Selected = '/pages/blog/first.html';
+  assert.equal(tree.Selected, 'pages/blog/first.html');
+  assert.deepEqual(paths(), ['pages', 'pages/blog', 'pages/blog/first.html', 'pages/index.html', 'readme.txt']);
+  assert.throws(function () { tree.Selected = 'pages/none.html'; }, /treFiles has no item "pages\/none\.html"\./);
+  assert.equal(tree.Selected, 'pages/blog/first.html');
+
+  tree.Collapse('pages');
+  assert.equal(tree.Selected, 'pages', 'what is selected does not disappear into a closed branch');
+  tree.Selected = '';
+  assert.equal(tree.Selected, '');
+
+  // Items given anew: what was open and what was selected stay, if they are still there.
+  tree.Selected = 'pages/blog/first.html';
+  tree.Items = ['pages/blog/first.html', 'pages/blog/second.html', 'notes/'];
+  assert.equal(tree.Selected, 'pages/blog/first.html');
+  assert.deepEqual(paths(), ['pages', 'pages/blog', 'pages/blog/first.html', 'pages/blog/second.html', 'notes']);
+  tree.Items = ['pages/index.html', 'pages/blog'];
+  assert.equal(tree.Selected, '');
+  assert.deepEqual(paths(), ['pages', 'pages/index.html', 'pages/blog'], 'what is no branch any more is not open');
+});
+
+test('a Page block with a tree: a script fills it, asks it and hears its events', async function () {
+  const B = require(path.join(__dirname, '..', 'index.js'));
+  const printed = [];
+  const forms = F.create();
+  const runtime = forms.runtime({ host: { print: function (line) { printed.push(line); } } });
+  runtime.load(B.compile([
+    'Option Explicit',
+    'Page Home',
+    '    Tree treFiles',
+    '        Items = Array("pages/about.html", "images/", "readme.txt")',
+    '    End Tree',
+    '',
+    '    Sub Page_Load()',
+    '        treFiles.Selected = "pages/about.html"',
+    '        Debug.Print treFiles.Selected & " " & treFiles.IsBranch("pages") & " " & treFiles.IsBranch("readme.txt") & " " & UBound(treFiles.Items)',
+    '    End Sub',
+    '',
+    '    Sub treFiles_ItemSelected(path As String)',
+    '        Debug.Print "selected " & path',
+    '    End Sub',
+    '',
+    '    Sub treFiles_ItemOpened(path As String)',
+    '        Debug.Print "opened " & path',
+    '    End Sub',
+    'End Page',
+    'Public frm As Home',
+    'Sub Main()',
+    '    Set frm = New Home',
+    '    frm.Show',
+    'End Sub'
+  ].join('\n'), { name: 'Home.bas' }));
+  await runtime.run();
+  await runtime.call('Main', []);
+  const tree = runtime.hostObjectOf(await runtime.getVariable('frm')).treFiles;
+  await tree.fireAndWait('ItemSelected', 'readme.txt');
+  await tree.fireAndWait('ItemOpened', 'readme.txt');
+  assert.deepEqual(printed, ['pages/about.html True False 2', 'selected readme.txt', 'opened readme.txt']);
 });

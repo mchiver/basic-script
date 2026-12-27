@@ -1,7 +1,7 @@
 'use strict';
 
 /*
- * Tabs and split panes in the form designer and in a program that runs, in a real window. Needs a
+ * Tabs, split panes and the tree in the form designer and in a program that runs, in a real window. Needs a
  * display, as designer.test.js does; without one the tests are skipped.
  */
 const test = require('node:test');
@@ -38,6 +38,13 @@ const HOME = [
   '            Caption = "left"',
   '        End Label',
   '    End SplitPane',
+  '    Tree treFiles',
+  '        Items = Array("pages/about.html", "readme.txt")',
+  '    End Tree',
+  '',
+  '    Sub treFiles_ItemSelected(path As String)',
+  '        Debug.Print "item " & path',
+  '    End Sub',
   '',
   '    Sub tabsMain_TabChanged()',
   '        Debug.Print "front " & tabsMain.Current',
@@ -193,7 +200,21 @@ test('controls go into the tab in front, a Tab only into Tabs, and a split pane 
   assert.strictEqual(sizes, 30);
 });
 
-test('a program with tabs and a split pane runs: a caption chosen raises TabChanged', { skip }, async () => {
+test('a tree comes from the toolbox, and its items are set in the list of properties and drawn', { skip }, async () => {
+  const items = () => page.evaluate(() => Array.from(app.root.querySelectorAll('.ds-place [data-name=tre1] .bs-tree-text')).map((n) => n.textContent));
+  await page.click('.ds-tree .row[data-name=treFiles]');
+  assert.strictEqual(await page.inputValue('.ds-prop[data-property=Items] input'), 'pages/about.html, readme.txt');
+  await twice('Tree');
+  await until(() => app.designer.selection()[0] === 'tre1', 'the new tree');
+  assert.deepStrictEqual(await between('End Tree\n    Tree tre1', 'Sub treFiles_ItemSelected'), ['End Tree'], 'a new tree has no items');
+  await page.fill('.ds-prop[data-property=Items] input', 'docs/guide.md, docs/api.md, notes.txt');
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(150);
+  assert.deepStrictEqual(await between('Tree tre1', 'End Tree'), ['Items = Array("docs/guide.md", "docs/api.md", "notes.txt")']);
+  assert.deepStrictEqual(await items(), ['docs', 'notes.txt']);
+});
+
+test('a program with tabs, a split pane and a tree runs: a caption chosen raises TabChanged, an item ItemSelected', { skip }, async () => {
   await page.evaluate(() => { app.command('run.start'); });
   let form = null;
   for (let i = 0; i < 80 && !form; i++) {
@@ -211,6 +232,8 @@ test('a program with tabs and a split pane runs: a caption chosen raises TabChan
     !!document.querySelector('[data-name=splMain] .bs-split-divider')
   ]);
   assert.deepStrictEqual(drawn, ['visible', 'hidden', true]);
+  await form.click('[data-name=treFiles] [data-path="readme.txt"]');
+  await until(() => app.views.output.element.innerText.includes('item readme.txt'), 'the tree\'s event procedure to print');
   await page.evaluate(() => { app.command('run.stop'); });
   await until(() => !app.running, 'the program to stop');
 });

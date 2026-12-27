@@ -13,7 +13,7 @@ const path = require('path');
 
 const F = require(path.join(__dirname, '..', 'forms.js'));
 
-const NAMES = ['FormPage', 'Panel', 'Row', 'Column', 'Composite', 'Layout', 'Tabs', 'Tab', 'SplitPane', 'Label', 'TextBox', 'NumberBox', 'DateBox', 'Button', 'CheckBox', 'ComboBox', 'ListBox', 'Tree', 'Alert', 'Grid'];
+const NAMES = ['FormPage', 'Panel', 'Row', 'Column', 'Composite', 'Layout', 'Tabs', 'Tab', 'SplitPane', 'Label', 'TextBox', 'NumberBox', 'DateBox', 'Button', 'CheckBox', 'ComboBox', 'ListBox', 'Tree', 'Alert', 'Grid', 'Table', 'TableColumn'];
 
 function setup() {
   const forms = F.create();
@@ -55,7 +55,7 @@ function one(controls, type) {
 
 /* ---- the palette ---- */
 
-test('the palette is the form and nineteen controls', function () {
+test('the palette is the form and twenty-one controls', function () {
   const { controls } = setup();
   assert.deepEqual(controls.types().map(function (type) { return type.name; }), NAMES);
   assert.deepEqual(controls.types().filter(function (type) { return type.container; }).map(function (type) { return type.name; }),
@@ -121,7 +121,7 @@ test('every control type describes itself to a designer', async function () {
     assert.notEqual(about.group, 'Other');
     assert.ok(type.events.has(about.defaultEvent));
     if (about.defaultProperty) assert.ok(type.properties.has(about.defaultProperty));
-    if (!type.container) assert.deepEqual(about.contains, []);
+    if (!type.container) assert.deepEqual(about.contains, type.holds || []);
     ['contains', 'placedIn'].forEach(function (key) {
       (about[key] || []).forEach(function (name) { assert.ok(controls.type(name), key + ' names ' + name); });
     });
@@ -139,7 +139,7 @@ test('every control type describes itself to a designer', async function () {
 const INPUTS = {
   TextBox: ['Text', 'typed'], CheckBox: ['Value', true], ComboBox: ['Text', 'b'], ListBox: ['Text', 'b'],
   NumberBox: ['Value', 3], DateBox: ['Value', new Date(2026, 11, 14)],
-  Grid: ['Value', 'a\tb\tc\td\te']
+  Grid: ['Value', 'a\tb\tc\td\te'], Table: ['Value', 'colNote\nseen']
 };
 
 test('every input type: Value, Locked, Required, Error, Modified, Reset, Validate', async function () {
@@ -151,6 +151,7 @@ test('every input type: Value, Locked, Required, Error, Modified, Reset, Validat
     assert.ok(given, 'add it to INPUTS in this test');
     const input = controls.create(type.name, 'one');
     if ('List' in input) input.List = ['a', 'b'];
+    if (type.name === 'Table') input.Add('TableColumn', 'colNote');
     const empty = input.Value;
     assert.deepEqual([input.Locked, input.Required, input.Error, input.Modified], [false, false, '', false]);
     assert.equal(await input.Validate(), true, 'nothing to be checked by');

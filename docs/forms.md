@@ -122,7 +122,7 @@ End Page
 
 ## The palette
 
-Nineteen controls and the form. Their names, properties, methods and events are those of WebStarter's controls.
+Twenty-one controls and the form. Their names, properties, methods and events are those of WebStarter's controls.
 
 **Every control** has:
 
@@ -158,6 +158,8 @@ Nineteen controls and the form. Their names, properties, methods and events are 
 | `Tree` | Items in branches that open and close. | `Items`, `Selected`, `Expand`, `Collapse`, `IsBranch`; events `ItemSelected(path)`, `ItemOpened(path)` |
 | `Alert` | A message in a coloured box. | `Text`, `Style` |
 | `Grid` | An input. Cells by row and column number, as in a spreadsheet. | `Cells(row, column)`, `CellErrors(row, column)`, `Value`, `RowCount`, `ColumnCount`, `Headings`, `CurrentRow`, `CurrentColumn`, `VisibleRows`, `FrozenColumns`, `Clear`, `SelectCell`, `Undo`, `Redo`; events `CellChanged`, `CellValidating`, `CurrentCellChanged`, each with `(row, column)` |
+| `Table` | A `Grid` of records in named columns. Holds `TableColumn`s only. | all of `Grid`, with `ColumnCount` and `Headings` read only; `AllowAddRows`, `AllowDeleteRows`, `AddRow`, `RemoveRow`, `SortBy`, `TotalOf` |
+| `TableColumn` | A column of a `Table`, written inside it. | `Caption`, `Kind`, `Choices`, `NumberFormat`, `Align`, `Locked`, `Required`, `Min`, `Max`, `Formula`, `Total` |
 
 The types are types of the language: `Dim box As TextBox`, `TypeOf box Is Input`, `TypeOf form Is Page`.
 
@@ -181,7 +183,43 @@ The types are types of the language: `Dim box As TextBox`, `TypeOf box Is Input`
 - `VisibleRows` is how many rows are shown at most before the grid scrolls; `FrozenColumns` how many columns stay in place when the rest is scrolled sideways. Only the rows on screen are drawn, so a grid may have very many: up to a million rows, and a thousand columns.
 - The clipboard is the user's: the grid takes part when the user copies, cuts or pastes, and a script has no way to read or write it.
 
-**How high they are.** In a cell of a `Layout`, `Tabs`, a `SplitPane` and a `Tree` fill the cell. Where controls follow each other, `Tabs` is as high as its highest sheet needs, a `SplitPane` as high as its `Height` says, or 240 pixels, and a `Tree` as high as its `Height` says, or 200 pixels; items that do not fit are scrolled to. A `Grid` fills a cell of a `Layout` too; elsewhere it is as high as its rows, up to `VisibleRows` of them.
+**Tables.** A table is a grid whose columns are the `TableColumn`s written inside it, so a column has a name, and `Cells(1, "colQty")` names it as well as `Cells(1, 2)` does. A table starts with no records.
+
+```basic
+Table tblOrders
+    AllowAddRows = True
+    TableColumn colItem
+        Caption = "Item"
+        Required = True
+    End TableColumn
+    TableColumn colQty
+        Kind = "Number"
+        Min = 0
+    End TableColumn
+    TableColumn colPrice
+        Kind = "Money"
+    End TableColumn
+    TableColumn colSum
+        Kind = "Money"
+        Formula = "colQty * colPrice"
+        Total = "Sum"
+    End TableColumn
+End Table
+```
+
+- `AddRow "Nails", 200, 0.02` adds a record; the values are for the columns in order, without those that have a formula. `RemoveRow row` removes one, `Clear` all, and `RowCount` can be set.
+- `Kind` says what the cells of a column hold: `"Text"`, `"Number"`, `"Money"`, `"Date"`, `"Check"` (True or False, shown as a tick box) or `"Choice"` (one of `Choices`, a list of texts or one text with commas). What the user types that is not of the kind is marked and kept as typed, and its cell counts as empty. What a script assigns that cannot be of the kind is an error in the script.
+- `Required`, `Min` and `Max` are checks of a column; what fails one is marked, and `Validate` names the first such cell under the table. `Locked` lets the user read a column and not change it.
+- `Formula` is a BASIC expression over the other columns of the row, written with their names: `"colQty * colPrice"`. It may call the functions of the program. A column with a formula is not typed in and not assigned to. A row whose formula fails shows `#Error`, with what went wrong as its tip, and counts as empty; the other rows are worked out. A formula that cannot be used at all, because it is not BASIC or because formulas need each other in a circle, is reported once, when the table is first worked out, and names the column. Formulas are worked out after what is running has finished, so reading a cell that has one waits for it.
+- `Total` is what the line at the bottom shows for a column: `"Sum"`, `"Average"`, `"Count"`, `"Min"` or `"Max"`. `TotalOf(column)` gives it to a script, the sum where `Total` is empty.
+- `SortBy column, descending` shows the records in the order of a column, and `SortBy ""` in the order of their row numbers. The user clicks a heading for the same: up, down, then no order. Sorting changes what is shown; row numbers stay.
+- `AllowAddRows` shows an empty row at the end, which becomes a record when the user types in it or pastes past the end. `AllowDeleteRows` lets Ctrl+Delete remove the selected rows. Both are taken back with Ctrl+Z.
+- The user ticks a Check cell with a click or the space bar, picks a Choice from a list, and types a Date or picks it from the browser's calendar.
+- `Caption` is the heading, the column's name if empty. `NumberFormat` shows numbers and dates in the patterns of the function `Format`; money has two decimals without one. `Align` is `"Left"`, `"Center"` or `"Right"`; without it numbers are on the right. `Width` is a number of pixels; without it the columns share what is left. A column that is not `Visible` is not shown and keeps its values.
+- `Value` has the names of the columns as its first line and leaves out the columns with a formula. Assigning it puts each field in the column its first line names.
+- A formula is worked out by the `Runtime` the forms runtime made. Controls made with no `Runtime` cannot work one out, and say so.
+
+**How high they are.** In a cell of a `Layout`, `Tabs`, a `SplitPane` and a `Tree` fill the cell. Where controls follow each other, `Tabs` is as high as its highest sheet needs, a `SplitPane` as high as its `Height` says, or 240 pixels, and a `Tree` as high as its `Height` says, or 200 pixels; items that do not fit are scrolled to. A `Grid` and a `Table` fill a cell of a `Layout` too; elsewhere they are as high as their rows, up to `VisibleRows` of them.
 
 
 ## For a host

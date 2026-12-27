@@ -728,7 +728,7 @@ scenario('forms: the page of controls draws every type, follows its properties a
       return card.querySelector('h2').textContent + (card.querySelector('.place .bs-form [data-type="' + card.querySelector('h2').textContent + '"], .place .bs-form[data-type="' + card.querySelector('h2').textContent + '"]') ? '' : ' is not drawn');
     });
   });
-  assert.deepEqual(cards, ['FormPage', 'Panel', 'Row', 'Column', 'Composite', 'Layout', 'Tabs', 'Tab', 'SplitPane', 'Label', 'TextBox', 'NumberBox', 'DateBox', 'Button', 'CheckBox', 'ComboBox', 'ListBox', 'Tree', 'Alert', 'Grid']);
+  assert.deepEqual(cards, ['FormPage', 'Panel', 'Row', 'Column', 'Composite', 'Layout', 'Tabs', 'Tab', 'SplitPane', 'Label', 'TextBox', 'NumberBox', 'DateBox', 'Button', 'CheckBox', 'ComboBox', 'ListBox', 'Tree', 'Alert', 'Grid', 'Table', 'TableColumn']);
 
   // A property changed in a card is drawn, a wrong one is said, and what the control raises is listed.
   await page.fill('#type-Button .property:has(span:text-is("Caption")) input', 'Changed');
@@ -1356,5 +1356,196 @@ scenario('forms: a grid scrolls many rows, keeps columns in place, and its colum
     return [Math.round(lab.el('grd').getBoundingClientRect().height), lab.el('grd', '.bs-grid-scroll').scrollHeight > 300];
   });
   assert.deepEqual(inCell, [300, true]);
+  assert.deepEqual(page.problems, []);
+});
+
+scenario('forms: a table shows records in named columns: kinds, a formula, totals, sorting, and rows added and removed', async function (context, t) {
+  const assert = t.assert;
+  const page = await openForms(context, t);
+  await page.evaluate(function () {
+    return lab.run([
+      'Page Home',
+      '    Table grd',
+      '        AllowAddRows = True',
+      '        AllowDeleteRows = True',
+      '        TableColumn colItem',
+      '            Caption = "Item"',
+      '            Required = True',
+      '        End TableColumn',
+      '        TableColumn colQty',
+      '            Kind = "Number"',
+      '            Width = 80',
+      '        End TableColumn',
+      '        TableColumn colPrice',
+      '            Kind = "Money"',
+      '        End TableColumn',
+      '        TableColumn colSum',
+      '            Kind = "Money"',
+      '            Formula = "colQty * colPrice"',
+      '            Total = "Sum"',
+      '        End TableColumn',
+      '        TableColumn colSize',
+      '            Kind = "Choice"',
+      '            Choices = "Small, Large"',
+      '        End TableColumn',
+      '        TableColumn colDone',
+      '            Kind = "Check"',
+      '        End TableColumn',
+      '        TableColumn colWhen',
+      '            Kind = "Date"',
+      '        End TableColumn',
+      '    End Table',
+      '',
+      '    Sub Page_Load()',
+      '        grd.AddRow "Nails", 200, 0.02, "Small", True',
+      '        grd.AddRow "Hammer", 1, 12.5, "Large", False',
+      '    End Sub',
+      'End Page'
+    ].join('\n'));
+  });
+  await gridLab(page);
+  const cell = function (pos, col) { return '[data-name=grd] [data-pos="' + pos + '"][data-col="' + col + '"]'; };
+  /** The lines on screen: a tick box as x or o, a marked cell with ! after it; then the headings and the line of totals. */
+  const state = async function () {
+    await page.evaluate(function () { return lab.wait(); });
+    await page.waitForTimeout(80);
+    return page.evaluate(function () {
+      function texts(line) {
+        return Array.from(line.children).map(function (cell) {
+          var tick = cell.querySelector('.bs-grid-check');
+          var text = cell.querySelector('.bs-grid-text');
+          var shown = text ? text.textContent : '';
+          if (tick && !cell.classList.contains('bs-grid-unticked')) shown = tick.classList.contains('bs-grid-ticked') ? 'x' : 'o';
+          return shown + (cell.classList.contains('bs-grid-bad') ? '!' : '');
+        }).join('|');
+      }
+      var grid = lab.el('grd');
+      var lines = Array.from(grid.querySelectorAll('.bs-grid-body .bs-grid-line')).sort(function (a, b) {
+        return Number(a.getAttribute('aria-rowindex')) - Number(b.getAttribute('aria-rowindex'));
+      });
+      return { rows: lines.map(texts), foot: texts(grid.querySelector('.bs-grid-foot')) };
+    });
+  };
+  await page.waitForSelector(cell(2, 6));
+
+  // The columns, their headings and where their cells stand; the formula is worked out and totalled.
+  let now = await state();
+  assert.deepEqual(now, { rows: ['Nails|200|0.02|4.00|Small|x|', 'Hammer|1|12.50|12.50|Large|o|', '|||||o|'], foot: '|||16.50|||' });
+  const looks = await page.evaluate(function () {
+    var grid = lab.el('grd');
+    var heads = Array.from(grid.querySelectorAll('.bs-grid-head .bs-grid-cell'));
+    return [
+      heads.map(function (head) { return head.textContent; }),
+      heads[1].getAttribute('data-type') + ' ' + heads[1].getAttribute('data-name'),
+      Math.round(heads[1].getBoundingClientRect().width),
+      grid.querySelector('[data-pos="0"][data-col="1"]').classList.contains('bs-grid-right'),
+      grid.querySelector('[data-pos="0"][data-col="5"]').classList.contains('bs-grid-center'),
+      grid.querySelector('[data-pos="0"][data-col="3"]').classList.contains('bs-grid-fixed'),
+      lab.forms.viewOf(lab.form).controlAt(heads[2]).Name
+    ];
+  });
+  assert.deepEqual(looks, [['Item', 'colQty', 'colPrice', 'colSum', 'colSize', 'colDone', 'colWhen'], 'TableColumn colQty', 80, true, true, true, 'colPrice']);
+
+  // What is typed is read by the column's kind; the sum and the total follow, and what is no number is marked.
+  await page.click(cell(0, 1));
+  await page.evaluate(function () { lab.happened(); });
+  await page.keyboard.type('10');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('abc');
+  await page.keyboard.press('Enter');
+  now = await state();
+  assert.deepEqual(now, { rows: ['Nails|10|0.02|0.20|Small|x|', 'Hammer|abc!|12.50|0.00|Large|o|', '|||||o|'], foot: '|||0.20|||' });
+  assert.deepEqual(await page.evaluate(function () { return lab.gridEvents().filter(function (line) { return /\.CellChanged/.test(line); }); }),
+    ['grd.CellChanged(1, colQty)', 'grd.CellChanged(2, colQty)']);
+  assert.equal(await page.evaluate(function () { return lab.el('grd', '.bs-grid-bad').title; }), 'Enter a number.');
+  await page.keyboard.press('Control+z');
+  now = await state();
+  assert.deepEqual([now.rows[1], now.foot], ['Hammer|1|12.50|12.50|Large|o|', '|||12.70|||']);
+
+  // A tick box is ticked with a click and with the space bar; a choice is picked from a list.
+  await page.click(cell(1, 5) + ' .bs-grid-check');
+  assert.equal((await state()).rows[1], 'Hammer|1|12.50|12.50|Large|x|');
+  await page.keyboard.press('Space');
+  assert.equal((await state()).rows[1], 'Hammer|1|12.50|12.50|Large|o|');
+  await page.click(cell(0, 4));
+  await page.keyboard.press('F2');
+  assert.deepEqual(await page.evaluate(function () {
+    return Array.from(lab.el('grd', '.bs-grid-editor select').options).map(function (option) { return option.textContent; });
+  }), ['', 'Small', 'Large']);
+  await page.selectOption('[data-name=grd] .bs-grid-editor select', 'Large');
+  await page.keyboard.press('Enter');
+  assert.equal((await state()).rows[0], 'Nails|10|0.02|0.20|Large|x|');
+
+  // A date is typed, or picked from the browser's calendar, which stands beside the text.
+  await page.click(cell(0, 6));
+  await page.keyboard.press('F2');
+  assert.deepEqual(await page.evaluate(function () {
+    var editor = lab.el('grd', '.bs-grid-editor');
+    return [editor.querySelector('input.bs-grid-date').type, editor.querySelector('button.bs-grid-calendar') !== null];
+  }), ['date', true]);
+  await page.keyboard.type('2026-12-27');
+  await page.keyboard.press('Enter');
+  await page.evaluate(function () { return lab.wait(); });
+  assert.deepEqual(await page.evaluate(function () {
+    var when = lab.form.grd.Cells.Get(1, 'colWhen');
+    return [when instanceof Date, when.getFullYear(), when.getMonth(), when.getDate()];
+  }), [true, 2026, 11, 27]);
+  await page.keyboard.press('ArrowUp');
+  await page.keyboard.press('Delete');
+
+  // A click on a heading sorts by its column: up, down, then not at all. Row numbers stay.
+  const item = '[data-name=grd] .bs-grid-head [data-col="0"]';
+  await page.click(item + ' .bs-grid-text');
+  now = await state();
+  assert.deepEqual([now.rows[0].split('|')[0], now.rows[1].split('|')[0], await page.getAttribute(item, 'aria-sort')], ['Hammer', 'Nails', 'ascending']);
+  assert.equal(await page.evaluate(function () { return lab.form.grd.Cells.Get(1, 'colItem'); }), 'Nails');
+  await page.click(item + ' .bs-grid-text');
+  now = await state();
+  assert.deepEqual([now.rows[0].split('|')[0], now.rows[1].split('|')[0], await page.getAttribute(item, 'aria-sort')], ['Nails', 'Hammer', 'descending']);
+  await page.click(item + ' .bs-grid-text');
+  assert.equal(await page.getAttribute(item, 'aria-sort'), null);
+
+  // What is typed in the empty row becomes a record; Ctrl+Delete removes the selected rows, and both are taken back.
+  await page.click(cell(2, 0));
+  await page.keyboard.type('Glue');
+  await page.keyboard.press('Tab');
+  await page.keyboard.type('3');
+  await page.keyboard.press('Tab');
+  await page.keyboard.type('4.5');
+  await page.keyboard.press('Enter');
+  now = await state();
+  assert.deepEqual([now.rows.length, now.rows[2], now.rows[3], now.foot, await page.evaluate(function () { return lab.form.grd.RowCount; })],
+    [4, 'Glue|3|4.50|13.50||o|', '|||||o|', '|||26.20|||', 3]);
+  await page.click(cell(0, 0));
+  await page.keyboard.press('Control+Delete');
+  now = await state();
+  assert.deepEqual([now.rows.length, now.rows[0].split('|')[0], now.foot], [3, 'Hammer', '|||26.00|||']);
+  await page.keyboard.press('Control+z');
+  now = await state();
+  assert.deepEqual([now.rows.length, now.rows[0].split('|')[0], now.foot], [4, 'Nails', '|||26.20|||']);
+
+  // A cell that is required and emptied is marked, and Validate names it under the table.
+  await page.click(cell(0, 0));
+  await page.keyboard.press('Delete');
+  now = await state();
+  assert.equal(now.rows[0].split('|')[0], '!');
+  assert.deepEqual(await page.evaluate(async function () {
+    var ok = await lab.form.grd.Validate();
+    return [ok, lab.el('grd', '.bs-error').textContent];
+  }), [false, 'Row 1, Item: This is required.']);
+  await page.keyboard.press('Control+z');
+
+  // A column that is not visible has no heading and no cells; a caption is its heading. A table with no columns says so.
+  const heads = await page.evaluate(async function () {
+    lab.form.grd.Find('colPrice').Visible = false;
+    lab.form.grd.Find('colQty').Caption = 'Qty';
+    await new Promise(function (resolve) { setTimeout(resolve, 60); });
+    var shown = Array.from(lab.el('grd').querySelectorAll('.bs-grid-head .bs-grid-cell')).map(function (head) { return head.textContent; });
+    var total = await lab.form.grd.TotalOf('colSum');
+    lab.form.Add('Table', 'tblEmpty');
+    await new Promise(function (resolve) { setTimeout(resolve, 60); });
+    return [shown, total, lab.el('tblEmpty', '.bs-grid-head').textContent];
+  });
+  assert.deepEqual(heads, [['Item', 'Qty', 'colSum', 'colSize', 'colDone', 'colWhen'], 26.2, 'No columns']);
   assert.deepEqual(page.problems, []);
 });

@@ -117,7 +117,7 @@ test('without a host, a host object is undefined, and the default palette of con
   const world = await page.evaluate((f) => app.openPath(f + f.match(/[\\/]/)[0] + 'Main.bas').then(() => app.program.project.world), folder);
   assert.deepStrictEqual(world.globals, []);
   assert.deepStrictEqual(world.designers, { Page: 'FormPage', Control: 'Composite' });
-  assert.strictEqual(world.types.filter((type) => type.kind === 'control').length, 20);
+  assert.strictEqual(world.types.filter((type) => type.kind === 'control').length, 22);
   assert.deepStrictEqual(world.types.filter((type) => type.kind !== 'control').map((type) => type.name), ['Control', 'Container', 'Input', 'Page']);
 });
 

@@ -81,6 +81,12 @@
       var self = this;
       this.controls.resolve = function (name) { return self._controlBlock(name); };
       this.controls.beforeShow = function (form) { self._refuseEarlyShow(form); };
+      // What controls ask of the language: a Table works out its formulas and shows its numbers by these.
+      this._formulas = 0;
+      this.controls.formula = function (names, expression) { return self._formula(names, expression); };
+      this.controls.format = function (value, pattern) {
+        return B.builtins.functions.get('format').fn([B.host.fromHost(value), String(pattern)]);
+      };
       this.controls.on('show', function (form, isModal) {
         self._draw(form);
         if (isModal && self._modal.indexOf(form) < 0) self._modal.push(form);
@@ -121,6 +127,60 @@
       // So that whoever holds the Runtime can tell that it has forms, and reach them.
       this._runtime.forms = this;
       return this._runtime;
+    }
+
+    /**
+     * An expression over named values, compiled once into a function of the program and then
+     * run for many rows in one call: run(lists, count), with a list of values for each name,
+     * gives a promise of [{ value } or { error }] for each row. An error in one row is that
+     * row's result and does not stop the others.
+     */
+    _formula(names, expression) {
+      var runtime = this._runtime;
+      if (!runtime) fail('E_FORMS', 'A formula is worked out by the Runtime of the program, and this forms runtime has not made one yet.');
+      if (/[\r\n]/.test(expression)) fail('E_VALUE', 'A formula must be one line.');
+      var id = 'BsFormula' + (++this._formulas);
+      var lists = names.map(function (name, i) { return 'bsList' + i; });
+      var source = [
+        'Option Explicit',
+        'Private Function ' + id + 'Row(' + names.map(function (name) { return 'ByVal ' + name; }).join(', ') + ')',
+        'On Error GoTo BsFailed',
+        id + 'Row = (' + expression + ')',
+        'Exit Function',
+        'BsFailed:',
+        id + 'Row = Array(Err.Description)',            // an array is never a cell's value, so it can stand for a failure
+        'End Function',
+        'Public Function ' + id + '(' + lists.map(function (name) { return 'ByVal ' + name + ', '; }).join('') + 'ByVal bsCount)',
+        'Dim bsRow As Long',
+        'Dim bsResult()',
+        'ReDim bsResult(bsCount - 1)',
+        'For bsRow = 0 To bsCount - 1',
+        'bsResult(bsRow) = ' + id + 'Row(' + lists.map(function (name) { return name + '(bsRow)'; }).join(', ') + ')',
+        'Next',
+        id + ' = bsResult',
+        'End Function'
+      ].join('\n');
+      try {
+        runtime.load(B.compile(source, { name: 'Formula' }));
+        runtime.link();
+      } catch (error) {
+        var first = error.errors && error.errors[0] ? error.errors[0] : error;
+        fail('E_VALUE', 'The formula "' + expression + '" cannot be used: ' + String(first.message));
+      }
+      function run(values, count) {
+        if (!count) return Promise.resolve([]);
+        return runtime.call(id, values.concat([count])).then(function (results) {
+          return results.map(function (value) {
+            if (Array.isArray(value)) return { error: value.length === 1 ? String(value[0]) : 'The formula gives a list, not a value.' };
+            if (value !== null && typeof value === 'object' && !(value instanceof Date)) return { error: 'The formula gives an object, not a value.' };
+            return { value: value === null ? undefined : value };
+          });
+        });
+      }
+      /** Whether it calls procedures of the program, which may in turn look at the control the formula belongs to. */
+      var words = expression.replace(/"[^"]*"/g, '').match(/[A-Za-z][A-Za-z0-9_]*/g) || [];
+      run.callsScripts = words.some(function (name) { return runtime.has(name); });
+      return run;
     }
 
     /** For a control that a Control block stands behind: a promise of its script object. Undefined for any other. */

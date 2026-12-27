@@ -45,7 +45,17 @@
     ListBox: { List: ['one', 'two', 'three'] },
     Tree: { Items: ['pages/about.html', 'pages/index.html', 'pages/blog/first.html', 'images/', 'readme.txt'], Selected: 'pages/index.html', Height: 150 },
     Alert: { Text: 'Something to know.' },
-    Grid: { RowCount: 30, ColumnCount: 4, VisibleRows: 6, Headings: 'Item, Qty, Price, When', Value: 'Nails\t200\t0.05\t2026-12-27\nScrews\t150\t0.08\t2026-12-28\nGlue\t3\t4.5\t' }
+    Grid: { RowCount: 30, ColumnCount: 4, VisibleRows: 6, Headings: 'Item, Qty, Price, When', Value: 'Nails\t200\t0.05\t2026-12-27\nScrews\t150\t0.08\t2026-12-28\nGlue\t3\t4.5\t' },
+    Table: { AllowAddRows: true, AllowDeleteRows: true, VisibleRows: 6, controls: [
+      { type: 'TableColumn', name: 'colItem', Caption: 'Item', Required: true },
+      { type: 'TableColumn', name: 'colQty', Caption: 'Qty', Kind: 'Number', Min: 0, Width: 80 },
+      { type: 'TableColumn', name: 'colPrice', Caption: 'Price', Kind: 'Money', Width: 100 },
+      { type: 'TableColumn', name: 'colSum', Caption: 'Sum', Kind: 'Money', Formula: 'colQty * colPrice', Total: 'Sum', Width: 100 },
+      { type: 'TableColumn', name: 'colWhen', Caption: 'When', Kind: 'Date' },
+      { type: 'TableColumn', name: 'colSize', Caption: 'Size', Kind: 'Choice', Choices: 'Small, Medium, Large' },
+      { type: 'TableColumn', name: 'colDone', Caption: 'Done', Kind: 'Check', Width: 70 }
+    ], Value: 'colItem\tcolQty\tcolPrice\tcolWhen\tcolSize\tcolDone\nNails\t200\t0.02\t2026-12-27\tSmall\tTrue\nHammer\t1\t12.5\t2026-12-28\tLarge\tFalse\nGlue\t3\t4.5\t\tMedium\t' },
+    TableColumn: { Caption: 'A column', Kind: 'Number', Total: 'Sum' }
   };
 
   var PROGRAM = [
@@ -111,6 +121,8 @@
   /* ---- One card for each control type ---------------------------------------- */
 
   var forms = F.create();
+  // The formulas of a table are worked out by a Runtime, so the samples have one.
+  forms.runtime({});
   var cards = [];          // { form, control, refresh, said }
 
   /** A property's value as its editor shows it. */

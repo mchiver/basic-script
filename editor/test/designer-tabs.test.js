@@ -1,7 +1,7 @@
 'use strict';
 
 /*
- * Tabs, split panes, the tree and the grid in the form designer and in a program that runs, in a real window. Needs a
+ * Tabs, split panes, the tree, the grid and the table in the form designer and in a program that runs, in a real window. Needs a
  * display, as designer.test.js does; without one the tests are skipped.
  */
 const test = require('node:test');
@@ -250,6 +250,66 @@ test('a grid comes from the toolbox, and its rows, columns and headings are set 
   assert.ok(!listed.includes('Cells') && !listed.includes('CellErrors'), 'what is reached by place is not a property to set');
 });
 
+test('a table comes from the toolbox, its columns go into it, and a heading stands for its column', { skip }, async () => {
+  const heads = () => page.evaluate(() => {
+    const table = app.root.querySelector('.ds-place [data-name=tbl1]');
+    return Array.from(table.querySelectorAll('.bs-grid-head .bs-grid-cell')).map((n) => n.textContent).join(',');
+  });
+  const choose = async (property, value) => {
+    await page.selectOption('.ds-prop[data-property=' + property + '] select', value);
+    await page.waitForTimeout(150);
+  };
+  const fill = async (property, value) => {
+    await page.fill('.ds-prop[data-property=' + property + '] input', value);
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(150);
+  };
+  await page.click('.ds-tree .row[data-name=grd1]');
+  await twice('Table');
+  await until(() => app.designer.selection()[0] === 'tbl1', 'the new table');
+  assert.deepStrictEqual(await between('End Grid\n    Table tbl1', 'Tabs tabsMain'), ['End Table'], 'a new table has no columns');
+  await until(() => { const t = app.root.querySelector('.ds-place [data-name=tbl1] .bs-grid-head'); return !!t && t.textContent === 'No columns'; }, 'the table to say that it has no columns');
+  await page.click('.ds-prop[data-property=AllowAddRows] input');
+  await page.waitForTimeout(150);
+
+  // Columns go into the table that is selected.
+  await twice('TableColumn');
+  await until(() => app.designer.selection()[0] === 'col1', 'the first column');
+  await page.click('.ds-tree .row[data-name=tbl1]');
+  await twice('TableColumn');
+  await until(() => app.designer.selection()[0] === 'col2', 'the second column');
+  assert.deepStrictEqual(await between('Table tbl1', 'End Table\n'), ['AllowAddRows = True', 'TableColumn col1', 'Caption = "col1"', 'End TableColumn', 'TableColumn col2', 'Caption = "col2"', 'End TableColumn']);
+  await until(() => !!app.root.querySelector('.ds-place [data-name=col2]'), 'the headings to be drawn');
+  assert.strictEqual(await heads(), 'col1,col2');
+
+  // A click on a heading selects its column, and its properties are set in the list and drawn.
+  const first = await pointOf('[data-name=col1]');
+  await page.mouse.click(first.x, first.y);
+  await until(() => app.designer.selection()[0] === 'col1', 'the column under the mouse to be selected');
+  const second = await pointOf('[data-name=col2]');
+  await page.mouse.click(second.x, second.y);
+  await until(() => app.designer.selection()[0] === 'col2', 'the other column to be selected');
+  await fill('Caption', 'Qty');
+  await choose('Kind', 'Number');
+  await page.click('.ds-tree .row[data-name=tbl1]');
+  await twice('TableColumn');
+  await until(() => app.designer.selection()[0] === 'col3', 'the third column');
+  await fill('Formula', 'col2 * 2');
+  await choose('Total', 'Sum');
+  assert.deepStrictEqual(await between('TableColumn col2', 'End Table\n'), ['Caption = "Qty"', 'Kind = "Number"', 'End TableColumn', 'TableColumn col3', 'Caption = "col3"', 'Formula = "col2 * 2"', 'Total = "Sum"', 'End TableColumn']);
+  await until(() => !!app.root.querySelector('.ds-place [data-name=tbl1] .bs-grid-foot:not(.bs-grid-none)'), 'the line of totals to be drawn');
+  assert.strictEqual(await heads(), 'col1,Qty,col3');
+
+  // A column let go on a heading goes in front of that column; anywhere but in a table it goes nowhere.
+  const qty = await pointOf('[data-name=col2]');
+  await drag(await tool('TableColumn'), { x: qty.box.left + 6, y: qty.y });
+  assert.deepStrictEqual(await between('TableColumn col1', 'TableColumn col2'), ['Caption = "col1"', 'End TableColumn', 'TableColumn col4', 'Caption = "col4"', 'End TableColumn']);
+  const kept = await text();
+  const left = await pointOf('[data-name=lblLeft]');
+  await drag(await tool('TableColumn'), { x: left.x, y: left.y });
+  assert.strictEqual(await text(), kept, 'a column let go over a split pane goes nowhere');
+});
+
 test('a program with tabs, a split pane and a tree runs: a caption chosen raises TabChanged, an item ItemSelected', { skip }, async () => {
   await page.evaluate(() => { app.command('run.start'); });
   let form = null;
@@ -275,6 +335,21 @@ test('a program with tabs, a split pane and a tree runs: a caption chosen raises
   await form.keyboard.type('21');
   await form.keyboard.press('Enter');
   await until(() => app.views.output.element.innerText.includes('cell 2,2 = 42'), 'the grid\'s event procedure to print');
+  // The table: what is typed in its empty row becomes a record, and the formula and the total are worked out.
+  await form.click('[data-name=tbl1] [data-pos="0"][data-col="2"]');
+  await form.keyboard.type('21');
+  await form.keyboard.press('Enter');
+  for (let i = 0; i < 60; i++) {
+    const sum = await form.evaluate(() => document.querySelector('[data-name=tbl1] [data-pos="0"][data-col="3"] .bs-grid-text').textContent);
+    if (sum === '42') break;
+    await page.waitForTimeout(100);
+  }
+  const worked = await form.evaluate(() => [
+    document.querySelector('[data-name=tbl1] [data-pos="0"][data-col="3"] .bs-grid-text').textContent,
+    document.querySelector('[data-name=tbl1] .bs-grid-foot').textContent,
+    document.querySelectorAll('[data-name=tbl1] .bs-grid-body .bs-grid-line').length
+  ]);
+  assert.deepStrictEqual(worked, ['42', '42', 2]);
   await page.evaluate(() => { app.command('run.stop'); });
   await until(() => !app.running, 'the program to stop');
 });

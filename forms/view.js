@@ -204,6 +204,22 @@
       this.apply(control, function () { control.fire.apply(control, [event].concat(args || [])); });
     }
 
+    /**
+     * For a drawer whose control draws the controls it holds itself, as a table draws its
+     * columns: says which element stands for one of them, so that elementOf, rectOf and
+     * controlAt know it. With no element, the word is taken back.
+     */
+    stand(control, element) {
+      if (!element) {
+        this._parts.delete(control);
+        return;
+      }
+      element.setAttribute('data-name', control.Name);
+      element.setAttribute('data-type', control.Type);
+      this._parts.set(control, { control: control, element: element, children: [], update: function () {} });
+      this._controls.set(element, control);
+    }
+
     /* ---- drawing ---- */
 
     _make(control) {
@@ -1082,7 +1098,7 @@
   }
 
   /**
-   * Draws what a grid holds (forms/grid.js) and turns keys, mouse and clipboard into calls on it.
+   * Draws what a grid or a table holds (forms/grid.js) and turns keys, mouse and clipboard into calls on it.
    * It draws only the rows on screen, and changes elements in place rather than making new ones.
    */
   class GridView {
@@ -1099,6 +1115,9 @@
       this.lefts = [];
       this.frozenWidth = 0;
       this.hasHead = false;
+      this.hasFoot = false;
+      this.stood = [];                    // the columns of a Table that a heading stands for
+      this.resized = false;               // a column is being made wider: the click that ends it is not one on the heading
       this.enabled = null;
       this.edit = null;                   // while a cell is open: { pos, column, cell, node, input, original }
       this.dragging = null;
@@ -1110,10 +1129,15 @@
       this.inner = this.make('div', 'bs-grid-inner', this.scroller, 'presentation');
       this.head = this.make('div', 'bs-grid-line bs-grid-head', this.inner, 'row');
       this.body = this.make('div', 'bs-grid-body', this.inner, 'rowgroup');
+      this.foot = this.make('div', 'bs-grid-line bs-grid-foot bs-grid-none', this.inner, 'row');
 
       var self = this;
       this.scroller.addEventListener('scroll', function () { self.drawRows(); }, { passive: true });
       this.listen();
+      // A column of a Table changed, came or went: the table is drawn again.
+      view._offs.push(view.registry.on('change', function (changed) {
+        if (changed === control || changed._container === control) self.draw();
+      }));
       // It is drawn when it comes on screen, and again when it gets another size.
       var Observer = view.document.defaultView.ResizeObserver;
       if (Observer) new Observer(function () { self.draw(); }).observe(host);
@@ -1143,8 +1167,10 @@
       }
       if (!this.scroller.offsetWidth) return;        // not on screen yet
       content.clamp();
+      content.calculated();                          // what is still to be worked out announces itself
       this.columns = content.visible();
       this.drawColumns();
+      this.drawFoot();
       this.setHeight();
       setAttribute(this.host, 'aria-label', this.control.ToolTip || this.control.Name);
       setAttribute(this.host, 'aria-readonly', this.control.Locked ? 'true' : '');
@@ -1160,10 +1186,13 @@
     /** The headings, and everything that depends on which columns there are and how wide. */
     drawColumns() {
       var self = this;
+      var content = this.content;
       var columns = this.columns;
+      var sorted = content.sorted;
       var frozen = this.control.FrozenColumns;
       var key = JSON.stringify([frozen, this.scroller.clientWidth, columns.map(function (column) {
-        return [column._slot, column.Caption, column.Width];
+        var way = sorted && sorted.column === column ? sorted.descending : null;
+        return [column._slot, column.Name, column.Caption, column.Kind, column.Width, column.Align, way];
       })]);
       if (key === this.columnKey) return;
       this.columnKey = key;
@@ -1172,19 +1201,28 @@
       var least = columns.reduce(function (sum, column) { return sum + (column.Width > 0 ? column.Width : GRID_SHARE); }, 0);
       this.inner.style.setProperty('--bs-grid-columns', widths.join(' ') || '1fr');
       this.inner.style.minWidth = least + 'px';
-      this.hasHead = columns.some(function (column) { return column.Caption; });
+      this.hasHead = content.isTable || columns.some(function (column) { return column.Caption; });
       this.head.classList.toggle('bs-grid-none', !this.hasHead);
       this.head.textContent = '';
+      // In a Table a heading stands for its column, so that a designer finds the column by it.
+      this.stood.forEach(function (column) { self.view.stand(column, null); });
+      this.stood = content.isTable ? columns.slice() : [];
       this.heads = columns.map(function (column, i) {
-        var node = self.make('div', 'bs-grid-cell', self.head, 'columnheader');
+        var node = self.make('div', 'bs-grid-cell' + self.alignment(column), self.head, 'columnheader');
         var text = self.make('span', 'bs-grid-text', node);
-        text.textContent = column.Caption;
-        node.title = column.Caption;
+        text.textContent = column.Caption || (content.isTable ? column.Name : '');
+        if (!content.isTable) node.title = column.Caption;
         node.setAttribute('aria-colindex', i + 1);
         node.setAttribute('data-col', i);
+        if (sorted && sorted.column === column) {
+          node.setAttribute('aria-sort', sorted.descending ? 'descending' : 'ascending');
+          self.make('span', 'bs-grid-sign', node).textContent = sorted.descending ? '\u25BC' : '\u25B2';
+        }
         self.make('span', 'bs-grid-grip', node).setAttribute('data-grip', i);
+        if (content.isTable) self.view.stand(column, node);
         return node;
       });
+      if (content.isTable && !columns.length) this.make('div', 'bs-grid-cell bs-grid-fixed', this.head).textContent = 'No columns';
       var left = 0;
       this.lefts = this.heads.map(function (node, i) {
         var mine = i < frozen ? left : null;
@@ -1206,10 +1244,37 @@
       node.style.left = left + 'px';
     }
 
+    /** Where the cells of a column stand: as its Align says, else numbers on the right and ticks in the middle. */
+    alignment(column) {
+      var align = column.Align;
+      if (!align) align = column.Kind === 'Number' || column.Kind === 'Money' ? 'Right' : (column.Kind === 'Check' ? 'Center' : 'Left');
+      return { Left: '', Center: ' bs-grid-center', Right: ' bs-grid-right' }[align];
+    }
+
+    /** The line of totals at the bottom, when a column has a Total. */
+    drawFoot() {
+      var self = this;
+      var content = this.content;
+      var has = this.columns.some(function (column) { return column.Total; });
+      this.hasFoot = has;
+      this.foot.classList.toggle('bs-grid-none', !has);
+      this.foot.textContent = '';
+      if (!has) return;
+      this.columns.forEach(function (column, i) {
+        var node = self.make('div', 'bs-grid-cell' + self.alignment(column), self.foot, 'gridcell');
+        self.freeze(node, self.lefts[i]);
+        if (!column.Total) return;
+        var value = content.total(column);
+        var text = column.Total === 'Count' ? String(value) : content.format(column, value);
+        self.make('span', 'bs-grid-text', node).textContent = text;
+        node.title = column.Total;
+      });
+    }
+
     setHeight() {
       var lines = this.content.lines();
       this.body.style.height = lines * this.rowHeight + 'px';
-      var shown = Math.max(1, Math.min(lines, this.control.VisibleRows)) + (this.hasHead ? 1 : 0);
+      var shown = Math.max(1, Math.min(lines, this.control.VisibleRows)) + (this.hasHead ? 1 : 0) + (this.hasFoot ? 1 : 0);
       // In a Layout a rule of the stylesheet takes the place of this height.
       this.scroller.style.height = shown * this.rowHeight + (this.scroller.offsetHeight - this.scroller.clientHeight) + 'px';
     }
@@ -1258,7 +1323,15 @@
           cell.setAttribute('data-col', i);
           cell.setAttribute('aria-colindex', i + 1);
           if (i < self.control.FrozenColumns) cell.style.left = self.lefts[i] + 'px';
-          return { node: cell, text: self.make('span', 'bs-grid-text', cell), classes: null, error: '' };
+          var text = self.make('span', 'bs-grid-text', cell);
+          // A tick box that is only a picture, and the sign that a cell opens a list or a calendar.
+          var sign = null;
+          if (column.Kind === 'Check') sign = self.make('span', 'bs-grid-check', cell);
+          if (column.Kind === 'Choice' || column.Kind === 'Date') {
+            sign = self.make('span', 'bs-grid-open', cell);
+            sign.textContent = '\u25BE';
+          }
+          return { node: cell, text: text, sign: sign, classes: null, error: '' };
         })
       };
     }
@@ -1274,7 +1347,14 @@
         var current = pos === content.at.pos && i === content.at.col;
         var selected = pos >= range.top && pos <= range.bottom && i >= range.left && i <= range.right;
         var editable = content.canEdit(column);
-        var classes = 'bs-grid-cell' + (i < this.control.FrozenColumns ? ' bs-grid-frozen' : '') + (current ? ' bs-grid-current' : '') +
+        // A Check cell shows a tick box; one that holds what is no tick shows that text.
+        var ticked = null;
+        if (column.Kind === 'Check' && !error) {
+          ticked = !!record && record.cells[column._slot] === true;
+          text = '';
+        }
+        var classes = 'bs-grid-cell' + this.alignment(column) + (ticked === null && column.Kind === 'Check' ? ' bs-grid-unticked' : '') +
+          (i < this.control.FrozenColumns ? ' bs-grid-frozen' : '') + (current ? ' bs-grid-current' : '') +
           (selected ? ' bs-grid-selected' : '') + (error ? ' bs-grid-bad' : '') + (editable ? '' : ' bs-grid-fixed') +
           (this.edit && this.edit.cell === cell ? ' bs-grid-editing' : '');
         if (cell.classes !== classes) {
@@ -1285,6 +1365,10 @@
           setAttribute(cell.node, 'aria-readonly', editable ? '' : 'true');
         }
         if (cell.text.textContent !== text) cell.text.textContent = text;
+        if (column.Kind === 'Check') {
+          cell.sign.classList.toggle('bs-grid-ticked', !!ticked);
+          setAttribute(cell.node, 'aria-label', ticked === null ? '' : (ticked ? 'ticked' : 'not ticked'));
+        }
         if (cell.error !== error) {
           cell.error = error;
           cell.node.title = error;
@@ -1297,7 +1381,7 @@
       var scroller = this.scroller;
       var height = this.rowHeight;
       var top = at.pos * height;
-      var room = scroller.clientHeight - (this.hasHead ? height : 0);
+      var room = scroller.clientHeight - (this.hasHead ? height : 0) - (this.hasFoot ? height : 0);
       if (top < scroller.scrollTop) scroller.scrollTop = top;
       else if (top + height > scroller.scrollTop + room) scroller.scrollTop = top + height - room;
       if (at.col < this.control.FrozenColumns || !this.heads[at.col]) return;
@@ -1309,34 +1393,93 @@
 
     /* ---- typing in a cell ---- */
 
-    /** Opens the current cell: with what is in it, or empty because the user started typing. */
-    open(replace) {
+    /**
+     * Opens the current cell: with what is in it, or empty because the user started typing.
+     * A Choice cell opens as a list, a Date cell with the browser's calendar beside the text;
+     * "showList" opens the list or the calendar at once. A Check cell is ticked, not opened.
+     */
+    open(replace, showList) {
       var self = this;
       var content = this.content;
       var column = content.current();
       var pos = content.at.pos;
-      if (this.edit || !column || pos >= content.lines() || !content.canEdit(column)) return false;
+      if (this.edit || !column || pos >= content.lines() || !content.canEdit(column) || column.Kind === 'Check') return false;
       this.scrollToCurrent();
       this.drawRows();
       var cell = this.rows.get(pos).cells[content.at.col];
       var original = content.editText(content.shown()[pos], column);
       var node = this.make('div', 'bs-grid-editor', cell.node);
-      var input = this.make('input', '', node);
-      input.type = 'text';
-      input.autocomplete = 'off';
-      input.value = replace ? '' : original;
-      input.setAttribute('aria-label', column.Caption || 'Column ' + column.Name);
-      this.edit = { pos: pos, column: column, cell: cell, node: node, input: input, original: original };
+      var input;
+      if (column.Kind === 'Choice') {
+        input = this.make('select', '', node);
+        var choices = [''].concat(column.Choices);
+        if (original !== '' && column.Choices.indexOf(original) < 0) choices.push(original);
+        choices.forEach(function (choice) { self.make('option', '', input).textContent = choice; });
+        input.value = original;
+      } else {
+        input = this.make('input', '', node);
+        input.type = 'text';
+        input.autocomplete = 'off';
+        if (column.Kind === 'Number' || column.Kind === 'Money') input.inputMode = 'decimal';
+        input.value = replace ? '' : original;
+      }
+      input.setAttribute('aria-label', column.Caption || (content.isTable ? column.Name : 'Column ' + column.Name));
+      this.edit = { pos: pos, column: column, cell: cell, node: node, input: input, original: original, calendar: null };
+      if (column.Kind === 'Date') this.addCalendar(node, input, column);
       cell.node.classList.add('bs-grid-editing');
       input.focus({ preventScroll: true });
-      input.setSelectionRange(input.value.length, input.value.length);
+      if (input.setSelectionRange) input.setSelectionRange(input.value.length, input.value.length);
       node.addEventListener('focusout', function (event) {
         var to = event.relatedTarget;
         // Going to another window and back is not leaving the cell.
         if (!self.edit || self.edit.node !== node || (to && node.contains(to)) || self.view.document.activeElement === event.target) return;
         self.apply(function () { self.finish(true, !!to && self.host.contains(to)); });
       });
+      if (showList) this.showList();
       return true;
+    }
+
+    /** The browser's own calendar, beside the text: it belongs to a date field that is not itself seen. */
+    addCalendar(node, input, column) {
+      var self = this;
+      var field = this.make('input', 'bs-grid-date', node);
+      field.type = 'date';
+      field.tabIndex = -1;
+      field.setAttribute('aria-hidden', 'true');
+      if (column.Min instanceof Date) field.min = F.isoDate(column.Min).slice(0, 10);
+      if (column.Max instanceof Date) field.max = F.isoDate(column.Max).slice(0, 10);
+      var button = this.make('button', 'bs-grid-calendar', node);
+      button.type = 'button';
+      button.tabIndex = -1;
+      button.textContent = '\u25BE';
+      button.setAttribute('aria-label', 'Calendar');
+      button.addEventListener('click', function (event) {
+        event.stopPropagation();
+        self.showList();
+      });
+      field.addEventListener('change', function () {
+        var date = F.parseDate(field.value);
+        if (!date) return;
+        input.value = F.dateText(date);
+        input.focus({ preventScroll: true });
+      });
+      this.edit.calendar = field;
+    }
+
+    /** Opens the list of choices or the calendar. Not every browser lets a page do that; the user then opens it. */
+    showList() {
+      var edit = this.edit;
+      var target = edit.calendar || (edit.column.Kind === 'Choice' ? edit.input : null);
+      if (!target || typeof target.showPicker !== 'function') return;
+      if (edit.calendar) {
+        var date = F.parseDate(edit.input.value);
+        edit.calendar.value = date ? F.isoDate(date).slice(0, 10) : '';
+      }
+      try {
+        target.showPicker();
+      } catch (error) {
+        if (error.name !== 'NotAllowedError' && error.name !== 'InvalidStateError' && error.name !== 'SecurityError') throw error;
+      }
     }
 
     /** Closes the cell, taking over what was typed or not. "refocus": the grid keeps the keyboard. */
@@ -1353,6 +1496,16 @@
       else this.content.announce();
     }
 
+    /** Ticks the current cell of a Check column, or takes the tick away. */
+    toggle() {
+      var content = this.content;
+      var column = content.current();
+      var record = content.shown()[content.at.pos];
+      if (!column || column.Kind !== 'Check' || !content.canEdit(column)) return;
+      var isTicked = !!record && record.cells[column._slot] === true;
+      content.enter([{ pos: content.at.pos, column: column, text: isTicked ? 'False' : 'True' }]);
+    }
+
     /* ---- keys, mouse, clipboard ---- */
 
     listen() {
@@ -1367,8 +1520,9 @@
       }
       on('keydown', this.keyDown);
       on('pointerdown', this.pointerDown);
+      on('click', this.click);
       on('dblclick', function (event) {
-        if (!this.edit && closestIn(event.target, '[data-pos]', host)) this.open(false);
+        if (!this.edit && closestIn(event.target, '[data-pos]', host)) this.open(false, true);
       });
       on('copy', function (event) { this.clipboard(event, false); });
       on('cut', function (event) { this.clipboard(event, true); });
@@ -1412,6 +1566,9 @@
       } else if (event.key === 'Tab') {
         this.finish(true, true);
         if (this.content.step(event.shiftKey ? -1 : 1)) event.preventDefault();
+      } else if (event.key === 'ArrowDown' && event.altKey && this.edit.calendar) {
+        event.preventDefault();
+        this.showList();
       }
     }
 
@@ -1426,7 +1583,7 @@
       var ctrl = event.ctrlKey || event.metaKey;
       var lastPos = content.lines() - 1;
       var lastCol = content.visible().length - 1;
-      var page = Math.max(1, Math.floor(this.scroller.clientHeight / this.rowHeight) - (this.hasHead ? 1 : 0) - 1);
+      var page = Math.max(1, Math.floor(this.scroller.clientHeight / this.rowHeight) - (this.hasHead ? 1 : 0) - (this.hasFoot ? 1 : 0) - 1);
       var to = null;
       switch (event.key) {
         case 'ArrowUp': to = [ctrl ? 0 : at.pos - 1, at.col]; break;
@@ -1452,7 +1609,8 @@
         case 'Delete':
         case 'Backspace':
           event.preventDefault();
-          content.empty();
+          if (event.key === 'Delete' && ctrl) content.deleteRows();
+          else content.empty();
           return;
       }
       if (to) {
@@ -1472,6 +1630,11 @@
           else content.undo();
         }
         if (key === 'a' || key === 'z' || key === 'y') event.preventDefault();
+        return;
+      }
+      if (event.key === ' ' && content.current() && content.current().Kind === 'Check') {
+        event.preventDefault();
+        this.toggle();
         return;
       }
       // The cell opens while the key is going down, so the character itself still lands in it.
@@ -1540,12 +1703,33 @@
 
     /** The edge of a heading is dragged: its column is as wide as the user makes it, while the form is shown. */
     resize(col, from) {
+      var self = this;
       var column = this.columns[col];
       var width = this.heads[col].offsetWidth;
+      this.resized = true;
       this.follow(function (event) {
         column.Width = Math.max(24, Math.round(width + event.clientX - from));
         this.content.announce();
       });
+      var stop = this.dragging;
+      this.dragging = function () {
+        stop();
+        // The click that ends the drag is not one on the heading.
+        self.view.document.defaultView.setTimeout(function () { self.resized = false; }, 0);
+      };
+    }
+
+    /** A click on a heading of a Table sorts by its column; one on a tick box ticks it, one on the sign of a list opens it. */
+    click(event) {
+      if (this.edit) return;
+      var head = closestIn(event.target, '.bs-grid-head [data-col]', this.host);
+      if (head) {
+        if (this.content.isTable && !this.resized) this.content.sortNext(this.columns[Number(head.getAttribute('data-col'))]);
+        return;
+      }
+      if (event.shiftKey) return;
+      if (closestIn(event.target, '.bs-grid-check', this.host)) this.toggle();
+      else if (closestIn(event.target, '.bs-grid-open', this.host)) this.open(false, true);
     }
   }
 

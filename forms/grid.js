@@ -1,21 +1,38 @@
 /*
- * BasicScript forms: the grid, a control type of the default palette.
+ * BasicScript forms: the grid and the table, control types of the default palette.
  *
- *   Grid    cells by row and column number, holding whatever is put in them
+ *   Grid          cells by row and column number, holding whatever is put in them
+ *   Table         records in named columns: kinds, checks, formulas, totals, sorting
+ *   TableColumn   a column of a Table, written inside it
+ *
+ *   Table tblOrders
+ *       TableColumn colQty
+ *           Kind = "Number"
+ *       End TableColumn
+ *   End Table
  *
  * This file is what a grid holds and everything that can be done to it. It knows nothing of
  * the screen, so it works and is tested without one; forms/view.js draws it and turns keys,
  * mouse and clipboard into calls on it.
  *
- * In Content a "record" is one row: { cells, marks }, each by the column's slot (a number
- * that never changes). A "pos" is a position on screen, from 0; a row number, as scripts
- * see it, counts from 1. A mark says what is wrong with a cell: { text, problem, note }.
+ * In Content a "record" is one row: { cells, marks, failed }, each by the column's slot (a
+ * number that never changes). Records are in the order of their row numbers; "view" is the
+ * order on screen when the user has sorted. A "pos" is a position on screen, from 0; a row
+ * number, as scripts see it, counts from 1. A mark says what is wrong with a cell:
+ * { text, problem, note }.
  *
  *   BasicScript.forms.Indexed    something a script reads and assigns by place: grid.Cells(row, column)
  *   BasicScript.forms.Content    what a grid holds
  *
+ * A column's width is the Width every control has: a number of pixels, or nothing to share
+ * what is left.
+ *
+ * A formula of a column is worked out by whoever the controls belong to: the forms runtime
+ * gives its ControlRegistry "formula" and "format" (forms/forms.js), which use the program's
+ * own Runtime.
+ *
  * This is the first half of WebStarter's plugins/page.grid.js, with the names, properties,
- * methods and events of its Grid as they are there.
+ * methods and events of its Grid, Table and TableColumn as they are there.
  */
 (function (root) {
   'use strict';
@@ -24,7 +41,21 @@
   var F = B.forms;
   var fail = F.fail;
 
+  var REQUIRED = 'This is required.';
+  var KINDS = ['Text', 'Number', 'Money', 'Date', 'Check', 'Choice'];
+  var TOTALS = ['', 'Sum', 'Average', 'Count', 'Min', 'Max'];
   var UNDO_LIMIT = 200;
+  var money = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  var collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
+
+  function isNumeric(kind) {
+    return kind === 'Number' || kind === 'Money';
+  }
+
+  /** fn() now, or when the promise before it resolves. */
+  function after(promise, fn) {
+    return promise ? promise.then(fn) : fn();
+  }
 
   /* ---- Indexed: what a script reaches by place ---------------------------------- */
 
@@ -106,43 +137,92 @@
 
   /* ---- Cells: what a column takes ------------------------------------------------- */
 
-  /** What the user typed as { value }. */
+  /**
+   * What the user typed as { value } or, if it cannot be a value of the column's kind,
+   * { value: undefined, text, problem }. A column of a Grid has the kind "".
+   */
   function fromText(column, text) {
-    if (text.trim() === '') return { value: undefined };
-    return { value: guess(text) };
+    function wrong(problem) {
+      return { value: undefined, text: text, problem: problem };
+    }
+    var trimmed = text.trim();
+    if (trimmed === '') return { value: undefined };
+    var value;
+    switch (column.Kind) {
+      case 'Number': case 'Money':
+        value = F.parseNumber(trimmed);
+        return isFinite(value) ? { value: value } : wrong('Enter a number.');
+      case 'Date':
+        value = F.parseDate(trimmed);
+        return value ? { value: value } : wrong('Enter a date.');
+      case 'Check':
+        if (/^(true|yes|1|-1)$/i.test(trimmed)) return { value: true };
+        return /^(false|no|0)$/i.test(trimmed) ? { value: false } : wrong('Enter True or False.');
+      case 'Choice':
+        return { value: column.Choices.find(function (choice) { return choice.toLowerCase() === trimmed.toLowerCase(); }) || text };
+      case 'Text':
+        return { value: text };
+      default:
+        return { value: guess(text) };
+    }
   }
 
-  /** A cell of Value or the clipboard. Quotes say that it is text, whatever it looks like. */
+  /** A cell of Value or the clipboard. In a Grid, quotes say that it is text, whatever it looks like. */
   function fromField(column, cell) {
-    return cell.quoted ? { value: cell.text || undefined } : fromText(column, cell.text);
+    return cell.quoted && column.Kind === '' ? { value: cell.text || undefined } : fromText(column, cell.text);
   }
 
-  /** What a script assigned, as { value }. */
+  /** What a script assigned, as { value }. What cannot be turned into the column's kind is an error in the script. */
   function fromScript(column, value, where) {
+    var kind = column.Kind;
+    function refuse() {
+      fail('E_VALUE', where + ' holds cells of the kind ' + kind + ', and ' + (value instanceof Date ? F.dateText(value) : F.describeValue(value)) + ' cannot be one.');
+    }
     if (value === null || value === undefined || value === '') return { value: undefined };
     if (typeof value === 'object' && !(value instanceof Date)) fail('E_VALUE', where + ' cannot hold ' + F.describeValue(value) + '.');
     if (typeof value === 'function') fail('E_VALUE', where + ' cannot hold a procedure.');
-    return { value: value };
+    if (kind === '') return { value: value };
+    if (kind === 'Text' || kind === 'Choice') return typeof value === 'string' ? fromText(column, value) : { value: plain(value) };
+    if (typeof value === 'string') {
+      var read = fromText(column, value);
+      if (read.problem) refuse();
+      return read;
+    }
+    if ((kind === 'Date') !== (value instanceof Date)) refuse();
+    if (kind === 'Check') return { value: !!value };
+    return { value: typeof value === 'boolean' ? (value ? -1 : 0) : value };
   }
 
-  /** What is wrong with a value by the rules of its column, or "". A column of a Grid has no rules. */
-  function problemOf() {
-    return '';
+  /** What is wrong with a value of the right kind by the rules of its column, or "". */
+  function problemOf(column, value) {
+    if (value === undefined) return '';
+    if (column.Kind === 'Choice' && column.Choices.indexOf(value) < 0) return 'Choose one of: ' + column.Choices.join(', ') + '.';
+    return isNumeric(column.Kind) || column.Kind === 'Date' ? F.outOfRange(value, column.Min, column.Max) : '';
   }
 
   /* ---- Content ---------------------------------------------------------------------- */
 
   class Content {
-    constructor(control) {
+    constructor(control, isTable) {
       this.control = control;
+      this.isTable = !!isTable;
       this.rows = [];
+      this.view = null;                 // the records in the order on screen; null when that is the order of "rows"
+      this.sorted = null;               // { column, descending }
       this.at = { pos: 0, col: 0 };     // the current cell; col counts the visible columns
       this.anchor = { pos: 0, col: 0 }; // the other corner of the selected range
       this.reveal = false;              // the current cell should be scrolled into view
-      this.own = [];                    // the columns
+      this.own = [];                    // the columns of a plain Grid
+      this.slots = 0;                   // given out to the columns of a Table
       this.done = [];
       this.undone = [];
       this.text = null;                 // Value, until something changes
+      this.textSlots = '';
+      this.sums = new Map();
+      this.stale = new Set();           // records whose formulas have to be worked out again
+      this.formulas = { key: '', order: [] };
+      this.running = null;              // promise of formulas being worked out
+      this.executing = false;           // a formula that calls scripts is running
       this.work = Promise.resolve();    // events being raised, in order
       this.asking = false;              // a script is being asked about a cell
       this.leaving = false;
@@ -156,9 +236,11 @@
       fail('E_ARGUMENT', this.control.Name + ': ' + message);
     }
 
-    /** Something changed. */
-    changed() {
+    /** Something changed (in one record, or anywhere). */
+    changed(record) {
+      if (record) this.stale.add(record);
       this.text = null;
+      this.sums.clear();
       this.announce();
     }
 
@@ -179,26 +261,39 @@
     /* ---- columns ---- */
 
     columns() {
-      return this.own;
+      if (!this.isTable) return this.own;
+      var self = this;
+      this.control._children.forEach(function (column) { if (column._slot === undefined) column._slot = self.slots++; });
+      return this.control._children;
     }
 
     visible() {
       return this.columns().filter(function (column) { return column.Visible; });
     }
 
-    /** A column given by its number. */
+    /** A column given by number or, in a Table, by name. */
     column(name) {
       var columns = this.columns();
-      var isNumber = typeof name === 'number' || (typeof name === 'string' && /^\s*[0-9]+\s*$/.test(name));
-      var found = isNumber ? columns[Number(name) - 1] : undefined;
-      if (!found) this.fail('there is no column ' + F.describeValue(name) + '. It has ' + columns.length + '.');
+      var found;
+      if (typeof name === 'string' && !/^\s*[0-9]+\s*$/.test(name)) {
+        found = columns.find(function (column) { return String(column.Name).toLowerCase() === name.trim().toLowerCase(); });
+      } else if (typeof name === 'number' || typeof name === 'string') {
+        found = columns[Number(name) - 1];
+      }
+      if (!found) {
+        var has = this.isTable ? 'It has: ' + (columns.map(function (c) { return c.Name; }).join(', ') || 'none') + '.' : 'It has ' + columns.length + '.';
+        this.fail('there is no column ' + F.describeValue(name) + '. ' + has);
+      }
       return found;
     }
 
     setColumnCount(count) {
       if (count < 0 || count > 1000) this.fail('ColumnCount must be from 0 to 1000.');
       while (this.own.length < count) {
-        this.own.push({ Name: this.own.length + 1, _slot: this.own.length, Caption: '', Width: 0, Visible: true, Locked: false });
+        this.own.push({
+          Name: this.own.length + 1, _slot: this.own.length, Caption: '', Kind: '', Width: 0, Align: '', Visible: true, Locked: false,
+          Required: false, Min: '', Max: '', Choices: [], NumberFormat: '', Formula: '', Total: ''
+        });
       }
       if (this.own.length > count) {
         this.own.length = count;
@@ -213,30 +308,35 @@
       this.clamp();
     }
 
-    /** The texts above the columns, from the property Headings. */
+    /** The texts above the columns of a Grid, from the property Headings. */
     headings() {
       var texts = String(this.control._values.Headings || '').split(',');
       this.own.forEach(function (column, i) { column.Caption = (texts[i] || '').trim(); });
     }
 
     canEdit(column) {
-      return !this.control.Locked && !column.Locked;
+      return !this.control.Locked && !column.Locked && !column.Formula;
     }
 
     /* ---- rows ---- */
 
     newRecord() {
-      return { cells: [], marks: {} };
+      return { cells: [], marks: {}, failed: {} };
     }
 
     /** The records in the order on screen. */
     shown() {
-      return this.rows;
+      return this.view || this.rows;
+    }
+
+    /** The empty row at the end, which becomes a record when the user types in it. */
+    hasBlank() {
+      return this.isTable && this.control.AllowAddRows && !this.control.Locked;
     }
 
     /** How many lines there are on screen. */
     lines() {
-      return this.shown().length;
+      return this.shown().length + (this.hasBlank() ? 1 : 0);
     }
 
     record(row) {
@@ -247,25 +347,60 @@
 
     /** The row number of what is at a position on screen. */
     numberAt(pos) {
-      return Math.min(pos, this.rows.length) + 1;
+      if (!this.view || pos >= this.view.length) return Math.min(pos, this.rows.length) + 1;
+      return this.rows.indexOf(this.view[pos]) + 1;
     }
 
     setRowCount(count) {
       if (count < 0 || count > 1000000) this.fail('RowCount must be from 0 to 1000000.');
       if (count < this.rows.length) {
-        this.rows.length = count;
+        this.remove(this.rows.slice(count));
         this.forget();
       } else {
-        while (this.rows.length < count) this.rows.push(this.newRecord());
+        var added = [];
+        while (this.rows.length + added.length < count) added.push(this.newRecord());
+        this.add(added);
       }
+      this.clamp();
+    }
+
+    add(records) {
+      var self = this;
+      records.forEach(function (record) {
+        self.rows.push(record);
+        if (self.view) self.view.push(record);
+        self.stale.add(record);
+      });
+      this.changed();
+    }
+
+    remove(records) {
+      var gone = new Set(records);
+      function stays(record) { return !gone.has(record); }
+      var self = this;
+      this.rows = this.rows.filter(stays);
+      if (this.view) this.view = this.view.filter(stays);
+      records.forEach(function (record) { self.stale.delete(record); });
       this.changed();
       this.clamp();
     }
 
-    /** Empties it. */
+    /** AddRow: the values are for the columns in order, without those that have a formula. */
+    addRow(values) {
+      var columns = this.columns().filter(function (column) { return !column.Formula; });
+      if (values.length > columns.length) this.fail('AddRow was given ' + values.length + ' values, but there are only ' + columns.length + ' columns to fill.');
+      var record = this.newRecord();
+      var self = this;
+      values.forEach(function (value, i) { self.put(record, columns[i], fromScript(columns[i], value, self.placeName(columns[i]))); });
+      this.add([record]);
+    }
+
+    /** Empties a Grid, or takes all records out of a Table. */
     clear() {
       var self = this;
-      this.rows = this.rows.map(function () { return self.newRecord(); });
+      this.stale.clear();
+      this.rows = this.isTable ? [] : this.rows.map(function () { return self.newRecord(); });
+      this.arrange();
       this.forget();
       this.changed();
       this.clamp();
@@ -280,12 +415,12 @@
     /* ---- one cell ---- */
 
     placeName(column) {
-      return this.control.Name + ', column ' + column.Name + ',';
+      return this.isTable ? this.control.Name + '.' + column.Name : this.control.Name + ', column ' + column.Name + ',';
     }
 
     /**
      * A cell is a value and, if something is wrong with it, a mark: { text, problem, note }.
-     * "text" is what was typed when that is no value the column takes, "problem" what the
+     * "text" is what was typed when that is no value of the column's kind, "problem" what the
      * column's rules say of it, "note" what a script said (CellErrors).
      */
     put(record, column, read) {
@@ -309,12 +444,19 @@
     }
 
     errorOf(record, column) {
+      if (column.Formula) return record.failed[column._slot] || '';
       var mark = record.marks[column._slot];
       return mark ? mark.problem || mark.note : '';
     }
 
+    /** What formulas and totals see: a cell that is marked counts as empty. */
+    counted(record, column) {
+      return this.errorOf(record, column) ? undefined : record.cells[column._slot];
+    }
+
     /** What the cell holds as text, its value written by "write". */
     textOf(record, column, write) {
+      if (column.Formula && record.failed[column._slot]) return '#Error';
       var mark = record.marks[column._slot];
       return mark && mark.text !== undefined ? mark.text : write(record.cells[column._slot]);
     }
@@ -337,40 +479,239 @@
 
     format(column, value) {
       if (value === undefined) return '';
+      var format = this.control._registry.format;
+      if (column.NumberFormat && typeof format === 'function' && typeof value !== 'boolean') {
+        try {
+          return format(value, column.NumberFormat);
+        } catch (error) {
+          return plain(value);
+        }
+      }
+      if (column.Kind === 'Money' && typeof value === 'number') return money.format(value);
       if (typeof value === 'number') return String(Number(value.toPrecision(15)));     // 0.3, not 0.30000000000000004
       return value instanceof Date ? F.dateText(value) : plain(value);
     }
 
     /* ---- what scripts do with cells ---- */
 
-    /** The record and the column of Cells(row, column). */
-    place(places, member) {
-      if (places.length !== 2) this.fail(member + ' needs a row and a column, as in ' + member + '(1, 1).');
-      return { record: this.record(places[0]), column: this.column(places[1]) };
+    /** The record and the column of Cells(row, column); for a change, not one with a formula. */
+    place(places, member, toChange) {
+      if (places.length !== 2) {
+        var example = this.isTable ? '"' + ((this.columns()[0] || {}).Name || 'colName') + '"' : '1';
+        this.fail(member + ' needs a row and a column, as in ' + member + '(1, ' + example + ').');
+      }
+      var place = { record: this.record(places[0]), column: this.column(places[1]) };
+      if (toChange && place.column.Formula) fail('E_READ_ONLY', this.placeName(place.column) + ' has a formula, so its cells cannot be assigned to.');
+      return place;
     }
 
     getCell(row, name, count) {
       var place = this.place([row, name].slice(0, count), 'Cells');
-      return place.record.cells[place.column._slot];
+      var slot = place.column._slot;
+      if (!place.column.Formula) return place.record.cells[slot];
+      return after(this.calculated(), function () { return place.record.failed[slot] ? undefined : place.record.cells[slot]; });
     }
 
     setCell(places, value) {
-      var place = this.place(places, 'Cells');
+      var place = this.place(places, 'Cells', true);
       this.put(place.record, place.column, fromScript(place.column, value, this.placeName(place.column)));
-      this.changed();
+      this.changed(place.record);
     }
 
     getError(row, name, count) {
+      var self = this;
       var place = this.place([row, name].slice(0, count), 'CellErrors');
-      return this.errorOf(place.record, place.column);
+      return after(place.column.Formula ? this.calculated() : null, function () { return self.errorOf(place.record, place.column); });
     }
 
     setError(places, value) {
-      var place = this.place(places, 'CellErrors');
+      var place = this.place(places, 'CellErrors', true);
       var slot = place.column._slot;
       var mark = place.record.marks[slot] || {};
       this.mark(place.record, slot, mark.text, mark.problem || '', value === null || value === undefined ? '' : String(value));
-      this.changed();
+      this.changed(place.record);
+    }
+
+    /* ---- formulas and totals ---- */
+
+    /** The columns with a formula in the order to work them out, each with what it uses. Made again when a column or a formula changed. */
+    plan() {
+      var columns = this.columns();
+      var key = columns.map(function (c) { return c.Name + '\t' + c.Formula; }).join('\n');
+      if (key === this.formulas.key) return this.formulas;
+      var self = this;
+      var steps = new Map();
+      columns.filter(function (c) { return c.Formula; }).forEach(function (column) {
+        var words = (column.Formula.replace(/"[^"]*"/g, ' ').match(/\.?[A-Za-z][A-Za-z0-9_]*/g) || []).map(function (word) { return word.toLowerCase(); });
+        var uses = columns.filter(function (c) { return words.indexOf(String(c.Name).toLowerCase()) >= 0; });
+        steps.set(column, { column: column, uses: uses, run: null, error: '', reported: false });
+      });
+
+      var order = [];
+      var left = Array.from(steps.keys());
+      while (left.length) {
+        var next = left.filter(function (column) { return !steps.get(column).uses.some(function (used) { return left.indexOf(used) >= 0; }); });
+        if (!next.length) {
+          // Only those that lead back to themselves are named, not what merely uses them.
+          var round = left.filter(function (column) {
+            var seen = new Set();
+            return (function reaches(from) {
+              return steps.get(from).uses.some(function (used) {
+                if (used === column) return true;
+                if (!steps.has(used) || seen.has(used)) return false;
+                seen.add(used);
+                return reaches(used);
+              });
+            })(column);
+          }).map(function (c) { return c.Name; });
+          var circle = round.length === 1 ? 'the formula of ' + round[0] + ' uses its own column' : 'the formulas of ' + round.join(', ') + ' need each other';
+          var message = this.control.Name + ': ' + circle + ', so they cannot be worked out.';
+          left.forEach(function (column) { steps.get(column).error = message; });
+          next = left;
+        }
+        next.forEach(function (column) { order.push(steps.get(column)); });
+        left = left.filter(function (column) { return next.indexOf(column) < 0; });
+      }
+
+      var compile = this.control._registry.formula;
+      order.forEach(function (step) {
+        if (step.error) return;
+        try {
+          if (typeof compile !== 'function') fail('E_FORMS', 'a formula is worked out by the Runtime of the program, and these controls have none.');
+          step.run = compile(step.uses.map(function (c) { return c.Name; }), step.column.Formula);
+        } catch (error) {
+          step.error = self.control.Name + '.' + step.column.Name + ': ' + error.message;
+        }
+      });
+      this.formulas = { key: key, order: order };
+      this.rows.forEach(function (record) { self.stale.add(record); });
+      return this.formulas;
+    }
+
+    /** Null when everything is worked out, or a promise of it. */
+    calculated() {
+      // A formula that calls a script which looks at this very table gets what is there, or it would wait for itself.
+      if (this.executing) return null;
+      if (!this.plan().order.length) {
+        this.stale.clear();
+        return null;
+      }
+      if (!this.running) {
+        if (!this.stale.size) return null;
+        var self = this;
+        this.running = Promise.resolve().then(function () { return self.calculate(); }).finally(function () { self.running = null; });
+      }
+      return this.running;
+    }
+
+    async calculate() {
+      while (this.stale.size) {
+        var records = Array.from(this.stale);
+        this.stale.clear();
+        var order = this.formulas.order;
+        for (var i = 0; i < order.length; i++) await this.calculateColumn(order[i], records);
+        this.sums.clear();
+        this.announce();
+      }
+    }
+
+    async calculateColumn(step, records) {
+      var self = this;
+      var slot = step.column._slot;
+      var results = null;
+      if (!step.error) {
+        var lists = step.uses.map(function (column) { return records.map(function (record) { return self.counted(record, column); }); });
+        this.executing = step.run.callsScripts;
+        try {
+          results = await step.run(lists, records.length);
+        } catch (error) {
+          step.error = this.control.Name + '.' + step.column.Name + ': ' + error.message;
+        } finally {
+          this.executing = false;
+        }
+      }
+      // A formula that cannot be used at all is said once; its cells show #Error.
+      if (step.error && !step.reported) {
+        step.reported = true;
+        this.control._report(new F.Error('E_VALUE', step.error), 'working out a formula');
+      }
+      records.forEach(function (record, r) {
+        var result = results ? results[r] : { error: step.error };
+        record.cells[slot] = result.value === '' ? undefined : result.value;
+        if (result.error) record.failed[slot] = result.error;
+        else delete record.failed[slot];
+      });
+    }
+
+    /** The total of a column as it is now; the caller has waited for calculated(). */
+    total(column) {
+      if (this.sums.has(column)) return this.sums.get(column);
+      var self = this;
+      var kind = column.Total || 'Sum';
+      var values = this.rows.map(function (record) { return self.counted(record, column); }).filter(function (value) { return value !== undefined; });
+      var result;
+      if (kind === 'Count') {
+        result = values.length;
+      } else if (kind === 'Min' || kind === 'Max') {
+        values.filter(function (value) { return typeof value === 'number' || value instanceof Date; }).forEach(function (value) {
+          if (result === undefined || (kind === 'Min' ? value < result : value > result)) result = value;
+        });
+      } else {
+        values = values.filter(function (value) { return typeof value === 'number'; });
+        result = values.reduce(function (sum, value) { return sum + value; }, 0);
+        if (kind === 'Average') result = values.length ? result / values.length : undefined;
+        if (result !== undefined) result = Number(result.toPrecision(15));    // so that 0.1 + 0.2 is 0.3
+      }
+      this.sums.set(column, result);
+      return result;
+    }
+
+    totalOf(name) {
+      var self = this;
+      var column = this.column(name);
+      return after(this.calculated(), function () { return self.total(column); });
+    }
+
+    /* ---- sorting ---- */
+
+    sort(column, descending) {
+      var self = this;
+      return after(column && column.Formula ? this.calculated() : null, function () {
+        var current = self.shown()[self.at.pos];
+        self.sorted = column ? { column: column, descending: !!descending } : null;
+        self.arrange();
+        if (current) {
+          self.at = { pos: self.shown().indexOf(current), col: self.at.col };
+          self.anchor = { pos: self.at.pos, col: self.at.col };
+        }
+        self.announce();
+      });
+    }
+
+    /** Puts the records in the order asked for. */
+    arrange() {
+      if (!this.sorted) {
+        this.view = null;
+        return;
+      }
+      var slot = this.sorted.column._slot;
+      var way = this.sorted.descending ? -1 : 1;
+      function rank(value) {
+        return typeof value === 'number' ? 0 : (value instanceof Date ? 1 : (typeof value === 'boolean' ? 2 : 3));
+      }
+      this.view = this.rows.slice().sort(function (first, second) {
+        var a = first.cells[slot];
+        var b = second.cells[slot];
+        if (a === undefined || b === undefined) return (a === undefined ? 1 : 0) - (b === undefined ? 1 : 0);   // empty cells last, either way
+        if (rank(a) !== rank(b)) return way * (rank(a) - rank(b));
+        return way * (typeof a === 'string' ? collator.compare(a, b) : a - b);
+      });
+    }
+
+    /** A click on a heading: sort by it, then the other way round, then not at all. */
+    sortNext(column) {
+      var now = this.sorted && this.sorted.column === column ? this.sorted : null;
+      return this.sort(now && now.descending ? null : column, !!now);
     }
 
     /* ---- the current cell and the selected range ---- */
@@ -404,7 +745,10 @@
 
     selectCell(row, name) {
       var column = this.column(name);
-      this.select(this.shown().indexOf(this.record(row)), this.visible().indexOf(column));
+      var col = this.visible().indexOf(column);
+      if (col < 0) this.fail('the column ' + column.Name + ' is hidden, so its cells cannot be selected.');
+      var blank = Number(row) === this.rows.length + 1 && this.hasBlank();
+      this.select(blank ? this.lines() - 1 : this.shown().indexOf(this.record(row)), col);
     }
 
     range() {
@@ -427,22 +771,33 @@
 
     /* ---- what the user changes ---- */
 
-    /** Puts typed or pasted texts in cells: [{ pos, column, text, quoted }]. Cells the user may not change are passed over. */
+    /**
+     * Puts typed or pasted texts in cells: [{ pos, column, text, quoted }]. Cells the user
+     * may not change are passed over. A position past the last record is the empty row of a
+     * Table, and what is typed there makes records.
+     */
     enter(edits) {
       var self = this;
-      var entry = { cells: [] };
+      var entry = { cells: [], added: [], removed: [] };
+      var count = this.shown().length;
       edits.forEach(function (edit) {
         if (!self.canEdit(edit.column)) return;
-        var record = self.shown()[edit.pos];
-        if (!record) return;
+        var record = edit.pos < count ? self.shown()[edit.pos] : entry.added[edit.pos - count];
+        if (!record) {
+          if (!self.hasBlank() || edit.text.trim() === '') return;
+          while (entry.added.length <= edit.pos - count) entry.added.push(self.newRecord());
+          record = entry.added[edit.pos - count];
+        }
         var slot = edit.column._slot;
         if (self.editText(record, edit.column) === edit.text && !edit.quoted) return;
         var old = self.state(record, slot);
         self.put(record, edit.column, fromField(edit.column, edit));
+        if (edit.column.Required && record.cells[slot] === undefined && !record.marks[slot]) self.mark(record, slot, undefined, REQUIRED, '');
         if (!old.mark && !record.marks[slot] && F.deepEqual(old.value, record.cells[slot])) return;   // "1.50" for 1.5
         entry.cells.push({ record: record, column: edit.column, before: old, after: self.state(record, slot) });
       });
       if (!entry.cells.length) return;
+      if (entry.added.length) this.add(entry.added);
       this.remember(entry);
       this.raise(entry.cells, true);
     }
@@ -457,6 +812,7 @@
     raise(cells, check) {
       var self = this;
       var control = this.control;
+      cells.forEach(function (cell) { self.stale.add(cell.record); });
       this.changed();
       control.fire('Change');
       this.work = this.work.then(async function () {
@@ -491,7 +847,7 @@
       if ((mark && mark.problem) || !this.control.handles('CellValidating')) return;
       if (mark) {
         delete record.marks[slot];
-        this.changed();
+        this.changed(record);
       }
       this.asking = true;
       var answered;
@@ -502,7 +858,7 @@
       }
       if (!answered && !record.marks[slot]) {
         this.mark(record, slot, undefined, '', 'This could not be checked.');
-        this.changed();
+        this.changed(record);
       }
     }
 
@@ -538,7 +894,8 @@
       var widest = rows.reduce(function (most, cells) { return Math.max(most, cells.length); }, 0);
       var bottom = fills ? range.bottom : range.top + rows.length - 1;
       var right = fills ? range.right : range.left + widest - 1;
-      bottom = Math.min(bottom, this.lines() - 1);
+      // Lines pasted past the end of a Table that takes new rows become records.
+      if (fills || !this.hasBlank()) bottom = Math.min(bottom, this.lines() - 1);
       right = Math.min(right, columns.length - 1);
       for (var pos = range.top; pos <= bottom; pos++) {
         for (var col = range.left; col <= right; col++) {
@@ -553,16 +910,40 @@
       this.announce();
     }
 
+    /** Ctrl+Delete in a Table that allows it: the selected rows go. */
+    deleteRows() {
+      if (!this.isTable || !this.control.AllowDeleteRows || this.control.Locked) return;
+      var range = this.range();
+      var numbers = this.numbers();
+      var records = this.shown().slice(range.top, range.bottom + 1);
+      if (!records.length) return;
+      this.remove(records);
+      this.select(range.top, this.at.col);
+      this.remember({ cells: [], added: [], removed: records.map(function (record) { return { record: record, index: numbers.get(record) - 1 }; }) });
+      this.raise([], false);
+    }
+
     /** Takes back the last thing the user did, or does it again. */
     travel(from, to, back) {
       var entry = from.pop();
       if (!entry) return;
       to.push(entry);
       var self = this;
+      var added = (entry.added || []).map(function (record) { return { record: record, index: Infinity }; });
+      var removed = entry.removed || [];
+      var comes = back ? removed : added;
+      var goes = back ? added : removed;
+      if (goes.length) this.remove(goes.map(function (item) { return item.record; }));
+      comes.slice().sort(function (a, b) { return a.index === b.index ? 0 : a.index - b.index; }).forEach(function (item) {
+        self.rows.splice(Math.min(item.index, self.rows.length), 0, item.record);
+        self.stale.add(item.record);
+      });
+      if (comes.length) this.arrange();
       var here = new Set(this.rows);
       var cells = entry.cells.filter(function (cell) { return here.has(cell.record); });
       cells.forEach(function (cell) { self.restore(cell.record, cell.column._slot, back ? cell.before : cell.after); });
-      if (cells.length) this.select(this.shown().indexOf(cells[0].record), Math.max(0, this.visible().indexOf(cells[0].column)));
+      var first = cells.length ? cells[0].record : (comes.length ? comes[0].record : null);
+      if (first) this.select(this.shown().indexOf(first), cells.length ? Math.max(0, this.visible().indexOf(cells[0].column)) : this.at.col);
       this.clamp();
       this.raise(cells, false);
     }
@@ -579,7 +960,7 @@
 
     /** The columns that count for Validate: those the user can change. */
     checkable() {
-      return this.columns().filter(function (column) { return column.Visible && !column.Locked; });
+      return this.columns().filter(function (column) { return column.Visible && !column.Locked && !column.Formula; });
     }
 
     /** Checks all cells. Returns what to say of the first that is wrong, or "". */
@@ -589,10 +970,23 @@
       var columns = this.checkable();
       var rows = this.rows.slice();
       var asks = full && this.control.handles('CellValidating');
-      for (var i = 0; asks && i < rows.length; i++) {
+      // A Grid has no rules of its own, so without a script there is nothing to look at.
+      var looks = this.isTable || asks;
+      for (var i = 0; looks && i < rows.length; i++) {
         for (var c = 0; c < columns.length; c++) {
           var record = rows[i];
-          await this.ask(record, this.rows[i] === record ? i + 1 : this.rows.indexOf(record) + 1, columns[c]);
+          var column = columns[c];
+          var slot = column._slot;
+          var mark = record.marks[slot];
+          var value = record.cells[slot];
+          if (!mark || mark.text === undefined) {
+            var problem = problemOf(column, value) || (column.Required && value === undefined ? REQUIRED : '');
+            if (problem !== (mark ? mark.problem : '')) {
+              this.mark(record, slot, undefined, problem, mark ? mark.note : '');
+              this.changed(record);
+            }
+          }
+          if (asks) await this.ask(record, this.rows[i] === record ? i + 1 : this.rows.indexOf(record) + 1, column);
         }
       }
       var wrong = this.firstMarked();
@@ -613,7 +1007,8 @@
     sayError(wrong) {
       if (!wrong) return '';
       var column = wrong.column;
-      return 'Row ' + (this.rows.indexOf(wrong.record) + 1) + ', ' + (column.Caption || 'column ' + column.Name) + ': ' + this.errorOf(wrong.record, column);
+      var name = column.Caption || (this.isTable ? column.Name : 'column ' + column.Name);
+      return 'Row ' + (this.rows.indexOf(wrong.record) + 1) + ', ' + name + ': ' + this.errorOf(wrong.record, column);
     }
 
     /** The text under the grid names the first wrong cell; it follows when that one is put right. */
@@ -624,24 +1019,29 @@
 
     isEmpty() {
       return !this.rows.some(function (record) {
-        return record.cells.some(function (value) { return value !== undefined; });
+        if (record.cells.some(function (value) { return value !== undefined; })) return true;
+        return Object.keys(record.marks).some(function (slot) { return record.marks[slot].text !== undefined; });
       });
     }
 
     /* ---- Value ---- */
 
-    /** The whole content as text. */
+    /** The whole content as text. Columns with a formula are left out: they are worked out again. */
     getValue() {
       var self = this;
-      var columns = this.columns();
-      if (this.text !== null) return this.text;
+      var columns = this.columns().filter(function (column) { return !column.Formula; });
+      // Adding or removing a column changes the text too, without passing through changed().
+      var slots = columns.map(function (column) { return column._slot; }).join();
+      if (this.text !== null && this.textSlots === slots) return this.text;
+      this.textSlots = slots;
       var lines = this.rows.map(function (record) {
         return columns.map(function (column) {
           var text = self.plainText(record, column);
-          // Text that looks like a number is told from a number by its quotes.
-          return typeof record.cells[column._slot] === 'string' && guess(text) !== text ? quote(text) : field(text);
+          // In a Grid, text that looks like a number is told from a number by its quotes.
+          return column.Kind === '' && typeof record.cells[column._slot] === 'string' && guess(text) !== text ? quote(text) : field(text);
         }).join('\t');
       });
+      if (this.isTable) lines.unshift(columns.map(function (column) { return column.Name; }).join('\t'));
       this.text = lines.join('\n');
       return this.text;
     }
@@ -655,20 +1055,32 @@
       var lines = readFields(text.charAt(0) === '\uFEFF' ? text.slice(1) : text);
       var width = lines.reduce(function (most, cells) { return Math.max(most, cells.length); }, 0);
       if (width > 1) dropLastLine(lines);
-      if (width > this.columns().length) this.setColumnCount(width);
       var columns = this.columns();
+      if (this.isTable) {
+        // The first line says which column each field is for.
+        columns = lines.shift().map(function (cell) {
+          var name = cell.text.trim().toLowerCase();
+          return self.columns().find(function (column) { return column.Name.toLowerCase() === name && !column.Formula; }) || null;
+        });
+        if (!columns.some(Boolean)) this.fail('the first line of Value must hold the names of the columns; none of them was found.');
+      } else if (width > columns.length) {
+        this.setColumnCount(width);
+        columns = this.columns();
+      }
       this.rows = lines.map(function (cells) {
         var record = self.newRecord();
         cells.forEach(function (cell, i) { if (columns[i]) self.put(record, columns[i], fromField(columns[i], cell)); });
         return record;
       });
+      this.stale = new Set(this.rows);
+      this.arrange();
       this.forget();
       this.changed();
       this.clamp();
     }
   }
 
-  /* ---- The control type ---------------------------------------------------------------- */
+  /* ---- The control types ---------------------------------------------------------------- */
 
   var CELL = ['row As Long', 'column As Variant'];
 
@@ -748,9 +1160,17 @@
     },
     designer: { group: 'Tables', icon: 'grid', prefix: 'grd', defaultEvent: 'CellChanged' },
     init: function (control) {
-      var content = control._content = new Content(control);
+      // A type that holds columns is a Table.
+      var content = control._content = new Content(control, !!control._type.holds);
       control._ownError = function () { return content.check(); };
       control._isEmpty = function () { return content.isEmpty(); };
+      // Modified looks at the records of a Table, not at which columns it has: the text after the line of names.
+      control._compared = function () {
+        var text = content.getValue();
+        if (!content.isTable) return text;
+        var end = text.indexOf('\n');
+        return end < 0 ? '' : text.slice(end + 1);
+      };
       control._leave = async function () {
         if (!control._edited) return true;
         content.leaving = true;
@@ -760,12 +1180,117 @@
           content.leaving = false;
         }
       };
-      content.setColumnCount(5);
-      content.setRowCount(10);
+      if (!content.isTable) {
+        content.setColumnCount(5);
+        content.setRowCount(10);
+      }
+    }
+  };
+
+  var Table = {
+    name: 'Table',
+    extends: 'Grid',
+    description: 'Records in named columns, with calculated columns and totals.',
+    holds: ['TableColumn'],
+    properties: {
+      RowCount: Object.assign({}, Grid.properties.RowCount, { default: 0, description: 'The number of records.' }),
+      ColumnCount: { type: 'Long', readOnly: true, group: 'Content', description: 'The number of columns.', get: Grid.properties.ColumnCount.get },
+      Headings: {
+        type: 'String',
+        readOnly: true,
+        group: 'Appearance',
+        description: 'The captions of the columns, separated by commas.',
+        get: function (control) { return control._content.columns().map(function (column) { return column.Caption || column.Name; }).join(', '); }
+      },
+      AllowAddRows: { type: 'Boolean', default: false, group: 'Behaviour', description: 'An empty row at the end becomes a record when the user types in it.' },
+      AllowDeleteRows: { type: 'Boolean', default: false, group: 'Behaviour', description: 'Ctrl+Delete removes the selected rows.' }
+    },
+    methods: {
+      AddRow: {
+        params: ['ParamArray values'],
+        description: 'Adds a record; the values are for the columns in order, without those that have a formula.',
+        call: function () { this._content.addRow(Array.prototype.slice.call(arguments)); }
+      },
+      RemoveRow: {
+        params: ['row As Long'],
+        description: 'Removes a record.',
+        call: function (row) { this._content.remove([this._content.record(row)]); }
+      },
+      SortBy: {
+        params: ['column As Variant', 'Optional descending As Boolean'],
+        description: 'Shows the records in the order of a column; "" for the order of their row numbers.',
+        call: function (column, descending) {
+          var none = column === '' || column === null || column === undefined;
+          return this._content.sort(none ? null : this._content.column(column), descending);
+        }
+      },
+      TotalOf: {
+        params: ['column As Variant'],
+        returns: 'Variant',
+        description: 'The total of a column, as its Total says; the sum if that is empty.',
+        call: function (column) { return this._content.totalOf(column); }
+      }
+    },
+    designer: { group: 'Tables', icon: 'table', prefix: 'tbl', defaultEvent: 'CellChanged', contains: ['TableColumn'] }
+  };
+
+  /** The properties of a column; the table around it is drawn again when one changes. */
+  function columnProperties(specs) {
+    Object.keys(specs).forEach(function (name) {
+      var store = specs[name].set || function (column, value) { column._values[name] = value; };
+      specs[name].set = function (column, value) {
+        store(column, value);
+        if (column._container && column._container._content) column._container._content.changed();
+      };
+    });
+    return specs;
+  }
+
+  function columnLimit(name, description) {
+    return F.limitProperty(name, function (column) { return column.Kind === 'Date' || isNumeric(column.Kind) ? column.Kind : ''; }, description);
+  }
+
+  var TableColumn = {
+    name: 'TableColumn',
+    description: 'A column of a Table.',
+    properties: columnProperties({
+      Caption: { type: 'String', default: '', group: 'Appearance', description: 'The heading; the column\'s name if empty.' },
+      Kind: { type: 'String', default: 'Text', choices: KINDS, group: 'Content', description: 'What the cells hold.' },
+      Choices: {
+        type: 'Variant',
+        default: Object.freeze([]),
+        group: 'Content',
+        editor: 'list',
+        description: 'For the kind Choice: a list of texts, or one text with commas.',
+        set: function (column, value) {
+          var list = Array.isArray(value) ? value.map(String) : (value === null || value === undefined ? [] : String(value).split(','));
+          column._values.Choices = Object.freeze(list.map(function (text) { return text.trim(); }).filter(function (text) { return text !== ''; }));
+        }
+      },
+      NumberFormat: { type: 'String', default: '', group: 'Appearance', description: 'How numbers and dates are shown, in the patterns of the function Format.' },
+      Align: { type: 'String', default: '', choices: ['', 'Left', 'Center', 'Right'], group: 'Appearance', description: 'Left, Center or Right; if empty, numbers are on the right and the rest on the left.' },
+      Locked: { type: 'Boolean', default: false, group: 'Input', description: 'The user can read but not change the cells.' },
+      Required: { type: 'Boolean', default: false, group: 'Input', description: 'The cells may not be left empty.' },
+      Min: columnLimit('Min', 'The lowest number or first date allowed; "" for no limit.'),
+      Max: columnLimit('Max', 'The highest number or last date allowed; "" for no limit.'),
+      Formula: {
+        type: 'String',
+        default: '',
+        group: 'Content',
+        description: 'A BASIC expression over the other columns of the row, such as "colQty * colPrice".',
+        set: function (column, value) { column._values.Formula = value.trim(); }
+      },
+      Total: { type: 'String', default: '', choices: TOTALS, group: 'Content', description: 'What the row at the bottom shows for the column.' }
+    }),
+    designer: { group: 'Tables', icon: 'tablecolumn', prefix: 'col', defaultProperty: 'Caption', placedIn: ['Table'] },
+    init: function (control) {
+      var holder = control._container;
+      if (holder && control._registry.interfaces.isA(holder.Type, 'Table')) return;
+      fail('E_VALUE', 'TableColumn "' + control.Name + '" belongs in a Table, not in ' + (holder ? holder.Type + ' "' + holder.Name + '"' : 'a place of its own') + '.');
     }
   };
 
   F.Indexed = Indexed;
   F.Content = Content;
-  F.palette.push(Grid);
+  F.palette.push(Grid, Table, TableColumn);
 })(typeof globalThis !== 'undefined' ? globalThis : this);

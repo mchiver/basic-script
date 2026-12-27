@@ -637,7 +637,9 @@ export function createDesigner(app, hooks, options = {}) {
     let layer = drawn.view.elementOf(kids[0].entry.control).parentElement;
     if (getComputedStyle(layer).display === 'contents') layer = layer.parentElement;
     const around = getComputedStyle(layer);
-    const isAcross = /flex/.test(around.display) && /^row/.test(around.flexDirection);
+    // Side by side: in a row, or in one line of a grid, as the headings of a table's columns are.
+    const isInLine = /grid/.test(around.display) && kids.every((kid) => Math.abs(kid.rect.top - kids[0].rect.top) < 1);
+    const isAcross = (/flex/.test(around.display) && /^row/.test(around.flexDirection)) || isInLine;
     const next = kids.find((kid) => (isAcross
       ? at.y < kid.rect.top || (at.y < kid.rect.top + kid.rect.height && at.x < kid.rect.left + kid.rect.width / 2)
       : at.y < kid.rect.top + kid.rect.height / 2));

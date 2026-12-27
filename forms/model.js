@@ -1521,8 +1521,11 @@
      * Shown modal, the form stands in front of the others until it is closed, and what is
      * given is a promise that is kept then: a script that shows a form modal goes on when
      * the form has closed.
+     *
+     * Whoever knows a reason why a form cannot be shown now says so in beforeShow(form), by failing.
      */
     show(form, modal) {
+      if (typeof this.beforeShow === 'function') this.beforeShow(form);
       if (!form._shown) {
         form._shown = true;
         (function begin(container) {

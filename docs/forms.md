@@ -94,7 +94,7 @@ End Page
 - A `Page` block stands on `FormPage`. A form is made with `New`, by a script (`Set form = New Home`) or by the host (`await runtime.create('Home', [])`).
 - Every control of a form is a member of the form: `btnSave`, `txtNote`. Names are unique on a form, whatever holds the control.
 - `controlName_Event` is the procedure for an event of a control, `Page_Event` for one of the form itself.
-- `Show` opens the form and raises `Load`; `Close` raises `Unload`. `Show` on a form that is open raises nothing. Event procedures are joined to the form once it is made, so a `Show` written in `Sub New` raises `Load` before `Page_Load` can hear it: show a form from outside its `New`.
+- `Show` opens the form and raises `Load`; `Close` raises `Unload`. `Show` on a form that is open raises nothing. Event procedures are joined to the form once it is made, so `Page_Load` could not hear a `Show` written in the form's own `Sub New`: that `Show` is refused with a runtime error. Make the form, then show it from outside: `Set frm = New Home`, `frm.Show`.
 - A script can add and remove controls while it runs: `Add("Label", "lblNote")`, `Remove "lblNote"`. A control added this way is reached through the form (`Me.lblNote`, `form.lblNote`), since its name is not in the text.
 - What a control refuses is a runtime error of the statement, number 440, with a message that names the control and the property: `btnSave.Style must be one of primary, secondary, ...`. A member that does not exist is error 438.
 

@@ -473,3 +473,39 @@ test('a form shown modal holds the script until it is closed, and whoever gives 
   assert.deepEqual(told, ['shown Home', 'shown Home', 'shown Ask modal', 'closed Ask', 'closed Home']);
   assert.throws(function () { F.create({ shown: 1 }); }, function (error) { return error instanceof F.Error && error.code === 'E_ARGUMENT'; });
 });
+
+test('a form cannot be shown from its own Sub New, and says how it is shown', async () => {
+  const forms = F.create();
+  const runtime = forms.runtime({});
+  runtime.load(BasicScript.compile([
+    'Page Early',
+    '    Public Sub New()',
+    '        Show',
+    '    End Sub',
+    'End Page',
+    '',
+    'Page Late',
+    '    Public loads As Long',
+    '    Sub Page_Load()',
+    '        loads = loads + 1',
+    '    End Sub',
+    'End Page',
+    '',
+    'Public frmLate As Late',
+    '',
+    'Sub Wrong()',
+    '    Dim frm As Early',
+    '    Set frm = New Early',
+    'End Sub',
+    '',
+    'Sub Right()',
+    '    Set frmLate = New Late',
+    '    frmLate.Show',
+    'End Sub'
+  ].join('\n'), { name: 'Early.bas' }));
+  await runtime.run();
+  await assert.rejects(runtime.call('Wrong', []), /Early cannot be shown from its own Sub New.*Show the form from outside, after New\./);
+  await runtime.call('Right', []);
+  const late = runtime.hostObjectOf(await runtime.getVariable('frmLate'));
+  assert.equal(forms.controls.isOpen(late), true);
+});

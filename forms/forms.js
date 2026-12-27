@@ -80,6 +80,7 @@
       this._tried = new Set();           // names of Control blocks already looked for
       var self = this;
       this.controls.resolve = function (name) { return self._controlBlock(name); };
+      this.controls.beforeShow = function (form) { self._refuseEarlyShow(form); };
       this.controls.on('show', function (form, isModal) {
         self._draw(form);
         if (isModal && self._modal.indexOf(form) < 0) self._modal.push(form);
@@ -130,6 +131,19 @@
     /** The view of a form that is on screen in the place it was given. Undefined for any other. */
     viewOf(form) {
       return this._views.get(form);
+    }
+
+    /**
+     * A form of a script is refused while its Sub New still runs: its event procedures are joined
+     * to it only after that, so Page_Load would not hear the Load that Show raises.
+     */
+    _refuseEarlyShow(form) {
+      var runtime = this._runtime;
+      if (!runtime) return;
+      var instance = runtime.scriptObjectOf(form);
+      // The engine marks an instance 2 once its outermost Sub New has returned.
+      if (!instance || instance.state === 2) return;
+      fail('E_SHOW', F.text(form.Name) + ' cannot be shown from its own Sub New: its event procedures are joined only once it is made, so Page_Load would not run. Show the form from outside, after New.');
     }
 
     /** A form was shown: it is drawn in its place, if it has one and is not there already. */

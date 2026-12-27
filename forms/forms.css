@@ -301,6 +301,171 @@
   align-self: stretch;
 }
 
+/* ---- Grid ---- */
+
+.bs-form .bs-grid {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--bs-line);
+  border-radius: var(--bs-radius);
+  background: var(--bs-field);
+  outline: 0;
+}
+
+.bs-form .bs-grid:focus-within {
+  border-color: var(--bs-focus);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--bs-focus) 35%, transparent);
+}
+
+.bs-form .bs-grid.bs-invalid {
+  border-color: var(--bs-danger);
+}
+
+.bs-form .bs-grid[aria-disabled] {
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+.bs-form .bs-grid-scroll {
+  overflow: auto;
+  cursor: default;
+  user-select: none;
+}
+
+.bs-form .bs-grid-inner {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+}
+
+.bs-form .bs-grid-line {
+  display: grid;
+  grid-template-columns: var(--bs-grid-columns);
+  height: var(--bs-grid-row);
+}
+
+.bs-form .bs-grid-body {
+  position: relative;
+  flex: none;
+}
+
+.bs-form .bs-grid-body > .bs-grid-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+}
+
+.bs-form .bs-grid-head {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  flex: none;
+  font-weight: 600;
+}
+
+.bs-form .bs-grid-line.bs-grid-none {
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+}
+
+.bs-form .bs-grid-cell {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  padding: 0 8px;
+  border-right: 1px solid var(--bs-line);
+  border-bottom: 1px solid var(--bs-line);
+  background: var(--bs-field);
+}
+
+.bs-form .bs-grid-head > .bs-grid-cell {
+  background: var(--bs-light);
+  color: var(--bs-on-light);
+}
+
+.bs-form .bs-grid-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: pre;
+}
+
+.bs-form .bs-grid-fixed {
+  color: var(--bs-muted);
+}
+
+.bs-form .bs-grid-selected {
+  background: color-mix(in srgb, var(--bs-primary) 18%, var(--bs-field));
+}
+
+.bs-form .bs-grid-bad {
+  background: color-mix(in srgb, var(--bs-danger) 16%, var(--bs-field));
+  color: var(--bs-danger);
+}
+
+.bs-form .bs-grid-current {
+  z-index: 1;
+  box-shadow: inset 0 0 0 2px var(--bs-primary);
+}
+
+.bs-form .bs-grid-frozen {
+  position: sticky;
+  z-index: 2;
+}
+
+.bs-form .bs-grid-grip {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 6px;
+  height: 100%;
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.bs-form .bs-grid-editor {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  background: var(--bs-field);
+  box-shadow: inset 0 0 0 2px var(--bs-primary);
+}
+
+.bs-form .bs-grid-editor > input {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0 8px;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--bs-text);
+  font: inherit;
+}
+
+/* In a cell of a Layout a grid is as high as the cell, whatever VisibleRows says. */
+.bs-form .bs-layout > .bs-grid-field {
+  align-self: stretch;
+  min-height: 0;
+}
+
+.bs-form .bs-layout > .bs-grid-field > .bs-grid {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.bs-form .bs-layout > .bs-grid-field > .bs-grid > .bs-grid-scroll {
+  flex: 1 1 0;
+  height: auto !important;
+  min-height: calc(3 * var(--bs-grid-row));
+}
+
 /* ---- Tree ---- */
 
 .bs-form .bs-tree {

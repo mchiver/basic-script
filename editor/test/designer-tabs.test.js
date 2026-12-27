@@ -1,7 +1,7 @@
 'use strict';
 
 /*
- * Tabs, split panes and the tree in the form designer and in a program that runs, in a real window. Needs a
+ * Tabs, split panes, the tree and the grid in the form designer and in a program that runs, in a real window. Needs a
  * display, as designer.test.js does; without one the tests are skipped.
  */
 const test = require('node:test');
@@ -19,6 +19,10 @@ const HOME = [
   '',
   'Page Home',
   '    Title = "Notes"',
+  '    Grid grdSheet',
+  '        RowCount = 2',
+  '        ColumnCount = 2',
+  '    End Grid',
   '    Tabs tabsMain',
   '        Tab tabNotes',
   '            Caption = "Notes"',
@@ -44,6 +48,10 @@ const HOME = [
   '',
   '    Sub treFiles_ItemSelected(path As String)',
   '        Debug.Print "item " & path',
+  '    End Sub',
+  '',
+  '    Sub grdSheet_CellChanged(row As Long, column As Variant)',
+  '        Debug.Print "cell " & row & "," & column & " = " & grdSheet.Cells(row, column) * 2',
   '    End Sub',
   '',
   '    Sub tabsMain_TabChanged()',
@@ -107,7 +115,9 @@ const seen = (name) => page.evaluate((n) => {
 }, name);
 /** A point inside something of the drawn form that a selector finds. */
 const pointOf = (selector) => page.evaluate((s) => {
-  const box = app.root.querySelector('.ds-place ' + s).getBoundingClientRect();
+  const node = app.root.querySelector('.ds-place ' + s);
+  node.scrollIntoView({ block: 'nearest' });
+  const box = node.getBoundingClientRect();
   return { x: box.left + Math.min(12, box.width / 2), y: box.top + box.height / 2, box: { left: box.left, top: box.top, width: box.width, height: box.height } };
 }, selector);
 /** A point on a tool of the toolbox, brought into view first. */
@@ -180,7 +190,9 @@ test('controls go into the tab in front, a Tab only into Tabs, and a split pane 
   assert.deepStrictEqual(await between('End Tabs', 'SplitPane splMain'), ['Button btn2', 'Caption = "btn2"', 'End Button'], 'after the tabs, not in them');
 
   // The second control of a split pane, and no third.
-  await drag(await tool('CheckBox'), { x: left.box.left + left.box.width - 4, y: left.y });
+  // The button above moved the split pane down: where its label is now.
+  const pane = await pointOf('[data-name=lblLeft]');
+  await drag(await tool('CheckBox'), { x: pane.box.left + pane.box.width - 4, y: pane.y });
   assert.deepStrictEqual(await between('SplitPane splMain', 'End SplitPane'), ['Height = 120', 'Label lblLeft', 'Caption = "left"', 'End Label', 'CheckBox chk1', 'Caption = "chk1"', 'End CheckBox']);
   await page.click('.ds-tree .row[data-name=splMain]');
   await twice('Alert');
@@ -214,6 +226,30 @@ test('a tree comes from the toolbox, and its items are set in the list of proper
   assert.deepStrictEqual(await items(), ['docs', 'notes.txt']);
 });
 
+test('a grid comes from the toolbox, and its rows, columns and headings are set in the list of properties and drawn', { skip }, async () => {
+  const drawn = () => page.evaluate(() => {
+    const grid = app.root.querySelector('.ds-place [data-name=grd1]');
+    const heads = Array.from(grid.querySelectorAll('.bs-grid-head .bs-grid-cell')).map((n) => n.textContent).join(',');
+    return heads + ' ' + grid.querySelectorAll('.bs-grid-body .bs-grid-line').length;
+  });
+  await page.click('.ds-tree .row[data-name=grdSheet]');
+  await twice('Grid');
+  await until(() => app.designer.selection()[0] === 'grd1', 'the new grid');
+  assert.deepStrictEqual(await between('End Grid\n    Grid grd1', 'Tabs tabsMain'), ['End Grid'], 'a new grid is as a grid is: ten rows of five');
+  await until(() => { const g = app.root.querySelector('.ds-place [data-name=grd1]'); return !!g && g.querySelectorAll('.bs-grid-body .bs-grid-line').length === 10; }, 'the grid to be drawn');
+  await page.fill('.ds-prop[data-property=RowCount] input', '3');
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(150);
+  await page.fill('.ds-prop[data-property=Headings] input', 'Item, Qty');
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(150);
+  assert.deepStrictEqual(await between('Grid grd1', 'End Grid'), ['RowCount = 3', 'Headings = "Item, Qty"']);
+  await until(() => { const g = app.root.querySelector('.ds-place [data-name=grd1]'); return !!g && g.querySelectorAll('.bs-grid-body .bs-grid-line').length === 3; }, 'three rows to be drawn');
+  assert.strictEqual(await drawn(), 'Item,Qty,,, 3');
+  const listed = await page.evaluate(() => Array.from(app.root.querySelectorAll('.ds-prop')).map((p) => p.dataset.property));
+  assert.ok(!listed.includes('Cells') && !listed.includes('CellErrors'), 'what is reached by place is not a property to set');
+});
+
 test('a program with tabs, a split pane and a tree runs: a caption chosen raises TabChanged, an item ItemSelected', { skip }, async () => {
   await page.evaluate(() => { app.command('run.start'); });
   let form = null;
@@ -234,6 +270,11 @@ test('a program with tabs, a split pane and a tree runs: a caption chosen raises
   assert.deepStrictEqual(drawn, ['visible', 'hidden', true]);
   await form.click('[data-name=treFiles] [data-path="readme.txt"]');
   await until(() => app.views.output.element.innerText.includes('item readme.txt'), 'the tree\'s event procedure to print');
+  // The grid: a cell typed into raises CellChanged, and the script reads the cell.
+  await form.click('[data-name=grdSheet] [data-pos="1"][data-col="1"]');
+  await form.keyboard.type('21');
+  await form.keyboard.press('Enter');
+  await until(() => app.views.output.element.innerText.includes('cell 2,2 = 42'), 'the grid\'s event procedure to print');
   await page.evaluate(() => { app.command('run.stop'); });
   await until(() => !app.running, 'the program to stop');
 });

@@ -13,7 +13,7 @@ const path = require('path');
 
 const F = require(path.join(__dirname, '..', 'forms.js'));
 
-const NAMES = ['FormPage', 'Panel', 'Row', 'Column', 'Composite', 'Layout', 'Tabs', 'Tab', 'SplitPane', 'Label', 'TextBox', 'NumberBox', 'DateBox', 'Button', 'CheckBox', 'ComboBox', 'ListBox', 'Tree', 'Alert'];
+const NAMES = ['FormPage', 'Panel', 'Row', 'Column', 'Composite', 'Layout', 'Tabs', 'Tab', 'SplitPane', 'Label', 'TextBox', 'NumberBox', 'DateBox', 'Button', 'CheckBox', 'ComboBox', 'ListBox', 'Tree', 'Alert', 'Grid'];
 
 function setup() {
   const forms = F.create();
@@ -55,7 +55,7 @@ function one(controls, type) {
 
 /* ---- the palette ---- */
 
-test('the palette is the form and eighteen controls', function () {
+test('the palette is the form and nineteen controls', function () {
   const { controls } = setup();
   assert.deepEqual(controls.types().map(function (type) { return type.name; }), NAMES);
   assert.deepEqual(controls.types().filter(function (type) { return type.container; }).map(function (type) { return type.name; }),
@@ -138,7 +138,8 @@ test('every control type describes itself to a designer', async function () {
 
 const INPUTS = {
   TextBox: ['Text', 'typed'], CheckBox: ['Value', true], ComboBox: ['Text', 'b'], ListBox: ['Text', 'b'],
-  NumberBox: ['Value', 3], DateBox: ['Value', new Date(2026, 11, 14)]
+  NumberBox: ['Value', 3], DateBox: ['Value', new Date(2026, 11, 14)],
+  Grid: ['Value', 'a\tb\tc\td\te']
 };
 
 test('every input type: Value, Locked, Required, Error, Modified, Reset, Validate', async function () {

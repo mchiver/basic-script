@@ -728,7 +728,7 @@ scenario('forms: the page of controls draws every type, follows its properties a
       return card.querySelector('h2').textContent + (card.querySelector('.place .bs-form [data-type="' + card.querySelector('h2').textContent + '"], .place .bs-form[data-type="' + card.querySelector('h2').textContent + '"]') ? '' : ' is not drawn');
     });
   });
-  assert.deepEqual(cards, ['FormPage', 'Panel', 'Row', 'Column', 'Composite', 'Layout', 'Tabs', 'Tab', 'SplitPane', 'Label', 'TextBox', 'NumberBox', 'DateBox', 'Button', 'CheckBox', 'ComboBox', 'ListBox', 'Tree', 'Alert']);
+  assert.deepEqual(cards, ['FormPage', 'Panel', 'Row', 'Column', 'Composite', 'Layout', 'Tabs', 'Tab', 'SplitPane', 'Label', 'TextBox', 'NumberBox', 'DateBox', 'Button', 'CheckBox', 'ComboBox', 'ListBox', 'Tree', 'Alert', 'Grid']);
 
   // A property changed in a card is drawn, a wrong one is said, and what the control raises is listed.
   await page.fill('#type-Button .property:has(span:text-is("Caption")) input', 'Changed');
@@ -1066,5 +1066,295 @@ scenario('forms: a tree shows its items in branches, which open and close, and o
     return [Math.round(tree.getBoundingClientRect().height), tree.scrollHeight > tree.clientHeight];
   });
   assert.deepEqual(inCell, [120, true]);
+  assert.deepEqual(page.problems, []);
+});
+
+/** What a page with a grid named "grd" needs to be looked at and used. */
+async function gridLab(page) {
+  await page.evaluate(function () {
+    /** The lines on screen, each as the texts of its cells; the current cell in [ ], the others selected in ( ). */
+    lab.cells = function () {
+      return Array.from(lab.el('grd').querySelectorAll('.bs-grid-body .bs-grid-line')).sort(function (a, b) {
+        return Number(a.getAttribute('aria-rowindex')) - Number(b.getAttribute('aria-rowindex'));
+      }).map(function (line) {
+        return Array.from(line.children).map(function (cell) {
+          var shown = cell.querySelector('.bs-grid-text').textContent;
+          if (cell.classList.contains('bs-grid-bad')) shown += '!';
+          if (cell.classList.contains('bs-grid-current')) return '[' + shown + ']';
+          return cell.classList.contains('bs-grid-selected') ? '(' + shown + ')' : shown;
+        }).join('|');
+      });
+    };
+    lab.gridEvents = function () {
+      return lab.happened().filter(function (line) { return /Cell|Change/.test(line); });
+    };
+    /** The user copies, cuts or pastes: the event the browser gives the grid, with a clipboard of its own. */
+    lab.clip = function (kind, given) {
+      var data = new DataTransfer();
+      if (given !== undefined) data.setData('text/plain', given);
+      lab.el('grd', '.bs-grid').dispatchEvent(new ClipboardEvent(kind, { clipboardData: data, bubbles: true, cancelable: true }));
+      return data.getData('text/plain');
+    };
+    lab.wait = function () {
+      return lab.form.grd._content.work.then(function () { return new Promise(function (resolve) { setTimeout(resolve, 30); }); });
+    };
+  });
+}
+
+scenario('forms: a grid shows its cells, and the keys and the mouse go from cell to cell and select a range', async function (context, t) {
+  const assert = t.assert;
+  const page = await openForms(context, t);
+  await page.evaluate(function () {
+    lab.make({ ShowTitle: false, controls: [
+      { type: 'Grid', name: 'grd', RowCount: 4, ColumnCount: 3, Headings: 'Item, Qty', Value: 'Nails\t200\t0.1\nScrews\t150\t\n\t\t\n\t\tlast' },
+      { type: 'Button', name: 'btn', Caption: 'after' }
+    ] });
+  });
+  await gridLab(page);
+  const cell = function (pos, col) { return '[data-name=grd] [data-pos="' + pos + '"][data-col="' + col + '"]'; };
+  const state = function () { return page.evaluate(function () { return [lab.cells(), lab.gridEvents()]; }); };
+  await page.waitForSelector(cell(3, 2));
+
+  assert.deepEqual(await state(), [['[Nails]|200|0.1', 'Screws|150|', '||', '||last'], []]);
+  const looks = await page.evaluate(function () {
+    var grid = lab.el('grd', '.bs-grid');
+    var heads = Array.from(grid.querySelectorAll('.bs-grid-head .bs-grid-cell')).map(function (head) { return head.textContent; });
+    var line = grid.querySelector('.bs-grid-body .bs-grid-line').getBoundingClientRect();
+    return [grid.getAttribute('role'), grid.getAttribute('aria-rowcount'), grid.getAttribute('aria-colcount'), grid.tabIndex, heads, line.height,
+      Math.round(grid.querySelector('.bs-grid-scroll').clientHeight), grid.getAttribute('aria-activedescendant') === grid.querySelector('.bs-grid-current').id];
+  });
+  assert.deepEqual(looks, ['grid', '5', '3', 0, ['Item', 'Qty', ''], 28, 140, true], 'four rows and the headings, 28 pixels each');
+
+  // The mouse: a click goes to a cell, Shift and dragging select a range.
+  await page.click(cell(1, 1));
+  assert.deepEqual(await state(), [['Nails|200|0.1', 'Screws|[150]|', '||', '||last'], ['grd.CurrentCellChanged(2, 2)']]);
+  await page.click(cell(2, 2), { modifiers: ['Shift'] });
+  assert.deepEqual(await state(), [['Nails|200|0.1', 'Screws|(150)|()', '|()|[]', '||last'], ['grd.CurrentCellChanged(3, 3)']]);
+  const from = await page.locator(cell(0, 0)).boundingBox();
+  const to = await page.locator(cell(1, 1)).boundingBox();
+  await page.mouse.move(from.x + 10, from.y + 10);
+  await page.mouse.down();
+  await page.mouse.move(to.x + 10, to.y + 10, { steps: 4 });
+  await page.mouse.up();
+  assert.deepEqual((await state())[0], ['(Nails)|(200)|0.1', '(Screws)|[150]|', '||', '||last']);
+  await page.evaluate(function () { lab.gridEvents(); });
+
+  // The keys.
+  const keys = async function (list) { for (const key of list) await page.keyboard.press(key); };
+  await keys(['ArrowRight', 'ArrowDown', 'ArrowDown']);
+  assert.deepEqual(await state(), [['Nails|200|0.1', 'Screws|150|', '||', '||[last]'], ['grd.CurrentCellChanged(2, 3)', 'grd.CurrentCellChanged(3, 3)', 'grd.CurrentCellChanged(4, 3)']]);
+  await keys(['ArrowDown', 'ArrowRight', 'Home', 'Control+Home', 'End', 'Control+End', 'Control+ArrowLeft', 'Control+ArrowUp']);
+  assert.deepEqual(await state(), [['[Nails]|200|0.1', 'Screws|150|', '||', '||last'],
+    ['grd.CurrentCellChanged(4, 1)', 'grd.CurrentCellChanged(1, 1)', 'grd.CurrentCellChanged(1, 3)', 'grd.CurrentCellChanged(4, 3)', 'grd.CurrentCellChanged(4, 1)', 'grd.CurrentCellChanged(1, 1)']], 'no further than the edges');
+  await keys(['Shift+ArrowRight', 'Shift+ArrowDown']);
+  assert.deepEqual((await state())[0], ['(Nails)|(200)|0.1', '(Screws)|[150]|', '||', '||last']);
+  await keys(['Control+a']);
+  assert.deepEqual((await state())[0], ['(Nails)|(200)|(0.1)', '(Screws)|(150)|()', '()|()|()', '()|()|[last]']);
+  await keys(['Control+Home', 'Enter', 'Enter', 'Shift+Enter', 'Tab', 'Tab', 'Tab', 'Shift+Tab']);
+  assert.deepEqual((await state())[0], ['Nails|200|0.1', 'Screws|150|[]', '||', '||last'], 'Enter goes down, Tab goes on to the next line');
+  await keys(['Control+End', 'Tab']);
+  assert.equal(await page.evaluate(function () { return document.activeElement.textContent; }), 'after', 'past the last cell Tab leaves the grid');
+
+  // What a script does is seen, and raises nothing.
+  await page.evaluate(function () { lab.gridEvents(); });
+  const scripted = await page.evaluate(async function () {
+    var grid = lab.form.grd;
+    var seen = [];
+    grid.Cells.Set(3, 1, new Date(2026, 0, 5));
+    grid.Cells.Set(3, 2, 0.1 + 0.2);
+    grid.Cells.Set(3, 3, true);
+    grid.SelectCell(3, 2);
+    await lab.wait();
+    seen.push(lab.cells()[2].replace(/[0-9]+[-/.][0-9]+[-/.][0-9]+/, 'date'));
+    grid.Headings = '';
+    await lab.wait();
+    seen.push(lab.el('grd', '.bs-grid-head').classList.contains('bs-grid-none') + ' ' + Math.round(lab.el('grd', '.bs-grid-scroll').clientHeight));
+    grid.RowCount = 2;
+    grid.ColumnCount = 2;
+    await lab.wait();
+    seen.push(lab.cells().join(' / '));
+    grid.Locked = true;
+    await lab.wait();
+    seen.push(lab.el('grd', '.bs-grid').getAttribute('aria-readonly') + ' ' + lab.el('grd', '.bs-grid-body .bs-grid-cell').classList.contains('bs-grid-fixed'));
+    grid.Locked = false;
+    grid.Enabled = false;
+    seen.push(lab.el('grd', '.bs-grid').getAttribute('aria-disabled'));
+    return seen;
+  });
+  assert.deepEqual(scripted, ['date|[0.3]|True', 'true 112', 'Nails|200 / Screws|[150]', 'true true', 'true']);
+  await page.click(cell(0, 0), { force: true });
+  await keys(['ArrowDown']);
+  assert.deepEqual(await state(), [['Nails|200', 'Screws|[150]'], []], 'not enabled, it takes neither clicks nor keys');
+  assert.deepEqual(page.problems, []);
+});
+
+scenario('forms: a cell of a grid is changed by typing, the clipboard fills ranges, and what was done is taken back', async function (context, t) {
+  const assert = t.assert;
+  const page = await openForms(context, t);
+  await page.evaluate(function () {
+    lab.make({ ShowTitle: false, controls: [{ type: 'Grid', name: 'grd', RowCount: 3, ColumnCount: 3, Headings: 'Item, Qty, Note', on: {
+      CellValidating: function (row, column) {
+        var grid = lab.form.grd;
+        if (column === 2 && grid.Cells.Get(row, 2) < 0) grid.CellErrors.Set(row, 2, 'Not below zero.');
+      }
+    } }] });
+  });
+  await gridLab(page);
+  const cell = function (pos, col) { return '[data-name=grd] [data-pos="' + pos + '"][data-col="' + col + '"]'; };
+  const state = async function () {
+    await page.evaluate(function () { return lab.wait(); });
+    return page.evaluate(function () { return [lab.cells(), lab.gridEvents()]; });
+  };
+  await page.waitForSelector(cell(2, 2));
+
+  // Typing replaces what is there; Enter takes it and goes down, Tab takes it and goes on, Escape leaves it.
+  await page.click(cell(0, 0));
+  await page.evaluate(function () { lab.gridEvents(); });
+  await page.keyboard.type('Nails');
+  assert.equal(await page.evaluate(function () { return document.activeElement.localName + ' ' + document.activeElement.value; }), 'input Nails');
+  await page.keyboard.press('Enter');
+  assert.deepEqual(await state(), [['Nails||', '[]||', '||'], ['grd.Change', 'grd.CurrentCellChanged(2, 1)', 'grd.CellValidating(1, 1)', 'grd.CellChanged(1, 1)']]);
+  assert.equal(await page.evaluate(function () { return document.activeElement === lab.el('grd', '.bs-grid'); }), true, 'the grid keeps the keyboard');
+  await page.keyboard.type('Screws');
+  await page.keyboard.press('Tab');
+  await page.keyboard.type('150');
+  await page.keyboard.press('Tab');
+  await page.keyboard.type('gone');
+  await page.keyboard.press('Escape');
+  assert.deepEqual((await state())[0], ['Nails||', 'Screws|150|[]', '||']);
+  assert.equal(await page.evaluate(function () { return typeof lab.form.grd.Cells.Get(2, 2); }), 'number', 'what reads as a number is one');
+
+  // F2 and a double click change what is there.
+  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.press('F2');
+  await page.keyboard.type('0');
+  await page.keyboard.press('Enter');
+  await page.dblclick(cell(0, 0));
+  await page.keyboard.type(' 40mm');
+  await page.click(cell(0, 2));
+  assert.deepEqual((await state())[0], ['Nails 40mm||[]', 'Screws|1500|', '||'], 'a click elsewhere takes what was typed');
+
+  // A script refuses a cell: it is marked, its error is its tip, and the text under the grid names it once the grid is checked.
+  await page.click(cell(2, 1));
+  await page.keyboard.type('-5');
+  await page.keyboard.press('Enter');
+  assert.deepEqual((await state())[0], ['Nails 40mm||', 'Screws|1500|', '|[-5!]|']);
+  const marked = await page.evaluate(async function () {
+    var bad = lab.el('grd', '.bs-grid-bad');
+    var before = lab.el('grd', '.bs-error').hidden;
+    var ok = await lab.form.grd.Validate();
+    return [bad.title, bad.getAttribute('aria-invalid'), before, ok, lab.el('grd', '.bs-error').textContent, lab.el('grd', '.bs-grid').classList.contains('bs-invalid')];
+  });
+  assert.deepEqual(marked, ['Not below zero.', 'true', true, false, 'Row 3, Qty: Not below zero.', true]);
+  await page.keyboard.type('5');
+  await page.keyboard.press('Enter');
+  await state();
+  assert.deepEqual(await page.evaluate(function () { return [lab.el('grd', '.bs-error').hidden, lab.el('grd', '.bs-grid-bad') === null]; }), [true, true], 'put right, the text goes');
+
+  // The clipboard: a range out, a range in, one value into every selected cell, and a range cut.
+  await page.evaluate(function () { lab.form.grd.Value = 'a\t1\tx\nb\t2\ty\n\t\t'; lab.gridEvents(); });
+  await page.click(cell(0, 0));
+  await page.click(cell(1, 1), { modifiers: ['Shift'] });
+  assert.equal(await page.evaluate(function () { return lab.clip('copy'); }), 'a\t1\nb\t2');
+  await page.click(cell(1, 1));
+  await page.evaluate(function () { lab.gridEvents(); lab.clip('paste', 'p\tq\r\nr\ts\r\n'); });
+  assert.deepEqual(await state(), [['a|1|x', 'b|(p)|(q)', '|(r)|[s]'], ['grd.Change', 'grd.CellValidating(2, 2)', 'grd.CellChanged(2, 2)', 'grd.CellValidating(2, 3)', 'grd.CellChanged(2, 3)', 'grd.CellValidating(3, 2)', 'grd.CellChanged(3, 2)', 'grd.CellValidating(3, 3)', 'grd.CellChanged(3, 3)']]);
+  await page.click(cell(0, 0));
+  await page.click(cell(2, 0), { modifiers: ['Shift'] });
+  await page.evaluate(function () { lab.clip('paste', '7'); });
+  assert.deepEqual((await state())[0], ['(7)|1|x', '(7)|p|q', '[7]|r|s']);
+  await page.click(cell(0, 1));
+  await page.click(cell(0, 2), { modifiers: ['Shift'] });
+  assert.equal(await page.evaluate(function () { return lab.clip('cut'); }), '1\tx');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Shift+ArrowLeft');
+  await page.keyboard.press('Delete');
+  assert.deepEqual((await state())[0], ['7||', '7|[]|()', '7|r|s']);
+
+  // Back and forward again, by the keys.
+  await page.keyboard.press('Control+z');
+  await page.keyboard.press('Control+z');
+  assert.deepEqual((await state())[0], ['7|[1]|x', '7|p|q', '7|r|s']);
+  await page.keyboard.press('Control+z');
+  await page.keyboard.press('Control+z');
+  assert.deepEqual((await state())[0], ['a|1|x', 'b|[2]|y', '||']);
+  await page.keyboard.press('Control+y');
+  await page.keyboard.press('Control+Shift+z');
+  assert.deepEqual((await state())[0], ['[7]|1|x', '7|p|q', '7|r|s']);
+
+  // Locked, nothing the user does changes a cell.
+  await page.evaluate(function () { lab.form.grd.Locked = true; lab.gridEvents(); });
+  await page.keyboard.type('x');
+  await page.keyboard.press('Delete');
+  await page.keyboard.press('Control+z');
+  await page.evaluate(function () { lab.clip('paste', 'no'); });
+  assert.deepEqual(await state(), [['[7]|1|x', '7|p|q', '7|r|s'], []]);
+  assert.deepEqual(page.problems, []);
+});
+
+scenario('forms: a grid scrolls many rows, keeps columns in place, and its columns are made wider', async function (context, t) {
+  const assert = t.assert;
+  const page = await openForms(context, t);
+  await page.evaluate(function () {
+    lab.make({ ShowTitle: false, controls: [{ type: 'Grid', name: 'grd', RowCount: 10000, ColumnCount: 12, VisibleRows: 8, FrozenColumns: 1, Headings: 'A,B,C,D,E,F,G,H,I,J,K,L' }] });
+    lab.form.grd.Cells.Set(1, 1, 'first');
+    lab.form.grd.Cells.Set(10000, 12, 'last');
+  });
+  await gridLab(page);
+  await page.waitForSelector('[data-name=grd] [data-pos="0"]');
+  const drawn = function () {
+    return page.evaluate(function () {
+      var grid = lab.el('grd', '.bs-grid');
+      var scroller = grid.querySelector('.bs-grid-scroll');
+      return { lines: grid.querySelectorAll('.bs-grid-body .bs-grid-line').length, height: scroller.clientHeight, top: scroller.scrollTop, left: scroller.scrollLeft };
+    });
+  };
+  let now = await drawn();
+  assert.equal(now.lines < 40, true, 'only the rows on screen are drawn, not ten thousand');
+  assert.equal(Math.abs(now.height - 9 * 28) <= 17, true, 'eight rows and the headings, less a scroll bar at most');
+
+  // To the last cell: it is drawn and seen, and the first column is still in its place.
+  await page.click('[data-name=grd] [data-pos="0"][data-col="0"]');
+  await page.keyboard.press('Control+End');
+  now = await drawn();
+  assert.equal(now.lines < 40 && now.top > 200000 && now.left > 0, true);
+  const seen = await page.evaluate(function () {
+    var grid = lab.el('grd', '.bs-grid');
+    var box = grid.querySelector('.bs-grid-scroll').getBoundingClientRect();
+    var last = grid.querySelector('.bs-grid-current').getBoundingClientRect();
+    var frozen = grid.querySelector('[data-pos="9999"][data-col="0"]').getBoundingClientRect();
+    var head = grid.querySelector('.bs-grid-head .bs-grid-cell').getBoundingClientRect();
+    return [grid.querySelector('.bs-grid-current').textContent, last.bottom <= box.bottom + 1 && last.right <= box.right + 1,
+      Math.round(frozen.left - box.left), Math.round(head.left - box.left), Math.round(head.top - box.top), lab.form.grd.CurrentRow, lab.form.grd.CurrentColumn];
+  });
+  assert.deepEqual(seen, ['last', true, 0, 0, 0, 10000, 12]);
+  await page.keyboard.press('PageUp');
+  assert.equal(await page.evaluate(function () { return lab.form.grd.CurrentRow; }), 10000 - 7, 'a page is what fits, less one');
+  // A column that stays in place is seen wherever the rest is; the next one brings the rest back.
+  await page.keyboard.press('Control+Home');
+  await page.keyboard.press('ArrowRight');
+  now = await drawn();
+  assert.deepEqual([now.top, now.left], [0, 0]);
+
+  // The edge of a heading is dragged: the column is as wide as that, and the others keep their place after it.
+  const before = await page.locator('[data-name=grd] .bs-grid-head [data-col="1"]').boundingBox();
+  await page.mouse.move(before.x + before.width - 2, before.y + 10);
+  await page.mouse.down();
+  await page.mouse.move(before.x + before.width + 58, before.y + 10, { steps: 3 });
+  await page.mouse.up();
+  const after = await page.locator('[data-name=grd] .bs-grid-head [data-col="1"]').boundingBox();
+  const below = await page.locator('[data-name=grd] [data-pos="0"][data-col="1"]').boundingBox();
+  assert.equal(Math.abs(after.width - (before.width + 60)) <= 2, true);
+  assert.equal(Math.round(below.width), Math.round(after.width), 'the cells under it are as wide');
+  assert.equal(await page.evaluate(function () { return lab.form.grd.CurrentColumn; }), 2, 'dragging an edge selects nothing');
+
+  // In a cell of a Layout it is as high as the cell.
+  const inCell = await page.evaluate(async function () {
+    lab.el('Lab').remove();
+    lab.make({ ShowTitle: false, controls: [{ type: 'Layout', name: 'lay', Rows: '300', controls: [{ type: 'Grid', name: 'grd', RowCount: 100 }] }] });
+    await new Promise(function (resolve) { setTimeout(resolve, 100); });
+    return [Math.round(lab.el('grd').getBoundingClientRect().height), lab.el('grd', '.bs-grid-scroll').scrollHeight > 300];
+  });
+  assert.deepEqual(inCell, [300, true]);
   assert.deepEqual(page.problems, []);
 });

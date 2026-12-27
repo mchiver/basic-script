@@ -72,8 +72,34 @@ function labels(items) {
 test('the Studio knows the default palette with no application connected', () => {
   const program = new Program(B);
   const names = program.project.world.types.filter((type) => type.kind === 'control').map((type) => type.name);
-  assert.deepStrictEqual(names, ['FormPage', 'Panel', 'Row', 'Column', 'Composite', 'Layout', 'Tabs', 'Tab', 'SplitPane', 'Label', 'TextBox', 'NumberBox', 'DateBox', 'Button', 'CheckBox', 'ComboBox', 'ListBox', 'Tree', 'Alert']);
+  assert.deepStrictEqual(names, ['FormPage', 'Panel', 'Row', 'Column', 'Composite', 'Layout', 'Tabs', 'Tab', 'SplitPane', 'Label', 'TextBox', 'NumberBox', 'DateBox', 'Button', 'CheckBox', 'ComboBox', 'ListBox', 'Tree', 'Alert', 'Grid']);
   assert.deepStrictEqual(program.project.world.designers, { Page: 'FormPage', Control: 'Composite' });
+});
+
+test('the cells of a grid are read and assigned in parentheses without a mistake being marked', () => {
+  const program = new Program(B);
+  program.set('Home.bas', [
+    'Option Explicit',
+    'Page Home',
+    '    Grid grdSheet',
+    '        RowCount = 3',
+    '    End Grid',
+    '',
+    '    Sub Page_Load()',
+    '        Dim half As Variant',
+    '        grdSheet.Cells(1, 1) = "Nails"',
+    '        half = grdSheet.Cells(1, 2) / 2',
+    '        grdSheet.CellErrors(1, 2) = "Too many."',
+    '        grdSheet.SelectCell 1, 2',
+    '        grdSheet.Wrong = 1',
+    '    End Sub',
+    '',
+    '    Sub grdSheet_CellChanged(row As Long, column As Variant)',
+    '    End Sub',
+    'End Page',
+    ''
+  ].join('\n'));
+  assert.deepStrictEqual(program.mistakes('Home.bas').map((mistake) => mistake.line + ': ' + mistake.message), ['13: Grid has no member "Wrong".']);
 });
 
 test('a file with a Page block and a Control block has no problems, alone and linked', () => {

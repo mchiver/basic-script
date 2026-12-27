@@ -44,7 +44,8 @@
     ComboBox: { Label: 'Colour', List: ['red', 'green', 'blue'] },
     ListBox: { List: ['one', 'two', 'three'] },
     Tree: { Items: ['pages/about.html', 'pages/index.html', 'pages/blog/first.html', 'images/', 'readme.txt'], Selected: 'pages/index.html', Height: 150 },
-    Alert: { Text: 'Something to know.' }
+    Alert: { Text: 'Something to know.' },
+    Grid: { RowCount: 30, ColumnCount: 4, VisibleRows: 6, Headings: 'Item, Qty, Price, When', Value: 'Nails\t200\t0.05\t2026-12-27\nScrews\t150\t0.08\t2026-12-28\nGlue\t3\t4.5\t' }
   };
 
   var PROGRAM = [

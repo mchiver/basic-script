@@ -1069,6 +1069,502 @@
     };
   }
 
+  /* ---- Drawers: the grid ------------------------------------------------------------- */
+
+  var GRID_ROW = 28;          // the height of a line of a grid, in pixels
+  var GRID_MARGIN = 6;        // rows drawn above and below what can be seen
+  var GRID_SHARE = 128;       // the least width of a column that has none of its own, in pixels
+
+  /** The nearest element around a node, the node included, that a selector fits and that is inside "within". */
+  function closestIn(node, selector, within) {
+    var found = node && node.closest ? node.closest(selector) : null;
+    return found && within.contains(found) ? found : null;
+  }
+
+  /**
+   * Draws what a grid holds (forms/grid.js) and turns keys, mouse and clipboard into calls on it.
+   * It draws only the rows on screen, and changes elements in place rather than making new ones.
+   */
+  class GridView {
+    constructor(host, control, view) {
+      this.host = host;
+      this.control = control;
+      this.content = control._content;
+      this.view = view;
+      this.rowHeight = GRID_ROW;
+      this.rows = new Map();              // pos -> { node, cells: [{ node, text, classes, error }] }
+      this.columns = null;                // the columns on screen, once drawn
+      this.columnKey = null;
+      this.heads = [];
+      this.lefts = [];
+      this.frozenWidth = 0;
+      this.hasHead = false;
+      this.enabled = null;
+      this.edit = null;                   // while a cell is open: { pos, column, cell, node, input, original }
+      this.dragging = null;
+
+      host.style.setProperty('--bs-grid-row', this.rowHeight + 'px');
+      host.setAttribute('role', 'grid');
+      host.setAttribute('aria-multiselectable', 'true');
+      this.scroller = this.make('div', 'bs-grid-scroll', host, 'presentation');
+      this.inner = this.make('div', 'bs-grid-inner', this.scroller, 'presentation');
+      this.head = this.make('div', 'bs-grid-line bs-grid-head', this.inner, 'row');
+      this.body = this.make('div', 'bs-grid-body', this.inner, 'rowgroup');
+
+      var self = this;
+      this.scroller.addEventListener('scroll', function () { self.drawRows(); }, { passive: true });
+      this.listen();
+      // It is drawn when it comes on screen, and again when it gets another size.
+      var Observer = view.document.defaultView.ResizeObserver;
+      if (Observer) new Observer(function () { self.draw(); }).observe(host);
+    }
+
+    make(tag, classes, parent, role) {
+      var node = this.view.make(tag, classes);
+      if (role) node.setAttribute('role', role);
+      if (parent) parent.appendChild(node);
+      return node;
+    }
+
+    /** Does what the user did, and lets what goes wrong be reported. */
+    apply(action) {
+      this.view.apply(this.control, action);
+    }
+
+    /* ---- drawing ---- */
+
+    draw() {
+      var content = this.content;
+      var enabled = this.view.enabled(this.control);
+      if (this.enabled !== enabled) {
+        this.enabled = enabled;
+        setAttribute(this.host, 'aria-disabled', enabled ? '' : 'true');
+        if (!enabled) this.finish(false);
+      }
+      if (!this.scroller.offsetWidth) return;        // not on screen yet
+      content.clamp();
+      this.columns = content.visible();
+      this.drawColumns();
+      this.setHeight();
+      setAttribute(this.host, 'aria-label', this.control.ToolTip || this.control.Name);
+      setAttribute(this.host, 'aria-readonly', this.control.Locked ? 'true' : '');
+      setAttribute(this.host, 'aria-rowcount', content.lines() + 1);
+      setAttribute(this.host, 'aria-colcount', this.columns.length);
+      if (content.reveal) {
+        content.reveal = false;
+        this.scrollToCurrent();
+      }
+      this.drawRows();
+    }
+
+    /** The headings, and everything that depends on which columns there are and how wide. */
+    drawColumns() {
+      var self = this;
+      var columns = this.columns;
+      var frozen = this.control.FrozenColumns;
+      var key = JSON.stringify([frozen, this.scroller.clientWidth, columns.map(function (column) {
+        return [column._slot, column.Caption, column.Width];
+      })]);
+      if (key === this.columnKey) return;
+      this.columnKey = key;
+
+      var widths = columns.map(function (column) { return column.Width > 0 ? column.Width + 'px' : 'minmax(' + GRID_SHARE + 'px, 1fr)'; });
+      var least = columns.reduce(function (sum, column) { return sum + (column.Width > 0 ? column.Width : GRID_SHARE); }, 0);
+      this.inner.style.setProperty('--bs-grid-columns', widths.join(' ') || '1fr');
+      this.inner.style.minWidth = least + 'px';
+      this.hasHead = columns.some(function (column) { return column.Caption; });
+      this.head.classList.toggle('bs-grid-none', !this.hasHead);
+      this.head.textContent = '';
+      this.heads = columns.map(function (column, i) {
+        var node = self.make('div', 'bs-grid-cell', self.head, 'columnheader');
+        var text = self.make('span', 'bs-grid-text', node);
+        text.textContent = column.Caption;
+        node.title = column.Caption;
+        node.setAttribute('aria-colindex', i + 1);
+        node.setAttribute('data-col', i);
+        self.make('span', 'bs-grid-grip', node).setAttribute('data-grip', i);
+        return node;
+      });
+      var left = 0;
+      this.lefts = this.heads.map(function (node, i) {
+        var mine = i < frozen ? left : null;
+        left += node.getBoundingClientRect().width;
+        self.freeze(node, mine);
+        return mine;
+      });
+      this.frozenWidth = this.heads.slice(0, frozen).reduce(function (sum, node) { return sum + node.getBoundingClientRect().width; }, 0);
+
+      if (this.edit) this.finish(true);              // the cell it stands in is about to go
+      this.rows.forEach(function (row) { row.node.remove(); });
+      this.rows.clear();
+    }
+
+    /** A cell of a column that stays in place when the rest is scrolled sideways. */
+    freeze(node, left) {
+      if (left === null || left === undefined) return;
+      node.classList.add('bs-grid-frozen');
+      node.style.left = left + 'px';
+    }
+
+    setHeight() {
+      var lines = this.content.lines();
+      this.body.style.height = lines * this.rowHeight + 'px';
+      var shown = Math.max(1, Math.min(lines, this.control.VisibleRows)) + (this.hasHead ? 1 : 0);
+      // In a Layout a rule of the stylesheet takes the place of this height.
+      this.scroller.style.height = shown * this.rowHeight + (this.scroller.offsetHeight - this.scroller.clientHeight) + 'px';
+    }
+
+    drawRows() {
+      if (!this.columns || !this.scroller.offsetWidth) return;
+      var self = this;
+      var height = this.rowHeight;
+      var lines = this.content.lines();
+      var first = Math.max(0, Math.floor(this.scroller.scrollTop / height) - GRID_MARGIN);
+      var last = Math.min(lines - 1, Math.ceil((this.scroller.scrollTop + this.scroller.clientHeight) / height) + GRID_MARGIN);
+      this.rows.forEach(function (row, pos) {
+        if ((pos < first || pos > last) && !(self.edit && self.edit.pos === pos && pos < lines)) {
+          row.node.remove();
+          self.rows.delete(pos);
+        }
+      });
+      var added = this.view.document.createDocumentFragment();
+      for (var pos = first; pos <= last; pos++) {
+        var row = this.rows.get(pos);
+        if (!row) {
+          row = this.makeRow(pos);
+          added.appendChild(row.node);
+          this.rows.set(pos, row);
+        }
+      }
+      this.body.appendChild(added);
+      var range = this.content.range();
+      this.rows.forEach(function (row, pos) { self.paintRow(row, pos, range); });
+      var current = this.rows.get(this.content.at.pos);
+      var cell = current ? current.cells[this.content.at.col] : null;
+      setAttribute(this.host, 'aria-activedescendant', cell ? cell.node.id : '');
+    }
+
+    makeRow(pos) {
+      var self = this;
+      var node = this.make('div', 'bs-grid-line', null, 'row');
+      node.style.top = pos * this.rowHeight + 'px';
+      node.setAttribute('aria-rowindex', pos + 2);
+      return {
+        node: node,
+        cells: this.columns.map(function (column, i) {
+          var cell = self.make('div', '', node, 'gridcell');
+          cell.id = self.host.id + '-' + pos + '-' + i;
+          cell.setAttribute('data-pos', pos);
+          cell.setAttribute('data-col', i);
+          cell.setAttribute('aria-colindex', i + 1);
+          if (i < self.control.FrozenColumns) cell.style.left = self.lefts[i] + 'px';
+          return { node: cell, text: self.make('span', 'bs-grid-text', cell), classes: null, error: '' };
+        })
+      };
+    }
+
+    paintRow(row, pos, range) {
+      var content = this.content;
+      var record = content.shown()[pos];
+      for (var i = 0; i < this.columns.length; i++) {
+        var column = this.columns[i];
+        var cell = row.cells[i];
+        var error = record ? content.errorOf(record, column) : '';
+        var text = record ? content.shownText(record, column) : '';
+        var current = pos === content.at.pos && i === content.at.col;
+        var selected = pos >= range.top && pos <= range.bottom && i >= range.left && i <= range.right;
+        var editable = content.canEdit(column);
+        var classes = 'bs-grid-cell' + (i < this.control.FrozenColumns ? ' bs-grid-frozen' : '') + (current ? ' bs-grid-current' : '') +
+          (selected ? ' bs-grid-selected' : '') + (error ? ' bs-grid-bad' : '') + (editable ? '' : ' bs-grid-fixed') +
+          (this.edit && this.edit.cell === cell ? ' bs-grid-editing' : '');
+        if (cell.classes !== classes) {
+          cell.classes = classes;
+          cell.node.className = classes;
+          setAttribute(cell.node, 'aria-selected', selected ? 'true' : 'false');
+          setAttribute(cell.node, 'aria-invalid', error ? 'true' : '');
+          setAttribute(cell.node, 'aria-readonly', editable ? '' : 'true');
+        }
+        if (cell.text.textContent !== text) cell.text.textContent = text;
+        if (cell.error !== error) {
+          cell.error = error;
+          cell.node.title = error;
+        }
+      }
+    }
+
+    scrollToCurrent() {
+      var at = this.content.at;
+      var scroller = this.scroller;
+      var height = this.rowHeight;
+      var top = at.pos * height;
+      var room = scroller.clientHeight - (this.hasHead ? height : 0);
+      if (top < scroller.scrollTop) scroller.scrollTop = top;
+      else if (top + height > scroller.scrollTop + room) scroller.scrollTop = top + height - room;
+      if (at.col < this.control.FrozenColumns || !this.heads[at.col]) return;
+      var left = this.heads.slice(0, at.col).reduce(function (sum, node) { return sum + node.offsetWidth; }, 0);
+      var width = this.heads[at.col].offsetWidth;
+      if (left - this.frozenWidth < scroller.scrollLeft) scroller.scrollLeft = left - this.frozenWidth;
+      else if (left + width > scroller.scrollLeft + scroller.clientWidth) scroller.scrollLeft = left + width - scroller.clientWidth;
+    }
+
+    /* ---- typing in a cell ---- */
+
+    /** Opens the current cell: with what is in it, or empty because the user started typing. */
+    open(replace) {
+      var self = this;
+      var content = this.content;
+      var column = content.current();
+      var pos = content.at.pos;
+      if (this.edit || !column || pos >= content.lines() || !content.canEdit(column)) return false;
+      this.scrollToCurrent();
+      this.drawRows();
+      var cell = this.rows.get(pos).cells[content.at.col];
+      var original = content.editText(content.shown()[pos], column);
+      var node = this.make('div', 'bs-grid-editor', cell.node);
+      var input = this.make('input', '', node);
+      input.type = 'text';
+      input.autocomplete = 'off';
+      input.value = replace ? '' : original;
+      input.setAttribute('aria-label', column.Caption || 'Column ' + column.Name);
+      this.edit = { pos: pos, column: column, cell: cell, node: node, input: input, original: original };
+      cell.node.classList.add('bs-grid-editing');
+      input.focus({ preventScroll: true });
+      input.setSelectionRange(input.value.length, input.value.length);
+      node.addEventListener('focusout', function (event) {
+        var to = event.relatedTarget;
+        // Going to another window and back is not leaving the cell.
+        if (!self.edit || self.edit.node !== node || (to && node.contains(to)) || self.view.document.activeElement === event.target) return;
+        self.apply(function () { self.finish(true, !!to && self.host.contains(to)); });
+      });
+      return true;
+    }
+
+    /** Closes the cell, taking over what was typed or not. "refocus": the grid keeps the keyboard. */
+    finish(accept, refocus) {
+      var edit = this.edit;
+      if (!edit) return;
+      this.edit = null;
+      var text = edit.input.value;
+      edit.cell.node.classList.remove('bs-grid-editing');
+      edit.cell.classes = null;
+      if (refocus) this.host.focus({ preventScroll: true });
+      edit.node.remove();
+      if (accept && text !== edit.original) this.content.enter([{ pos: edit.pos, column: edit.column, text: text }]);
+      else this.content.announce();
+    }
+
+    /* ---- keys, mouse, clipboard ---- */
+
+    listen() {
+      var self = this;
+      var host = this.host;
+
+      function on(name, handler) {
+        host.addEventListener(name, function (event) {
+          if (!self.view.enabled(self.control)) return;
+          self.apply(function () { handler.call(self, event); });
+        });
+      }
+      on('keydown', this.keyDown);
+      on('pointerdown', this.pointerDown);
+      on('dblclick', function (event) {
+        if (!this.edit && closestIn(event.target, '[data-pos]', host)) this.open(false);
+      });
+      on('copy', function (event) { this.clipboard(event, false); });
+      on('cut', function (event) { this.clipboard(event, true); });
+      on('paste', function (event) {
+        if (this.edit) return;
+        event.preventDefault();
+        var text = event.clipboardData.getData('text/plain');
+        if (text !== '') this.content.paste(text);
+      });
+      // Text that is cut off is shown in full as a tip; an error has its own.
+      host.addEventListener('pointerover', function (event) {
+        var cell = closestIn(event.target, '.bs-grid-body [data-pos]', host);
+        if (!cell || cell.getAttribute('aria-invalid')) return;
+        var text = cell.firstChild;
+        cell.title = text.scrollWidth > text.clientWidth ? text.textContent : '';
+      });
+    }
+
+    /** The user copies or cuts: the selected cells go to the clipboard as text. */
+    clipboard(event, cut) {
+      if (this.edit) return;
+      event.preventDefault();
+      event.clipboardData.setData('text/plain', this.content.copy());
+      if (cut) this.content.empty();
+    }
+
+    keyDown(event) {
+      if (event.isComposing || event.defaultPrevented) return;
+      if (this.edit) this.keyInCell(event);
+      else this.keyInGrid(event);
+    }
+
+    keyInCell(event) {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        this.finish(false, true);
+      } else if (event.key === 'Enter') {
+        event.preventDefault();
+        this.finish(true, true);
+        this.move(event.shiftKey ? -1 : 1, 0, false);
+      } else if (event.key === 'Tab') {
+        this.finish(true, true);
+        if (this.content.step(event.shiftKey ? -1 : 1)) event.preventDefault();
+      }
+    }
+
+    move(lines, cols, extend) {
+      var at = this.content.at;
+      this.content.select(at.pos + lines, at.col + cols, extend, true);
+    }
+
+    keyInGrid(event) {
+      var content = this.content;
+      var at = content.at;
+      var ctrl = event.ctrlKey || event.metaKey;
+      var lastPos = content.lines() - 1;
+      var lastCol = content.visible().length - 1;
+      var page = Math.max(1, Math.floor(this.scroller.clientHeight / this.rowHeight) - (this.hasHead ? 1 : 0) - 1);
+      var to = null;
+      switch (event.key) {
+        case 'ArrowUp': to = [ctrl ? 0 : at.pos - 1, at.col]; break;
+        case 'ArrowDown': to = [ctrl ? lastPos : at.pos + 1, at.col]; break;
+        case 'ArrowLeft': to = [at.pos, ctrl ? 0 : at.col - 1]; break;
+        case 'ArrowRight': to = [at.pos, ctrl ? lastCol : at.col + 1]; break;
+        case 'PageUp': to = [at.pos - page, at.col]; break;
+        case 'PageDown': to = [at.pos + page, at.col]; break;
+        case 'Home': to = [ctrl ? 0 : at.pos, 0]; break;
+        case 'End': to = [ctrl ? lastPos : at.pos, lastCol]; break;
+        case 'Tab':
+          // Past the last cell the key is the browser's, and leaves the grid.
+          if (!ctrl && content.step(event.shiftKey ? -1 : 1)) event.preventDefault();
+          return;
+        case 'Enter':
+          event.preventDefault();
+          this.move(event.shiftKey ? -1 : 1, 0, false);
+          return;
+        case 'F2':
+          event.preventDefault();
+          this.open(false);
+          return;
+        case 'Delete':
+        case 'Backspace':
+          event.preventDefault();
+          content.empty();
+          return;
+      }
+      if (to) {
+        if (event.altKey) return;
+        event.preventDefault();
+        content.select(to[0], to[1], event.shiftKey, true);
+        return;
+      }
+      if (ctrl && !event.altKey) {
+        var key = event.key.toLowerCase();
+        if (key === 'a') {
+          content.select(lastPos, lastCol, false, false);
+          content.anchor = { pos: 0, col: 0 };
+        }
+        if ((key === 'z' || key === 'y') && !this.control.Locked) {
+          if (key === 'y' || event.shiftKey) content.redo();
+          else content.undo();
+        }
+        if (key === 'a' || key === 'z' || key === 'y') event.preventDefault();
+        return;
+      }
+      // The cell opens while the key is going down, so the character itself still lands in it.
+      var characters = Array.from(event.key).length === 1 && !event.metaKey && (!event.ctrlKey || event.altKey);
+      if (characters && this.open(true) !== true && event.key === ' ') event.preventDefault();
+    }
+
+    pointerDown(event) {
+      if (event.button !== 0 || (this.edit && this.edit.node.contains(event.target))) return;
+      var grip = closestIn(event.target, '[data-grip]', this.host);
+      if (this.edit) this.finish(true, true);
+      if (grip) {
+        event.preventDefault();
+        this.resize(Number(grip.getAttribute('data-grip')), event.clientX);
+        return;
+      }
+      var cell = closestIn(event.target, '[data-pos]', this.host);
+      if (!cell) return;
+      this.host.focus({ preventScroll: true });
+      this.content.select(Number(cell.getAttribute('data-pos')), Number(cell.getAttribute('data-col')), event.shiftKey, true);
+      if (event.pointerType !== 'touch') this.follow(this.dragOver);     // a finger scrolls
+    }
+
+    /** Calls "moved" for the pointer until its button is up again. */
+    follow(moved) {
+      this.stopDragging();
+      var self = this;
+      var page = this.view.document;
+      function move(event) { self.apply(function () { moved.call(self, event); }); }
+      function stop() { self.stopDragging(); }
+      page.addEventListener('pointermove', move);
+      page.addEventListener('pointerup', stop);
+      page.addEventListener('pointercancel', stop);
+      this.dragging = function () {
+        page.removeEventListener('pointermove', move);
+        page.removeEventListener('pointerup', stop);
+        page.removeEventListener('pointercancel', stop);
+      };
+    }
+
+    stopDragging() {
+      if (this.dragging) this.dragging();
+      this.dragging = null;
+    }
+
+    /** Selecting a range by dragging; past the edge the grid scrolls along. */
+    dragOver(event) {
+      var body = this.body.getBoundingClientRect();
+      var at = this.content.at;
+      var seen = this.scroller.getBoundingClientRect();
+      var pos = Math.floor((event.clientY - body.top) / this.rowHeight);
+      if (event.clientY < seen.top + (this.hasHead ? this.rowHeight : 0)) pos = at.pos - 1;
+      else if (event.clientY > seen.bottom) pos = at.pos + 1;
+      var x = Math.max(seen.left + 1, Math.min(event.clientX, seen.left + this.scroller.clientWidth - 1));
+      var col = at.col;
+      for (var i = this.heads.length - 1; i >= 0; i--) {
+        var head = this.heads[i].getBoundingClientRect();
+        if (x >= head.left && x < head.right) col = i;        // the frozen ones lie on top, so they are looked at last
+      }
+      if (event.clientX >= seen.right) col = at.col + 1;
+      if (event.clientX < seen.left) col = at.col - 1;
+      pos = Math.max(0, Math.min(pos, this.content.lines() - 1));
+      col = Math.max(0, Math.min(col, this.columns.length - 1));
+      if (pos !== at.pos || col !== at.col) this.content.select(pos, col, true, true);
+    }
+
+    /** The edge of a heading is dragged: its column is as wide as the user makes it, while the form is shown. */
+    resize(col, from) {
+      var column = this.columns[col];
+      var width = this.heads[col].offsetWidth;
+      this.follow(function (event) {
+        column.Width = Math.max(24, Math.round(width + event.clientX - from));
+        this.content.announce();
+      });
+    }
+  }
+
+  function drawGrid(control, view) {
+    var field = makeField(control, view, false);
+    var host = view.make('div', 'bs-grid');
+    field.element.classList.add('bs-grid-field');
+    field.set(host);
+    var grid = new GridView(host, control, view);
+    return {
+      element: field.element,
+      focus: host,
+      update: function () {
+        field.update();
+        grid.draw();
+      }
+    };
+  }
+
   /* ---- Which type is drawn how ------------------------------------------------------ */
 
   /** Says how a control type is drawn; a later word for a type replaces the earlier one. */
@@ -1096,6 +1592,7 @@
   define('ListBox', drawListBox);
   define('Tree', drawTree);
   define('Alert', drawAlert);
+  define('Grid', drawGrid);
 
   F.View = View;
   F.drawers = { define: define, has: function (typeName) { return drawers.has(typeName); } };

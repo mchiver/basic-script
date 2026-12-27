@@ -25,7 +25,7 @@ await runtime.run();
 - `forms.controls` is the list of control types and the place where forms are made, shown and closed.
 - `forms.known()` describes the controls as plain data, in the form the Studio's language service takes.
 
-In a browser, load the four files of `forms/` with script tags after the engine's nine, in this order: `model.js`, `palette.js`, `view.js`, `forms.js`. The forms runtime is then `BasicScript.forms`. A host under Node that serves the files finds their names and folder in `forms.FILES` and `forms.FOLDER` of what `require('@mchiver/basic-script/forms')` gives, and the name of the stylesheet in `forms.STYLESHEET`.
+In a browser, load the five files of `forms/` with script tags after the engine's nine, in this order: `model.js`, `palette.js`, `grid.js`, `view.js`, `forms.js`. The forms runtime is then `BasicScript.forms`. A host under Node that serves the files finds their names and folder in `forms.FILES` and `forms.FOLDER` of what `require('@mchiver/basic-script/forms')` gives, and the name of the stylesheet in `forms.STYLESHEET`.
 
 A program with a `Page` or `Control` block that is run by a `Runtime` with no forms runtime is refused when it is linked: `A Page block needs a base class, and this host names none for Page blocks; add Inherits`.
 
@@ -122,7 +122,7 @@ End Page
 
 ## The palette
 
-Eighteen controls and the form. Their names, properties, methods and events are those of WebStarter's controls.
+Nineteen controls and the form. Their names, properties, methods and events are those of WebStarter's controls.
 
 **Every control** has:
 
@@ -157,6 +157,7 @@ Eighteen controls and the form. Their names, properties, methods and events are 
 | `ListBox` | An input. A list to choose one item from. | `List`, `ListIndex`, `ListCount`, `Text`, `AddItem`, `RemoveItem`, `Clear` |
 | `Tree` | Items in branches that open and close. | `Items`, `Selected`, `Expand`, `Collapse`, `IsBranch`; events `ItemSelected(path)`, `ItemOpened(path)` |
 | `Alert` | A message in a coloured box. | `Text`, `Style` |
+| `Grid` | An input. Cells by row and column number, as in a spreadsheet. | `Cells(row, column)`, `CellErrors(row, column)`, `Value`, `RowCount`, `ColumnCount`, `Headings`, `CurrentRow`, `CurrentColumn`, `VisibleRows`, `FrozenColumns`, `Clear`, `SelectCell`, `Undo`, `Redo`; events `CellChanged`, `CellValidating`, `CurrentCellChanged`, each with `(row, column)` |
 
 The types are types of the language: `Dim box As TextBox`, `TypeOf box Is Input`, `TypeOf form Is Page`.
 
@@ -169,7 +170,18 @@ The types are types of the language: `Dim box As TextBox`, `TypeOf box Is Input`
 
 **Trees.** `Items` is a list of paths, `Array("pages/about.html", "pages/index.html", "images/", "readme.txt")`. The parts of a path are the branches, so these make a branch `pages` with two items in it; a path that ends in `/` is a branch even with nothing in it. The items are shown in the order they are given, and a new tree shows its branches closed. `Selected` is the path of the selected item, or `""`; setting it opens the branches that lead to it. `Expand(path)` opens a branch and those that lead to it, `Collapse(path)` closes one, and `IsBranch(path)` says whether an item can hold others. A path the tree does not have is refused. A click selects an item and raises `ItemSelected`; a branch opens and closes by its arrow, by a double click, and by the right and left arrow keys; a double click or Enter on an item that is not a branch raises `ItemOpened`. Up, down, Home and End go to another item. What a script does raises nothing. When `Items` is set anew, the branches that were open and the item that was selected stay so if they are still there.
 
-**How high they are.** In a cell of a `Layout`, `Tabs`, a `SplitPane` and a `Tree` fill the cell. Where controls follow each other, `Tabs` is as high as its highest sheet needs, a `SplitPane` as high as its `Height` says, or 240 pixels, and a `Tree` as high as its `Height` says, or 200 pixels; items that do not fit are scrolled to.
+**Grids.** A grid has `RowCount` rows and `ColumnCount` columns, ten and five to begin with, and `Headings`, the texts above the columns, separated by commas; with no headings there is no line of them. Rows and columns are counted from 1.
+
+- `Cells(row, column)` reads and assigns what is in a cell: `grdSheet.Cells(1, 2) = 200`. A cell holds text, a number, a date or True or False, or nothing (`IsEmpty`). What the user types that reads as a number, a date or True or False is one; anything else is text.
+- `Value` is the whole content as text: a line for each row, tabs between the cells, as a spreadsheet copies it. Text that looks like a number stands in quotes, so that it comes back as text. Assigning it sets the number of rows, and makes more columns if the text has more. `Clear` empties the cells.
+- `CurrentRow`, `CurrentColumn` and `SelectCell row, column` are the current cell.
+- The user goes from cell to cell with the arrows, Tab, Enter, Home, End, Page Up and Page Down, with Ctrl to the ends; Shift, or dragging, selects a range, and Ctrl+A all. Typing replaces what is in a cell, F2 or a double click changes it; Enter or Tab takes the change, Escape leaves it. Delete empties the selected cells. Copy, cut and paste work on ranges, to and from a spreadsheet; one value pasted fills every selected cell. Ctrl+Z and Ctrl+Y take back and do again what the user did, up to 200 steps, as `Undo` and `Redo` do. The edge of a heading is dragged to make its column wider or narrower, for as long as the form is shown.
+- When the user changes cells, `Change` is raised at once, and then for each cell `CellValidating(row, column)` and `CellChanged(row, column)`. In `CellValidating` a script refuses a cell by saying what is wrong with it: `grdSheet.CellErrors(row, column) = "Not below zero."`. The cell is then marked, with the text as its tip. `Validate` asks about every cell and, if one is wrong, goes to it and names it in `Error`, under the grid. What a script assigns raises none of these.
+- `Locked` lets the user look and copy, and change nothing. `Required` wants something in at least one cell.
+- `VisibleRows` is how many rows are shown at most before the grid scrolls; `FrozenColumns` how many columns stay in place when the rest is scrolled sideways. Only the rows on screen are drawn, so a grid may have very many: up to a million rows, and a thousand columns.
+- The clipboard is the user's: the grid takes part when the user copies, cuts or pastes, and a script has no way to read or write it.
+
+**How high they are.** In a cell of a `Layout`, `Tabs`, a `SplitPane` and a `Tree` fill the cell. Where controls follow each other, `Tabs` is as high as its highest sheet needs, a `SplitPane` as high as its `Height` says, or 240 pixels, and a `Tree` as high as its `Height` says, or 200 pixels; items that do not fit are scrolled to. A `Grid` fills a cell of a `Layout` too; elsewhere it is as high as its rows, up to `VisibleRows` of them.
 
 
 ## For a host

@@ -328,5 +328,5 @@
     return new Forms(options);
   };
   /** The files of the forms runtime, in load order, for a program that serves them to a browser; forms.js at the root adds FOLDER. */
-  F.FILES = ['model.js', 'palette.js', 'view.js', 'forms.js'];
+  F.FILES = ['model.js', 'palette.js', 'grid.js', 'view.js', 'forms.js'];
 })(typeof globalThis !== 'undefined' ? globalThis : this);

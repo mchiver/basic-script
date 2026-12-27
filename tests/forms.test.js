@@ -385,7 +385,7 @@ test('a forms runtime serves one Runtime', function () {
 test('under Node the forms runtime comes from the package, and says where its files are', function () {
   const fs = require('fs');
   assert.equal(F, BasicScript.forms);
-  assert.deepEqual(F.FILES, ['model.js', 'palette.js', 'view.js', 'forms.js']);
+  assert.deepEqual(F.FILES, ['model.js', 'palette.js', 'grid.js', 'view.js', 'forms.js']);
   F.FILES.forEach(function (file) { assert.ok(fs.existsSync(path.join(F.FOLDER, file)), file); });
   assert.ok(fs.existsSync(path.join(F.FOLDER, F.STYLESHEET)), 'the stylesheet of the forms lies beside them');
   const listed = require(path.join(__dirname, '..', 'package.json')).files;

@@ -7,7 +7,9 @@
 export class Program {
   constructor(B) {
     this.B = B;
-    this.project = new B.Project(null);
+    // The default palette, as the forms runtime describes it. It is known alone, and beside what a host hands over.
+    this.palette = B.forms ? B.forms.create().known() : null;
+    this.project = new B.Project(this.palette);
     this.found = new Map();           // key -> { text, errors } what linking found, good for as long as the text is the same
     this.listeners = new Set();
     this.failure = null;              // the error of the last run: { key, text, line, column, message }
@@ -29,8 +31,22 @@ export class Program {
    */
   setWorld(world) {
     this.world = world;
-    this.project.setWorld(world);
+    this.project.setWorld(this.withPalette(world));
     this.changed(null);
+  }
+
+  /** A host's world with the default palette beside it. Where both name a thing, the host's word stands. */
+  withPalette(world) {
+    const palette = this.palette;
+    if (!palette) return world;
+    if (!world) return palette;
+    const named = new Set(world.types.map((type) => type.name.toLowerCase()));
+    const others = palette.types.filter((type) => !named.has(type.name.toLowerCase()));
+    return {
+      designers: Object.assign({}, palette.designers, world.designers),
+      types: world.types.concat(others),
+      globals: world.globals
+    };
   }
 
   /** The error a run ended with, shown in its file for as long as the text is the one that ran. null takes it away. */
@@ -75,11 +91,12 @@ export class Program {
   /**
    * Links all the files as a program would be, without running anything. A file that does not
    * compile on its own is left out; its own mistakes are shown in it. What linking finds
-   * is kept for the files it names.
+   * is kept for the files it names. The program is linked with a forms runtime, so that a
+   * Page or Control block stands on the default palette as it will when it runs.
    */
   check() {
     const B = this.B;
-    const runtime = new B.Runtime({});
+    const runtime = B.forms ? B.forms.create().runtime({}) : new B.Runtime({});
     if (this.world) this.world.globals.forEach((g) => runtime.setGlobal(g.name, {}));
     const texts = new Map();
     this.names().forEach((key) => {

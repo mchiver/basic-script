@@ -184,14 +184,16 @@ The browser tests use Playwright (`npm install`, then `npx playwright install ch
 |---|---|
 | `engine/` | The nine files of the engine. `engine/basic.js` says what each holds. |
 | `index.js` | The way in under Node. |
+| `forms/`, `forms.js` | The forms runtime: what a control is, and the default palette of controls. A program that wants forms loads it beside the engine; it does not draw yet. `forms.js` is the way in under Node. |
 | `bin/basic.js` | The command-line runner. |
 | `docs/language.md` | The language reference. |
+| `docs/forms.md` | How a program turns forms on, and the palette. |
 | `docs/basic-spec.md`, `basic-spec-objects.md`, `basic-spec-designer.md` | The specifications the engine was built from. |
 | `docs/basic-notes.md` | Notes from building it. |
 | `editor/` | A desktop editor for the language (Electron, CodeMirror). Not in the npm package. See [editor/README.md](editor/README.md). |
 | `tests/` | The tests. `tests/conformance/` holds the 1,275 conformance programs and what each must print. |
 
-The package on npm holds the engine, the way in, the command and the documents of the language. The tests, the conformance programs and the designer's specification are in the repository only.
+The package on npm holds the engine, the forms runtime, the ways in, the command and the documents of the language and of forms. The tests, the conformance programs and the designer's specification are in the repository only.
 
 ## Licence
 

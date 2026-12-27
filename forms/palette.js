@@ -1,0 +1,515 @@
+/*
+ * BasicScript forms: the default palette, the control types BasicScript comes with.
+ *
+ *   the form     FormPage, what a Page block of a script stands on
+ *   containers   Panel, Row, Column, Composite (what a Control block stands on), Layout
+ *   controls     Label, TextBox, NumberBox, DateBox, Button, CheckBox, ComboBox, ListBox, Alert
+ *
+ * Each is described as forms/model.js says: its properties, methods and events, and what it
+ * tells a designer. How each is drawn is not here.
+ *
+ *   BasicScript.forms.PAGE       the interface every form has: Title, Show, Close, Load, Unload
+ *   BasicScript.forms.palette    the types, in the order they are defined in
+ *
+ * These are the controls of WebStarter's plugins/page.forms.js and plugins/page.layout.js,
+ * with their names, properties and events as they are there.
+ */
+(function (root) {
+  'use strict';
+
+  var F = root.BasicScript.forms;
+  var fail = F.fail;
+
+  var STYLES = ['primary', 'secondary', 'success', 'danger', 'warning', 'info', 'light', 'dark'];
+
+  /* ---- The form ----------------------------------------------------------- */
+
+  /** A form is itself a control: a Container that holds the controls on it. */
+  var PAGE = {
+    name: 'Page',
+    extends: 'Container',
+    description: 'A form; a container control.',
+    properties: {
+      Title: { type: 'String', description: 'The heading of the form.' }
+    },
+    methods: {
+      Show: { params: [], description: 'Puts the form on screen, in front.' },
+      Close: { params: [], description: 'Takes the form off the screen.' }
+    },
+    events: {
+      Load: { params: [], description: 'The form was opened.' },
+      Unload: { params: [], description: 'The form was closed.' }
+    }
+  };
+
+  var FormPage = {
+    name: 'FormPage',
+    extends: 'Page',
+    description: 'A form built from controls.',
+    properties: {
+      Title: { type: 'String', default: '', group: 'Appearance', description: 'Shown at the top of the form.' },
+      ShowTitle: { type: 'Boolean', default: true, group: 'Appearance', description: 'Whether the title is drawn as a heading at the top of the form.' }
+    },
+    methods: {
+      Show: function () { this._registry.show(this); },
+      Close: function () { this._registry.close(this); }
+    },
+    events: { Load: [], Unload: [] },
+    designer: { group: 'Pages', icon: 'page', defaultEvent: 'Load', defaultProperty: 'Title', placedIn: [] }
+  };
+
+  /* ---- Containers --------------------------------------------------------- */
+
+  var Panel = {
+    name: 'Panel',
+    extends: 'Container',
+    description: 'Groups controls, optionally in a bordered box with a caption.',
+    properties: {
+      Caption: { type: 'String', default: '', group: 'Appearance', description: 'A heading for the group. A panel with a caption is drawn as a box.' },
+      Border: { type: 'Boolean', default: false, group: 'Appearance', description: 'Draws the box even without a caption.' }
+    },
+    designer: { group: 'Containers', icon: 'panel', defaultProperty: 'Caption' }
+  };
+
+  var Row = {
+    name: 'Row',
+    extends: 'Container',
+    description: 'Lays its controls out side by side; they wrap on narrow screens.',
+    designer: { group: 'Containers', icon: 'row' }
+  };
+
+  var Column = {
+    name: 'Column',
+    extends: 'Container',
+    description: 'A column in a Row. Width is in twelfths of the row; 0 shares the space evenly.',
+    properties: {
+      Width: { type: 'Integer', default: 0, group: 'Place', description: 'In twelfths of the row, 1 to 12; 0 shares the space evenly.' }
+    },
+    designer: { group: 'Containers', icon: 'column', placedIn: ['Row'] }
+  };
+
+  var Composite = {
+    name: 'Composite',
+    extends: 'Container',
+    scope: true,
+    description: 'A control made of other controls, which are its own members. The base for controls defined in scripts.',
+    designer: { group: 'Containers', icon: 'composite' }
+  };
+
+  /* ---- Layout: columns and rows ------------------------------------------- */
+
+  /*
+   * The container Layout: columns and rows, whose controls fill cells or have an exact place.
+   *
+   *   Layout layMain
+   *       Columns = "200, *"
+   *       ListBox lstNotes
+   *           Cell = "A1:A2"
+   *       End ListBox
+   *       Button btnHelp
+   *           X = "90%"
+   *           Y = 5
+   *       End Button
+   *   End Layout
+   */
+
+  function columnLetter(number) {
+    return String.fromCharCode(64 + number);
+  }
+
+  /**
+   * "200, *, 2*, 25%, Auto" as a list of sizes, each { kind, value }: kind is "pixels",
+   * "percent", "share" or "auto", and value the number that goes with it (none for auto).
+   */
+  function tracks(where, written) {
+    if (written.trim() === '') return [];
+    var items = written.split(',').map(function (item) { return item.trim(); });
+    return items.map(function (item) {
+      var m;
+      if ((m = /^([0-9]+(?:\.[0-9]+)?)$/.exec(item))) return { kind: 'pixels', value: Number(m[1]) };
+      if ((m = /^([0-9]+(?:\.[0-9]+)?)\s*%$/.exec(item))) return { kind: 'percent', value: Number(m[1]) };
+      if ((m = /^([0-9]+(?:\.[0-9]+)?)?\s*\*$/.exec(item)) && m[1] !== '0') return { kind: 'share', value: Number(m[1] || 1) };
+      if (/^auto$/i.test(item)) return { kind: 'auto' };
+      return fail('E_VALUE', where + ': "' + item + '" is not a size. Use pixels (200), a percentage (25%), Auto, or a share (* or 2*), separated by commas.');
+    });
+  }
+
+  function isExact(child) {
+    return child.X !== '' || child.Y !== '';
+  }
+
+  function columnCount(layout) {
+    var declared = tracks(layout.Name + '.Columns', layout.Columns).length;
+    return declared || layout.Controls.reduce(function (most, child) {
+      return child.Cell ? Math.max(most, F.parseCell(child.Cell).right) : most;
+    }, 1);
+  }
+
+  function checkCell(layout, child, columns) {
+    if (!child.Cell || !columns) return;
+    if (F.parseCell(child.Cell).right > columns) {
+      fail('E_VALUE', child.Name + '.Cell is ' + child.Cell + ', but ' + layout.Name + ' has ' +
+        (columns === 1 ? 'only column A' : 'only the columns A to ' + columnLetter(columns)) + '.');
+    }
+  }
+
+  /**
+   * Where every child of a layout goes: uid -> { cell, exact, line }.
+   * Children without a Cell take the next free one. "line" is the child's line when a
+   * narrow screen stacks the cells; an exact place in a cell shares the line of the
+   * control that fills the cell, and has no line if it is in no cell.
+   */
+  function arrange(layout) {
+    var columns = columnCount(layout);
+    var taken = {};
+    var places = {};
+    var children = layout.Controls.filter(function (child) { return child.Visible; });
+    children.forEach(function (child) {
+      var cell = child.Cell ? F.parseCell(child.Cell) : null;
+      places[child._uid] = { cell: cell, exact: isExact(child), line: 0 };
+      if (!cell || isExact(child)) return;
+      for (var r = cell.top; r <= cell.bottom; r++) for (var c = cell.left; c <= cell.right; c++) taken[r + ':' + c] = true;
+    });
+    var next = 0;
+    children.forEach(function (child) {
+      var place = places[child._uid];
+      if (place.cell || place.exact) return;
+      while (taken[(Math.floor(next / columns) + 1) + ':' + (next % columns + 1)]) next++;
+      var row = Math.floor(next / columns) + 1;
+      var column = next % columns + 1;
+      place.cell = { left: column, top: row, right: column, bottom: row };
+      next++;
+    });
+
+    function holds(outer, inner) {
+      return outer.left <= inner.left && outer.right >= inner.left && outer.top <= inner.top && outer.bottom >= inner.top;
+    }
+    var inCells = children.map(function (child) { return places[child._uid]; }).filter(function (place) { return place.cell; });
+    inCells.forEach(function (place) {
+      place.host = place.exact ? inCells.find(function (other) { return !other.exact && holds(other.cell, place.cell); }) || null : null;
+    });
+    inCells.filter(function (place) { return !place.host; })
+      .sort(function (a, b) { return a.cell.top - b.cell.top || a.cell.left - b.cell.left; })
+      .forEach(function (place, index) { place.line = index + 1; });
+    inCells.forEach(function (place) { if (place.host) place.line = place.host.line; });
+    return places;
+  }
+
+  var Layout = {
+    name: 'Layout',
+    extends: 'Container',
+    description: 'Columns and rows. Its controls fill cells (Cell), or have an exact place (X, Y, Width, Height).',
+    properties: {
+      Columns: {
+        type: 'String',
+        default: '',
+        group: 'Layout',
+        description: 'The columns\' widths: pixels, percent, Auto or shares, as in "200, *, 2*". Empty: as many equal columns as the cells in use need.',
+        set: function (control, value) {
+          var count = tracks(control.Name + '.Columns', value).length;
+          if (count > 26) fail('E_VALUE', control.Name + '.Columns: a layout can have up to 26 columns (got ' + count + ').');
+          control.Controls.forEach(function (child) { checkCell(control, child, count); });
+          control._values.Columns = value;
+        }
+      },
+      Rows: {
+        type: 'String',
+        default: '',
+        group: 'Layout',
+        description: 'The rows\' heights, written like Columns. Rows beyond these are as high as their content.',
+        set: function (control, value) {
+          tracks(control.Name + '.Rows', value);
+          control._values.Rows = value;
+        }
+      },
+      Stack: { type: 'Boolean', default: true, group: 'Layout', description: 'Whether the cells are put one below the other on a narrow screen.' }
+    },
+    designer: { group: 'Containers', icon: 'layout', defaultProperty: 'Columns' },
+    place: {
+      /** The properties of a control in a Layout that say where it is. */
+      measures: ['Cell', 'X', 'Y', 'Width', 'Height'],
+      check: function (layout, child) { checkCell(layout, child, tracks(layout.Name + '.Columns', layout.Columns).length); },
+      /** The sizes of the columns or rows as written ("200, *"), read; see tracks above. */
+      tracks: tracks,
+      /** How many columns the layout has: those declared, or as many as the cells in use need. */
+      columns: columnCount,
+      arrange: arrange
+    }
+  };
+
+  /* ---- Controls ----------------------------------------------------------- */
+
+  var Label = {
+    name: 'Label',
+    description: 'Text.',
+    properties: {
+      Caption: { type: 'String', default: '', group: 'Appearance', editor: 'multiline', description: 'The text.' },
+      Style: { type: 'String', default: 'text', group: 'Appearance', choices: ['text', 'heading', 'subheading', 'muted'], description: 'How the text looks.' }
+    },
+    designer: { group: 'Standard', icon: 'label', defaultProperty: 'Caption' }
+  };
+
+  /** An input whose Value is its Text. */
+  var TEXT_VALUE = {
+    type: 'String',
+    group: 'Content',
+    description: 'The same as Text.',
+    get: function (control) { return control.Text; },
+    set: function (control, value) { control.Text = value; }
+  };
+
+  var TextBox = {
+    name: 'TextBox',
+    extends: 'Input',
+    description: 'A box the user types into.',
+    properties: {
+      Text: { type: 'String', default: '', group: 'Content', editor: 'multiline', description: 'What the box holds.' },
+      Value: TEXT_VALUE,
+      Label: { type: 'String', default: '', group: 'Appearance', description: 'A caption above the box.' },
+      Placeholder: { type: 'String', default: '', group: 'Appearance', description: 'Greyed text shown while the box is empty.' },
+      Multiline: { type: 'Boolean', default: false, group: 'Behaviour', description: 'Several lines instead of one.' },
+      Rows: { type: 'Integer', default: 4, group: 'Appearance', description: 'Height in lines, when Multiline.' },
+      Password: { type: 'Boolean', default: false, group: 'Behaviour', description: 'Shows dots instead of the characters.' }
+    },
+    events: { Enter: { params: [], description: 'The user pressed Enter.' } },
+    designer: { group: 'Standard', icon: 'textbox', defaultProperty: 'Text' }
+  };
+
+  /* ---- Numbers and dates ---------------------------------------------------- */
+
+  function roundTo(number, decimals) {
+    return decimals === '' ? number : Number(number.toFixed(decimals));
+  }
+
+  var NumberBox = {
+    name: 'NumberBox',
+    extends: 'Input',
+    description: 'A box for a number.',
+    properties: {
+      Value: {
+        type: 'Variant',
+        default: null,
+        group: 'Content',
+        description: 'The number, or Empty.',
+        get: function (control) { return control._number; },
+        set: function (control, value) {
+          var number = value === null || value === undefined ? undefined : (typeof value === 'string' ? F.parseNumber(value) : value);
+          if (number !== undefined && !(typeof number === 'number' && isFinite(number))) fail('E_VALUE', control.Name + '.Value must be a number (got ' + F.describeValue(value) + ').');
+          control._number = number;
+          control._entry = number === undefined ? '' : String(number);
+        }
+      },
+      Label: { type: 'String', default: '', group: 'Appearance', description: 'A caption above the box.' },
+      Placeholder: { type: 'String', default: '', group: 'Appearance', description: 'Greyed text shown while the box is empty.' },
+      Min: F.limitProperty('Min', function () { return 'Number'; }, 'The lowest number allowed; "" for no limit.'),
+      Max: F.limitProperty('Max', function () { return 'Number'; }, 'The highest number allowed; "" for no limit.'),
+      Decimals: {
+        type: 'Variant', default: '', group: 'Input', description: 'What is typed is rounded to this many decimals; "" to keep all.',
+        set: function (control, value) {
+          var number = value === null || value === undefined || value === '' ? '' : Number(value);
+          if (number !== '' && !(number >= 0 && number <= 15 && Math.floor(number) === number)) fail('E_VALUE', control.Name + '.Decimals must be a whole number from 0 to 15, or "" (got ' + F.describeValue(value) + ').');
+          control._values.Decimals = number;
+        }
+      },
+      Increment: { type: 'Double', default: 1, group: 'Input', description: 'What the arrow keys add or take off.' },
+      NumberFormat: { type: 'String', default: '', group: 'Appearance', description: 'How the number is shown when the user is not in the box, in the patterns of the function Format, such as "#,##0.00".' }
+    },
+    designer: { group: 'Standard', icon: 'numberbox', defaultProperty: 'Value' },
+    init: function (control) {
+      control._number = undefined;
+      control._entry = '';          // as typed
+      /** What the user typed: called by what draws the box. */
+      control._enter = function (typed) {
+        var number = F.parseNumber(typed);
+        control._entry = String(typed);
+        control._number = number === undefined || number !== number ? undefined : roundTo(number, control.Decimals);
+        control.fire('Change');
+      };
+      control._compared = function () { return control._number === undefined ? control._entry.trim() : control._number; };
+      control._ownError = function () {
+        if (control._number === undefined) return control._entry.trim() === '' ? '' : 'Enter a number.';
+        return F.outOfRange(control._number, control.Min, control.Max);
+      };
+    }
+  };
+
+  var DateBox = {
+    name: 'DateBox',
+    extends: 'Input',
+    description: 'A box for a date, with a calendar.',
+    properties: {
+      Value: {
+        type: 'Variant',
+        default: null,
+        group: 'Content',
+        description: 'The date, or Empty.',
+        get: function (control) { return control._date; },
+        set: function (control, value) {
+          var date = value === null || value === undefined ? undefined : (typeof value === 'string' ? F.parseDate(value) : value);
+          if (date !== undefined && !(date instanceof Date && !isNaN(date))) fail('E_VALUE', control.Name + '.Value must be a date (got ' + F.describeValue(value) + ').');
+          if (date && /T/.test(F.isoDate(date))) date = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+          control._date = date;
+          control._unfinished = false;
+        }
+      },
+      Label: { type: 'String', default: '', group: 'Appearance', description: 'A caption above the box.' },
+      Min: F.limitProperty('Min', function () { return 'Date'; }, 'The first date allowed; "" for no limit.'),
+      Max: F.limitProperty('Max', function () { return 'Date'; }, 'The last date allowed; "" for no limit.')
+    },
+    designer: { group: 'Standard', icon: 'datebox', defaultProperty: 'Value' },
+    init: function (control) {
+      control._date = undefined;
+      control._unfinished = false;  // the user has filled in only a part of the date
+      /** What the user entered: called by what draws the box. */
+      control._enter = function (typed, unfinished) {
+        var date = F.parseDate(typed);
+        control._date = date || undefined;
+        control._unfinished = !!unfinished || date === null;
+        control.fire('Change');
+      };
+      control._compared = function () { return control._unfinished ? 'unfinished' : control._date; };
+      control._ownError = function () {
+        if (control._unfinished) return 'Enter a date.';
+        return control._date ? F.outOfRange(control._date, control.Min, control.Max) : '';
+      };
+    }
+  };
+
+  var Button = {
+    name: 'Button',
+    description: 'A command button.',
+    properties: {
+      Caption: { type: 'String', default: '', group: 'Appearance', description: 'The text on the button.' },
+      Style: { type: 'String', default: 'primary', group: 'Appearance', choices: STYLES.concat(STYLES.map(function (s) { return 'outline-' + s; }), ['link']), description: 'The look of the button.' }
+    },
+    designer: { group: 'Standard', icon: 'button', defaultProperty: 'Caption' }
+  };
+
+  var CheckBox = {
+    name: 'CheckBox',
+    extends: 'Input',
+    description: 'A box the user ticks.',
+    properties: {
+      Caption: { type: 'String', default: '', group: 'Appearance', description: 'The text beside the box.' },
+      Value: { type: 'Boolean', default: false, group: 'Content', description: 'True when ticked.' }
+    },
+    events: { Click: [] },
+    designer: { group: 'Standard', icon: 'checkbox', defaultEvent: 'Click', defaultProperty: 'Caption' }
+  };
+
+  /** The members a ComboBox and a ListBox share, named as in Visual Basic. */
+  function listMembers() {
+    function select(control, index) {
+      control._values.ListIndex = index;
+    }
+    return {
+      properties: {
+        List: {
+          type: 'Array',
+          default: [],
+          group: 'Content',
+          editor: 'list',
+          description: 'The items, as a list of text.',
+          set: function (control, value) {
+            control._values.List = Object.freeze(value.map(String));
+            if (control._values.ListIndex >= value.length) select(control, -1);
+          }
+        },
+        ListIndex: {
+          type: 'Integer',
+          default: -1,
+          group: 'Content',
+          description: 'Position of the selected item, from 0; -1 when nothing is selected.',
+          set: function (control, value) {
+            if (value < -1 || value >= control._values.List.length) {
+              fail('E_VALUE', control.Name + '.ListIndex must be from -1 to ' + (control._values.List.length - 1) + ' (got ' + value + ').');
+            }
+            select(control, value);
+          }
+        },
+        ListCount: { type: 'Integer', readOnly: true, group: 'Content', description: 'The number of items.', get: function (control) { return control._values.List.length; } },
+        Value: TEXT_VALUE,
+        Text: {
+          type: 'String',
+          group: 'Content',
+          description: 'The selected item\'s text, or "" when nothing is selected. Setting it selects the first item with that text.',
+          get: function (control) {
+            var index = control._values.ListIndex;
+            return index < 0 ? '' : control._values.List[index];
+          },
+          set: function (control, value) {
+            select(control, control._values.List.indexOf(value));
+          }
+        }
+      },
+      methods: {
+        AddItem: {
+          params: ['item As String', 'Optional index As Integer'],
+          description: 'Adds an item at the end, or before the item at an index.',
+          call: function (item, index) {
+            var list = this._values.List.slice();
+            var at = index === undefined || index === null ? list.length : Number(index);
+            if (!(at >= 0 && at <= list.length)) fail('E_VALUE', this.Name + '.AddItem: index must be from 0 to ' + list.length + '.');
+            list.splice(at, 0, String(item));
+            var selected = this._values.ListIndex;
+            this._values.List = Object.freeze(list);
+            if (selected >= at) select(this, selected + 1);
+            this._registry.emit('change', this, 'List');
+          }
+        },
+        RemoveItem: {
+          params: ['index As Integer'],
+          description: 'Takes out the item at an index, counted from 0.',
+          call: function (index) {
+            var list = this._values.List.slice();
+            var at = Number(index);
+            if (!(at >= 0 && at < list.length)) fail('E_VALUE', this.Name + '.RemoveItem: there is no item ' + index + '.');
+            list.splice(at, 1);
+            var selected = this._values.ListIndex;
+            this._values.List = Object.freeze(list);
+            if (selected === at) select(this, -1);
+            else if (selected > at) select(this, selected - 1);
+            this._registry.emit('change', this, 'List');
+          }
+        },
+        Clear: { description: 'Removes all items.', call: function () { this.List = []; } }
+      },
+      events: { Click: [] }
+    };
+  }
+
+  var comboMembers = listMembers();
+  var ComboBox = {
+    name: 'ComboBox',
+    extends: 'Input',
+    description: 'A drop-down list to choose one item from.',
+    properties: Object.assign({ Label: { type: 'String', default: '', group: 'Appearance', description: 'A caption above the list.' } }, comboMembers.properties),
+    methods: comboMembers.methods,
+    events: comboMembers.events,
+    designer: { group: 'Standard', icon: 'combobox', defaultEvent: 'Click', defaultProperty: 'List' }
+  };
+
+  var listBoxMembers = listMembers();
+  var ListBox = {
+    name: 'ListBox',
+    extends: 'Input',
+    description: 'A list to choose one item from.',
+    properties: listBoxMembers.properties,
+    methods: listBoxMembers.methods,
+    events: Object.assign({ DblClick: [] }, listBoxMembers.events),
+    designer: { group: 'Standard', icon: 'listbox', defaultEvent: 'Click', defaultProperty: 'List' }
+  };
+
+  var Alert = {
+    name: 'Alert',
+    description: 'A message in a coloured box.',
+    properties: {
+      Text: { type: 'String', default: '', group: 'Content', editor: 'multiline', description: 'The message.' },
+      Style: { type: 'String', default: 'info', group: 'Appearance', choices: STYLES, description: 'The colour.' }
+    },
+    designer: { group: 'Standard', icon: 'alert', defaultProperty: 'Text' }
+  };
+
+  F.PAGE = PAGE;
+  F.palette = [FormPage, Panel, Row, Column, Composite, Layout, Label, TextBox, NumberBox, DateBox, Button, CheckBox, ComboBox, ListBox, Alert];
+})(typeof globalThis !== 'undefined' ? globalThis : this);

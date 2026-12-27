@@ -113,10 +113,12 @@ test('a hover tells what a name is', { skip }, async () => {
   assert.match(await page.evaluate(() => app.root.querySelector('.cm-tooltip-hover').innerText), /Function CircleArea\(radius As Double\) As Double/);
 });
 
-test('without a host, a host object is undefined and nothing about it is known', { skip }, async () => {
+test('without a host, a host object is undefined, and the default palette of controls is all that is known', { skip }, async () => {
   const world = await page.evaluate((f) => app.openPath(f + f.match(/[\\/]/)[0] + 'Main.bas').then(() => app.program.project.world), folder);
   assert.deepStrictEqual(world.globals, []);
-  assert.deepStrictEqual(world.types, []);
+  assert.deepStrictEqual(world.designers, { Page: 'FormPage', Control: 'Composite' });
+  assert.strictEqual(world.types.filter((type) => type.kind === 'control').length, 15);
+  assert.deepStrictEqual(world.types.filter((type) => type.kind !== 'control').map((type) => type.name), ['Control', 'Container', 'Input', 'Page']);
 });
 
 test('a run reports an error with a link to its line', { skip }, async () => {

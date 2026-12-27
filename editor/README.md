@@ -29,6 +29,7 @@ The same editor is a library for a web page, in Chrome and Edge: it opens real f
 ```html
 <div id="workbench" style="height: 600px"></div>
 <script src="dist/engine.js"></script>
+<script src="dist/forms.js"></script>           <!-- the forms runtime: the editor takes the default palette of controls from it -->
 <script src="dist/lang.js"></script>
 <script src="dist/basic-editor.js"></script>    <!-- with worker.js beside it -->
 <script>

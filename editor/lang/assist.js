@@ -179,10 +179,10 @@
 
     /* ---- names and types ---- */
 
-    /** What all files share: { names: key -> symbol, types: key -> { symbol, block }, pages: [symbol] }. */
+    /** What all files share: { names: key -> symbol, types: key -> { symbol, block } }. */
     _common() {
       if (this._shared) return this._shared;
-      var shared = this._shared = { names: new Map(), types: new Map(), pages: [] };
+      var shared = this._shared = { names: new Map(), types: new Map() };
       function share(symbol) {
         if (!shared.names.has(lower(symbol.name))) shared.names.set(lower(symbol.name), symbol);
       }
@@ -192,7 +192,6 @@
           if (symbol.kind === 'class' || symbol.kind === 'interface' || symbol.kind === 'enum') {
             var block = outline.blocks.find(function (b) { return b.symbol === symbol; });
             if (!shared.types.has(lower(symbol.name))) shared.types.set(lower(symbol.name), { symbol: symbol, block: block });
-            if (block.designer === 'Page') shared.pages.push(symbol);
             if (symbol.kind === 'enum') {
               block.members.forEach(share);
               share(symbol);
@@ -228,15 +227,23 @@
         world.members.forEach(function (m) {
           result.members.set(lower(m.name), Object.assign({ owner: world.name.charAt(0) === '$' ? '' : world.name }, m));
         });
-        if (world.facility === 'Page') {
-          this._common().pages.forEach(function (symbol) {
-            result.members.set(lower(symbol.name), Object.assign({}, symbol, { kind: 'instance', type: symbol.name }));
-          });
-        }
         result.known = true;
         result.open = !!world.open || world.kind === 'interface';
       }
       return result;
+    }
+
+    /**
+     * A property line that gives a property with choices a text that is none of them: added to
+     * "found", the mistakes of the file. Only a text written out can be told; anything else is left.
+     */
+    _wrongChoice(property, tokens, found) {
+      var choices = property.choices || [];
+      if (!choices.length || tokens.length !== 3 || tokens[2].type !== 'string') return;
+      var given = lower(tokens[2].value);
+      var isOne = choices.some(function (choice) { return lower(choice) === given; });
+      if (isOne) return;
+      found.push({ from: tokens[2].start, to: tokens[2].end, line: tokens[2].line, message: property.name + ' must be one of ' + choices.join(', ') + '.' });
     }
 
     /** Whether some type is based on this one, so that a variable of it can hold an object with more members. */
@@ -760,11 +767,18 @@
           if (found.some(function (f) { return f.from === token.start; })) return;
           found.push({ from: token.start, to: token.start + token.value.length, line: token.line, message: (this.typeSymbol(type) || { name: type }).name + ' has no member "' + token.value + '".' });
         }.bind(this);
-        if (statement.block.kind === 'child' && isOp(tokens[1], '=')) {
-          var child = this.membersOf(statement.block.type);
-          if (child.known && !child.members.has(tokens[0].key)) complain(tokens[0], statement.block.type);
-          return;
+        // A property line of a Page or Control block, or of a control in one: the property must exist, and its value fit.
+        var block = statement.block;
+        var isChild = block.kind === 'child';
+        var isDesign = isChild || (block.kind === 'class' && !!block.designer);
+        if (isDesign && tokens[0].type === 'name' && isOp(tokens[1], '=')) {
+          var designed = isChild ? block.type : block.name;
+          var design = this.membersOf(designed);
+          var property = design.members.get(tokens[0].key);
+          if (design.known && !property) complain(tokens[0], designed);
+          if (design.known && property) this._wrongChoice(property, tokens, found);
         }
+        if (isChild && isOp(tokens[1], '=')) return;
         for (var i = 1; i < tokens.length; i++) {
           if (tokens[i].type !== 'name' || !isOp(tokens[i - 1], '.')) continue;
           var owner = this._ownerOf(outline, tokens, i - 1, tokens[i].line);

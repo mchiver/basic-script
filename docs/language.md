@@ -102,7 +102,7 @@ A module holds, in any order:
 When a program is loaded:
 
 1. Every file is compiled. If a file has an error, nothing runs, and the errors are reported with file and line.
-2. `Page` and `Control` blocks are put in place, by a host that draws them.
+2. `Page` and `Control` blocks are put in place: by the forms runtime (`forms.md`), or by a host that has controls of its own.
 3. The module-level code of each file runs, in the order the files were loaded.
 4. `Sub Main` is called, if a module has a public one and the host calls it. The command-line runner does when given `--call Main`.
 
@@ -2404,7 +2404,7 @@ The rule of the language is: Visual Basic 5 for statements and procedures, VB.NE
 
 **Program structure**
 
-- There is no project file and there are no `.frm` or `.cls` files. Script files are plain text, and the host says which files make the program. Classes are written `Class ... End Class` in any file; forms are `Page` blocks, for hosts that draw them.
+- There is no project file and there are no `.frm` or `.cls` files. Script files are plain text, and the host says which files make the program. Classes are written `Class ... End Class` in any file; forms are `Page` blocks (`forms.md`).
 - Statements are allowed outside procedures and run when the program is loaded.
 - All files are compiled before anything runs. `Option Explicit` errors, unknown types and misused members of typed objects are reported then, for every file.
 - There is no `ModuleName.Procedure` qualifier. Public names are simply visible everywhere.
@@ -2441,7 +2441,7 @@ The rule of the language is: Visual Basic 5 for statements and procedures, VB.NE
 
 **Forms, dialogs and files**
 
-- A form is a `Page` block, drawn by a host that has screens. There are no `.frm` files, no control arrays, and no `Load` and `Unload` statements.
+- A form is a `Page` block. Its controls come from the forms runtime (`forms.md`), or from a host that has controls of its own. There are no `.frm` files, no control arrays, and no `Load` and `Unload` statements.
 - `MsgBox` and `InputBox` behave as in Visual Basic: the procedure waits for the answer. Calls to the host's objects that take time wait in the same way, and the host stays usable while they do, so another event procedure can start before the first has finished.
 - Files are reached through objects the host provides, not `Open`, `Print #` and `Close`.
 

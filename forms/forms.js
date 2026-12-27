@@ -1,0 +1,236 @@
+/*
+ * BasicScript forms: a forms runtime, which gives a Runtime its forms.
+ *
+ * A program that wants forms makes a forms runtime, and has it make the Runtime:
+ *
+ *   var forms = BasicScript.forms.create();
+ *   var runtime = forms.runtime({ maxSteps: 1000000 });      // the options of BasicScript.Runtime
+ *
+ * The Runtime then knows what a Page and a Control block stand on, and makes their controls
+ * from the default palette (forms/palette.js). A forms runtime serves one Runtime; a
+ * program that makes a new Runtime makes a new forms runtime for it.
+ *
+ *   forms.controls              the ControlRegistry: its control types, and the events of its controls
+ *   forms.known()               the control types as plain data, for an editor
+ *   forms.adopted(control)      for a control that a Control block of a script stands behind:
+ *                               a promise of its script object, else undefined
+ *
+ * A form is made by the script (New Home), or by the program:
+ *
+ *   var home = runtime.hostObjectOf(await runtime.create('Home', []));    // the form, a control
+ *   home.btnSave.fire('Click');
+ *
+ * Nothing here draws. A form made where there is no screen works as far as its code goes.
+ *
+ * The engine is not changed by any of this: a forms runtime uses what every host can use,
+ * the options designers, resolveHostClass and resolveType.
+ */
+(function (root) {
+  'use strict';
+
+  var B = root.BasicScript;
+  var F = B.forms;
+  var fail = F.fail;
+
+  /** What a Page and a Control block of a script are based on. */
+  var DESIGNERS = Object.freeze({ Page: 'FormPage', Control: 'Composite' });
+
+  function lower(name) {
+    return String(name).toLowerCase();
+  }
+
+  class Forms {
+    constructor() {
+      this.controls = new F.ControlRegistry();
+      this.controls.interfaces.define(F.PAGE);
+      this.controls.defineAll(F.palette, 'palette');
+      this._runtime = null;
+      this._adoptions = new WeakMap();   // control -> promise of its script object, for controls backed by a Control block
+      this._creatingFromScript = 0;
+      this._tried = new Set();           // names of Control blocks already looked for
+      var self = this;
+      this.controls.resolve = function (name) { return self._controlBlock(name); };
+    }
+
+    /**
+     * Makes the Runtime this forms runtime serves. "options" are those of BasicScript.Runtime.
+     * What the program gives for designers, resolveHostClass and resolveType still counts:
+     * its designers come before these, and its two functions are asked for what is not a control.
+     */
+    runtime(options) {
+      if (this._runtime) fail('E_FORMS', 'This forms runtime already has its Runtime. Make a forms runtime for each Runtime.');
+      var self = this;
+      var given = options || {};
+      var own = Object.assign({}, given);
+      own.designers = Object.assign({}, DESIGNERS, given.designers);
+      own.resolveHostClass = function (name) {
+        var found = self._hostClass(name);
+        if (found) return found;
+        return typeof given.resolveHostClass === 'function' ? given.resolveHostClass(name) : undefined;
+      };
+      own.resolveType = function (name) {
+        var found = self._typeTest(name);
+        if (found) return found;
+        return typeof given.resolveType === 'function' ? given.resolveType(name) : undefined;
+      };
+      this._runtime = new B.Runtime(own);
+      return this._runtime;
+    }
+
+    /** For a control that a Control block stands behind: a promise of its script object. Undefined for any other. */
+    adopted(control) {
+      return this._adoptions.get(control);
+    }
+
+    /** "Dim b As Button", "Dim c As Container": any control type, or interface of controls. */
+    _typeTest(name) {
+      var controls = this.controls;
+      var type = controls.type(name);
+      if (type) return function (value) { return value instanceof type.class; };
+      if (!controls.interfaces.has(name)) return undefined;
+      return function (value) {
+        return value instanceof F.Control && controls.interfaces.isA(value.Type, name);
+      };
+    }
+
+    /** A control type as a class scripts can inherit from: Page blocks, Control blocks, "Class X : Inherits FormPage". */
+    _hostClass(name) {
+      var self = this;
+      var controls = this.controls;
+      var type = controls.type(name);
+      if (!type) return undefined;
+      var isPage = controls.interfaces.isA(type.name, 'Page');
+      return {
+        selfName: isPage ? 'Page' : 'Control',
+        events: type.events.names(),
+        members: controls.interfaces.members(type.name).filter(function (m) { return m.kind !== 'event'; }).map(function (m) { return m.name; }),
+        create: function (className) {
+          // A Control block has a control type of its own; a Page block is a form of its base type.
+          var ownType = self._controlBlock(className) || controls.type(className);
+          self._creatingFromScript++;
+          try {
+            return controls.create(ownType ? ownType.name : type.name, className);
+          } finally {
+            self._creatingFromScript--;
+          }
+        },
+        addChild: function (parent, typeName, childName) {
+          if (typeof parent.Add !== 'function') {
+            fail('E_NOT_CONTAINER', F.text(parent.Type) + ' "' + F.text(parent.Name) + '" cannot hold other controls, so "' + childName + '" cannot be placed in it.');
+          }
+          var child = parent.Add(typeName, childName);
+          // A child that is itself backed by a Control block is usable once its script object exists.
+          return self._adoptions.has(child) ? self._adoptions.get(child).then(function () { return child; }) : child;
+        }
+      };
+    }
+
+    /**
+     * The control type of a Control block of that name, defined the first time it is asked
+     * for; nothing if the scripts have no such block. A Control block becomes a control
+     * type, so that any form can hold one: Add("AddressBox", "addrHome").
+     */
+    _controlBlock(name) {
+      var key = lower(name);
+      var runtime = this._runtime;
+      if (!runtime) return undefined;
+      if (this._tried.has(key)) return undefined;
+      var all = runtime.designerClasses();
+      var item = all.find(function (other) { return other.kind === 'Control' && lower(other.name) === key; });
+      if (!item) return undefined;
+      this._tried.add(key);
+      return this._defineControlType(item, all);
+    }
+
+    /** The control type a Page or Control block ultimately builds on, following script base classes. */
+    _hostBaseOf(item, all) {
+      var seen = {};
+      var current = item;
+      while (current && !this.controls.type(current.base)) {
+        if (seen[lower(current.name)]) return null;
+        seen[lower(current.name)] = true;
+        var baseName = lower(current.base);
+        current = all.find(function (other) { return lower(other.name) === baseName; });
+      }
+      return current ? this.controls.type(current.base) : null;
+    }
+
+    _defineControlType(item, all) {
+      var self = this;
+      var runtime = this._runtime;
+      var base = this._hostBaseOf(item, all);
+      if (!base) fail('E_SCRIPT', 'Control "' + item.name + '" must be based on a control type (its base "' + item.base + '" is not one).');
+      return this.controls.define({
+        name: item.name,
+        extends: base.name,
+        scope: true,
+        description: 'Defined in script.',
+        init: function (control) {
+          if (self._creatingFromScript) return; // the script is creating it and already has the object
+          var adoption = runtime.adopt(item.name, control);
+          self._adoptions.set(control, adoption);
+          adoption.catch(function (error) {
+            if (!self.controls.inDesignTime) self.controls.report(error, 'creating ' + item.name + ' "' + control.Name + '"');
+          });
+        }
+      }, 'script');
+    }
+
+    /**
+     * The control types as plain data for an editor, in the form BasicScript.Project takes
+     * as its world (the Studio's lang/assist.js says what each part is):
+     * { designers, types, globals }. There are no globals: a forms runtime hands scripts none.
+     */
+    known() {
+      var controls = this.controls;
+      var interfaces = controls.interfaces;
+      var types = [];
+
+      function described(m, extra) {
+        var known = { name: m.name, kind: m.kind, type: (m.kind === 'method' ? m.returns : m.type) || '', description: m.description };
+        if (m.params) known.params = m.params;
+        if (m.readOnly) known.readOnly = true;
+        return Object.assign(known, extra);
+      }
+
+      controls.types().forEach(function (type) {
+        var about = controls.describe(type.name);
+        var isPage = interfaces.isA(type.name, 'Page');
+        var properties = new F.NameMap();
+        about.properties.forEach(function (p) {
+          properties.set(p.name, Object.assign({ type: p.type, group: p.group, default: p.default }, p.description ? { description: p.description } : null, p.editor ? { editor: p.editor } : null, p.choices ? { choices: p.choices } : null));
+        });
+        types.push({
+          name: type.name, base: type.base, kind: 'control', description: about.description,
+          // The controls on it are members of it.
+          open: isPage || type.scope, isPage: isPage,
+          container: type.container, contains: about.contains, placedIn: about.placedIn, atMost: about.atMost,
+          places: about.places, measures: about.measures,
+          group: about.group, icon: about.icon, defaultEvent: about.defaultEvent, defaultProperty: about.defaultProperty,
+          members: interfaces.members(type.name).map(function (m) {
+            return described(m, m.kind === 'property' && properties.get(m.name));
+          })
+        });
+      });
+      interfaces.names().forEach(function (name) {
+        if (controls.type(name)) return;
+        var definition = interfaces.get(name);
+        types.push({
+          name: name, base: definition.extends, kind: 'interface', description: definition.description, open: true,
+          isPage: false, container: false, contains: null, placedIn: null,
+          members: interfaces.members(name).map(function (m) { return described(m); })
+        });
+      });
+      return JSON.parse(JSON.stringify({ designers: DESIGNERS, types: types, globals: [] }));
+    }
+  }
+
+  F.DESIGNERS = DESIGNERS;
+  F.Forms = Forms;
+  /** Makes a forms runtime. */
+  F.create = function () {
+    return new Forms();
+  };
+  /** The files of the forms runtime, in load order, for a program that serves them to a browser; forms.js at the root adds FOLDER. */
+  F.FILES = ['model.js', 'palette.js', 'forms.js'];
+})(typeof globalThis !== 'undefined' ? globalThis : this);

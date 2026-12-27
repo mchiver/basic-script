@@ -28,9 +28,12 @@
     "index.js",
     "adapter.js",
     "link.js",
+    "forms.js",
     "engine",
+    "forms",
     "bin",
     "docs/language.md",
+    "docs/forms.md",
     "docs/basic-spec.md",
     "docs/basic-spec-objects.md",
     "docs/basic-notes.md"

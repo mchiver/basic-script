@@ -8,6 +8,7 @@ const esbuild = require('esbuild');
 
 const ROOT = path.resolve(__dirname, '..');
 const BasicScript = require(path.join(ROOT, '..', 'index.js'));
+require(path.join(ROOT, '..', 'forms.js'));               // the forms runtime, added to the namespace as a script tag does
 
 /** The language service (lang/*.js) added to the namespace the engine made, as the browser does with script tags. */
 function loadLanguageService() {

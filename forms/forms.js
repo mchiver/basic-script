@@ -26,6 +26,10 @@
  *
  * While a form is shown modal, the other forms that are drawn cannot be used.
  *
+ * The Runtime that forms.runtime(options) makes says which forms runtime it has: runtime.forms.
+ *
+ *   forms.hold(isHeld)          true: no form that is drawn can be used, as while a debugger holds the
+ *                               program; false: they can again
  *   forms.controls              the ControlRegistry: its control types, and the events of its controls
  *   forms.known()               the control types as plain data, for an editor
  *   forms.viewOf(form)          the view of a form that is on screen, else undefined
@@ -70,6 +74,7 @@
       this._place = given.place || null;
       this._views = new Map();           // form -> its view, while it is on screen
       this._modal = [];                  // the forms shown modal that are open, the one in front last
+      this._held = false;                // whether every form is held: see hold
       this._adoptions = new WeakMap();   // control -> promise of its script object, for controls backed by a Control block
       this._creatingFromScript = 0;
       this._tried = new Set();           // names of Control blocks already looked for
@@ -112,6 +117,8 @@
         return typeof given.resolveType === 'function' ? given.resolveType(name) : undefined;
       };
       this._runtime = new B.Runtime(own);
+      // So that whoever holds the Runtime can tell that it has forms, and reach them.
+      this._runtime.forms = this;
       return this._runtime;
     }
 
@@ -141,11 +148,19 @@
       view.remove();
     }
 
-    /** While a form is shown modal, only the one in front can be used: the others that are drawn are held. */
+    /** Holds every form that is drawn, so that none takes a click or a key, or lets them go on. */
+    hold(isHeld) {
+      this._held = isHeld === true;
+      this._hold();
+    }
+
+    /** While a form is shown modal, only the one in front can be used: the others that are drawn are held. And all are, while hold says so. */
     _hold() {
       var front = this._modal.length ? this._modal[this._modal.length - 1] : null;
+      var all = this._held;
       this._views.forEach(function (view, form) {
-        view.element.inert = front !== null && form !== front;
+        var behind = front !== null && form !== front;
+        view.element.inert = all || behind;
       });
     }
 

@@ -251,7 +251,8 @@ export function createDesigner(app, hooks, options = {}) {
     if (drag || busy) return soon();
     seen = snapshot();
     const doc = app.active;
-    const list = doc && doc.basic ? D.forms(project(), doc.key) : [];
+    // With a host that has no forms there is nothing to design.
+    const list = doc && doc.basic && app.program.hasForms() ? D.forms(project(), doc.key) : [];
     hooks.shown(list.length > 0 && open, list.length > 0 && !open);
     if (!list.length || !open) {
       drop();

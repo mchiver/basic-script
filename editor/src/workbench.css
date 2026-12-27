@@ -196,3 +196,16 @@ kbd { font: 11px var(--mono); background: var(--bg3); border: 1px solid var(--li
 .dialog.ask { width: min(420px, 92vw); margin-top: 40px; } .dialog-buttons { display: flex; justify-content: flex-end; gap: 8px; padding: 10px 16px 14px; }
 .toast { position: fixed; bottom: 36px; left: 50%; transform: translateX(-50%); background: var(--bg3); border: 1px solid var(--line); padding: 6px 14px; border-radius: 6px; opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 70; }
 .toast.on { opacity: 1; }
+
+/* The forms of a program that runs in this page (frame-program.js): each in a small window in front of the workbench. */
+.bsw { position: relative; }
+.run-forms { position: absolute; inset: 0; z-index: 40; overflow: hidden; pointer-events: none; }
+.run-form { position: absolute; display: flex; flex-direction: column; width: min(560px, calc(100% - 64px)); max-height: 85%; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; box-shadow: 0 8px 28px #0006; pointer-events: auto; outline: none; }
+.rf-bar { display: flex; align-items: center; flex: none; padding: 0 4px 0 10px; height: 28px; background: var(--bg3); border-bottom: 1px solid var(--line); border-radius: 6px 6px 0 0; cursor: move; user-select: none; touch-action: none; }
+.rf-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.rf-close { flex: none; width: 24px; height: 22px; border: 0; border-radius: 4px; padding: 0; background: none; color: var(--fg); font-size: 16px; line-height: 1; cursor: pointer; }
+.rf-close:hover { background: var(--err); color: #fff; }
+.rf-body { flex: 1; min-height: 0; overflow: auto; border-radius: 0 0 6px 6px; }
+/* A form that cannot be used now, behind a modal one or while the debugger holds the program, is dimmed. */
+.run-form:has(.rf-body > .bs-form[inert]) .rf-body { opacity: .5; }
+.run-form:has(.rf-body > .bs-form[inert]) .rf-bar { color: var(--dim); }

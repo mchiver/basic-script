@@ -147,6 +147,7 @@ class Link {
   _end(run, message) {
     this._flush(run);
     this._runs.delete(run.id);
+    this._holdForms(run.attached);
     this._send(Object.assign({ run: run.id }, message));
     this._retire(run.attached);
   }
@@ -332,11 +333,24 @@ class Link {
 
   _show(run, at) {
     run.shown = at;
+    this._holdForms(run.attached);
     this._flush(run);
     this._send({
       type: 'paused', run: run.id, reason: at.reason, script: at.script, line: at.line, stack: at.stack,
       error: at.error && failure(at.error)
     });
+  }
+
+  /*
+   * A Runtime made by a forms runtime says so (runtime.forms). While the front end holds a run of
+   * it, its forms take no clicks and no keys: what they would start could not be looked at as well.
+   */
+  _holdForms(attached) {
+    const forms = attached.runtime.forms;
+    if (!forms || typeof forms.hold !== 'function') return;
+    const runs = Array.from(this._runs.values());
+    const held = runs.some((run) => run.attached === attached && run.shown !== null);
+    forms.hold(held);
   }
 
   _resumed(at) {
@@ -347,6 +361,7 @@ class Link {
       return;
     }
     run.shown = null;
+    this._holdForms(run.attached);
     this._send({ type: 'resumed', run: run.id });
     const next = run.waiting.shift();
     if (next) this._show(run, next);
@@ -396,11 +411,14 @@ class Link {
     this.front = peer;
     this._setPauseOnError(m.pauseOnError === true);
     this._live.runtime.link();
-    this._send({
+    const welcome = {
       type: 'welcome', protocol: PROTOCOL,
       host: { name: this.options.name, version: this.options.version },
       folder: this.options.folder, world: this.world
-    });
+    };
+    /* An application whose Runtime was made by a forms runtime has forms; any other says nothing of them. */
+    if (this._live.runtime.forms) welcome.forms = true;
+    this._send(welcome);
     /* What was in flight already. */
     this._runs.forEach((run) => this._send(Object.assign({ type: 'started', run: run.id }, run.started)));
   }

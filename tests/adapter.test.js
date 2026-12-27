@@ -371,3 +371,36 @@ test('a debugger the application made itself is set aside while the link is ther
   await runtime.call('Main', []);
   assert.deepEqual(held, ['stop']);
 });
+
+test('an application with forms says so, and its forms are held while a run of it is', async (t) => {
+  const forms = require('../forms.js').create();
+  const runtime = forms.runtime({ sliceMs: 2, host: { print: () => {} } });
+  assert.equal(runtime.forms, forms);
+  runtime.load(BasicScript.compile(SCRIPT, { name: 'App.bas' }));
+  /* What the link asks of the forms, in order. With no form drawn, holding changes nothing else. */
+  const holds = [];
+  const hold = forms.hold.bind(forms);
+  forms.hold = (isHeld) => { holds.push(isHeld); hold(isHeld); };
+  const link = await adapter.listen({ path: adapter.pipeName(), runtime, name: 'App', version: '1', folder: '/x' });
+  t.after(() => link.close());
+  const client = await front(link.path);
+  t.after(() => client.socket.destroy());
+  client.send({ type: 'hello', protocol: 1, role: 'studio' });
+  assert.deepEqual(await client.next(), { type: 'welcome', protocol: 1, host: { name: 'App', version: '1' }, folder: '/x', world: {}, forms: true });
+
+  const until = async (type) => {
+    for (;;) {
+      const m = await client.next();
+      if (m.type === type) return m;
+    }
+  };
+  client.send({ type: 'breakpoints', script: 'App.bas', lines: [3] });
+  await until('breakpoints');
+  const call = link.call('Job', ['held']);
+  const paused = await until('paused');
+  assert.equal(holds[holds.length - 1], true);
+  client.send({ type: 'debug', run: paused.run, action: 'resume' });
+  await call;
+  await until('done');
+  assert.equal(holds[holds.length - 1], false);
+});

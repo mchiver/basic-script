@@ -6,10 +6,12 @@
  *   forms.js      the forms runtime of the repository, joined in load order, after the engine
  *   lang.js       what an editor knows of the language: lang/*.js, after the engine
  *   worker.js     the engine and src/worker.js: where programs run, so that the window never waits for one
+ *   run.js        src/run-forms.js and src/worker.js: where a program with forms runs, after engine.js and forms.js
+ *   forms.css     the look of forms, for the windows of the desktop's forms
  *   renderer.js   src/studio.js, the workbench and CodeMirror, bundled
  *   runner.js     src/runner.js, the Runner's window
  *
- * and web/dist/, the library for a web page: engine.js, forms.js, lang.js and worker.js as above, and
+ * and web/dist/, the library for a web page: engine.js, forms.js, forms.css, lang.js, worker.js and run.js as above, and
  * basic-editor.js (src/web.js) in the place of renderer.js.
  *
  * The engine and the forms runtime are read from the repository (../engine, ../forms), not from npm:
@@ -55,7 +57,7 @@ function build() {
   const web = path.join(ROOT, 'web', 'dist');
   fs.rmSync(web, { recursive: true, force: true });
   fs.mkdirSync(web, { recursive: true });
-  ['engine.js', 'forms.js', 'lang.js', 'worker.js'].forEach(function (name) { fs.copyFileSync(path.join(DIST, name), path.join(web, name)); });
+  ['engine.js', 'forms.js', 'forms.css', 'lang.js', 'worker.js', 'run.js'].forEach(function (name) { fs.copyFileSync(path.join(DIST, name), path.join(web, name)); });
   esbuild.buildSync({
     absWorkingDir: ROOT, entryPoints: ['src/web.js'], outfile: 'web/dist/basic-editor.js',
     bundle: true, loader: { '.css': 'text' }, format: 'iife', target: 'chrome110', charset: 'utf8', sourcemap: true, logLevel: 'warning'

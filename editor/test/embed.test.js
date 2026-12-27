@@ -76,7 +76,7 @@ test('a part that does not exist is an error', { skip }, async () => {
   await assert.rejects(page.evaluate(() => window.embed({ parts: { explorre: false } })), /no part "explorre"/);
 });
 
-test('where there is no window for it, a program with forms is not run, and that is said', { skip }, async () => {
+test('where nothing is given to run it with, a program with forms is not run, and that is said', { skip }, async () => {
   const state = await page.evaluate(async () => {
     const plain = await window.embed({});
     plain.app.command('file.new');
@@ -85,5 +85,5 @@ test('where there is no window for it, a program with forms is not run, and that
     plain.app.command('run.start');
     return { running: plain.app.running, said: (plain.app.root.querySelector('.toast') || {}).textContent || '' };
   });
-  assert.deepStrictEqual(state, { running: false, said: 'Forms do not run here yet: only in the desktop Studio.' });
+  assert.deepStrictEqual(state, { running: false, said: 'Forms cannot be run here.' });
 });

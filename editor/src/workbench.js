@@ -15,7 +15,10 @@
  * The options and the link are those of adapter.js (link.setWorld, link.setRuntime), and link.close()
  * detaches: held runs are stopped. folder is what platform.host's functions take.
  *
- * platform is how it reaches what a page cannot: { host, setTitle, workerUrl }. host has the file,
+ * platform is how it reaches what a page cannot: { host, setTitle, workerUrl, program, runScripts }.
+ * A program with forms runs in a window that "program" makes (the desktop's preload), or, with
+ * "runScripts" (the addresses of the engine, the forms runtime and run.js), in a frame of this page
+ * with its forms in front of the workbench (frame-program.js). host has the file,
  * folder, dialog and settings functions that preload.js names; browser-host.js has them for a plain
  * browser (web.js). There, ask and reveal are left out, and permanent says that delete has no trash.
  *
@@ -40,6 +43,7 @@ import { Program } from './program.js';
 import { Lists } from './lists.js';
 import { createDesigner } from './designer.js';
 import { windowProgram } from './window-program.js';
+import { frameProgram } from './frame-program.js';
 import { el, createPopups } from './ui.js';
 import { SCHEMA, loadSettings, saveSettings } from './settings.js';
 import styles from './workbench.css';
@@ -115,6 +119,8 @@ export function createWorkbench(root, platform, options = {}) {
   shadow.adoptedStyleSheets = [sheet, formSheet];
   const frame = el('div', { class: 'bsw' });
   shadow.append(frame);
+  // What runs a program with forms: a window where the platform makes one, else a frame of this page.
+  const formsProgram = platform.program || (platform.runScripts ? frameProgram(platform.runScripts, frame) : null);
   const popups = createPopups(frame);
   const { quickPick, contextMenu, toast } = popups;
   const question = (options) => (host.ask ? host.ask(options) : popups.ask(options));     // a native box where there is one
@@ -865,7 +871,7 @@ export function createWorkbench(root, platform, options = {}) {
     if (show) keys = app.program.names();
     // A program with forms needs a place for them, which a worker has not: it runs in a window of its own.
     const hasForms = !connected() && keys.some((key) => designBlocks(key).length > 0);
-    if (hasForms && !platform.program) return toast('Forms do not run here yet: only in the desktop Studio.');
+    if (hasForms && !formsProgram) return toast('Forms cannot be run here.');
     const s = settings();
     if (connected()) {
       app.program.setFailure(null);
@@ -883,7 +889,7 @@ export function createWorkbench(root, platform, options = {}) {
     showPanel('output', true);
     out.info('▶ ' + (show ? 'Form ' + show : call || 'Main') + ' — ' + files.length + (files.length === 1 ? ' file' : ' files'));
     app.ran = new Map(files.map((f) => [f.name, f.text]));
-    const worker = app.worker = hasForms ? windowProgram(platform.program) : new Worker(platform.workerUrl);
+    const worker = app.worker = hasForms ? windowProgram(formsProgram) : new Worker(platform.workerUrl);
     app.running = true;
     app.views.debug.refresh();
     drawStatus();

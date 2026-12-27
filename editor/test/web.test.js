@@ -86,6 +86,52 @@ test('a saved change is what the next click runs, and it is in the file', async 
   assert.match(text, /and saved/);
 });
 
+test('the application\'s form is drawn in its page, designed in the editor, and held with a run of it', async (t) => {
+  if (!run(t)) return;
+  await page.locator('#forms .bs-form [data-name=btnGreet]').waitFor();
+  await page.locator('#workbench').getByText('Hello.bas').first().click();
+  await until(async () => /Sub btnGreet_Click/.test(await inApp('root.querySelector(".cm-content").innerText')), 'the form\'s file to be open');
+  await until(() => inApp('!!root.querySelector(".bs-form")'), 'the designer to draw the form');
+  await page.getByText('Debug.Print "Hello, "').click();
+  await page.keyboard.press('F9');
+  await page.waitForTimeout(100);
+  await page.fill('#forms [data-name=txtName] input', 'Ann');
+  await page.click('#forms [data-name=btnGreet]');
+  await until(async () => /btnGreet_Click/.test(await output()), 'the run to be held');
+  assert.strictEqual(await page.evaluate(() => document.querySelector('#forms .bs-form').inert), true, 'held, the form takes no clicks');
+  await page.getByText('Debug.Print "Hello, "').click();
+  await page.keyboard.press('F5');
+  await until(async () => /Hello, Ann/.test(await inApp('root.querySelector("#panel [data-p=output]").click(), root.querySelector("#panel").innerText')), 'the run to go on');
+  await until(() => page.evaluate(() => document.querySelector('#forms .bs-form').inert === false), 'the form to be let go');
+  await page.keyboard.press('F9');
+});
+
+test('with an application that has no forms, a Page block is the mistake it would be there, and is not designed', async (t) => {
+  if (!run(t)) return;
+  const found = await page.evaluate(async () => {
+    const element = document.body.appendChild(document.createElement('div'));
+    element.style.height = '400px';
+    const editor = await window.BasicScriptEditor.create(element, { name: 'plain' });
+    const folder = await editor.chooseFolder();
+    const link = await editor.attach({ runtime: new window.BasicScript.Runtime({}), folder, name: 'Plain', version: '1' });
+    const app = editor.workbench.app;
+    await app.openPath(folder + '/Hello.bas');
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    app.root.querySelector('#panel [data-p=problems]').click();
+    const said = app.root.querySelector('#panel').innerText;
+    const drawn = !!app.root.querySelector('.bs-form');
+    link.close();
+    await new Promise((resolve) => setTimeout(resolve, 600));
+    const after = !!app.root.querySelector('.bs-form');
+    await editor.close();
+    element.remove();
+    return { said, drawn, after };
+  });
+  assert.match(found.said, /A Page block needs a base class, and this host names none for Page blocks/);
+  assert.strictEqual(found.drawn, false, 'no designer while the application has no forms');
+  assert.strictEqual(found.after, true, 'detached, the form is designed again');
+});
+
 test('files are made, renamed and deleted in the folder', async (t) => {
   if (!run(t)) return;
   const names = await page.evaluate(async () => {
@@ -102,7 +148,7 @@ test('files are made, renamed and deleted in the folder', async (t) => {
     await editor.close();
     return { taken, renamed, text: read.text, eol: read.eol, left };
   });
-  assert.deepStrictEqual(names, { taken: 'refused', renamed: ['App.bas', 'B.bas'], text: 'x = 1\n', eol: 'crlf', left: ['App.bas'] });
+  assert.deepStrictEqual(names, { taken: 'refused', renamed: ['App.bas', 'B.bas', 'Hello.bas'], text: 'x = 1\n', eol: 'crlf', left: ['App.bas', 'Hello.bas'] });
 });
 
 test('the last session comes back after the page is loaded again', async (t) => {

@@ -57,7 +57,7 @@ const runtime = forms.runtime({ maxSteps: 1000000 });
 
 The Studio lays a form out with the mouse (`editor/README.md`): it draws the block's controls this way, for a designer, and writes what is done into the text. A control type may say how the names of new controls of it begin, with `prefix` in its `designer` part.
 
-Windows for forms, and a form shown modal, are not there yet.
+The forms runtime makes no windows: a program that wants each form in a window of its own makes them, and gives their pages as the places. The Studio does that when it runs a program (`editor/README.md`).
 
 
 ## A form
@@ -164,4 +164,7 @@ The types are types of the language: `Dim box As TextBox`, `TypeOf box Is Input`
 - `forms.controls.create(typeName, name, properties)` makes a control or a form without a script. `forms.controls.show(form)`, `close(form)` and `isOpen(form)` are what `Show` and `Close` call.
 - `forms.controls.on(what, handler)` tells of what happens: `show` and `close` (a form), `change` (a control, the property), `event` (`{ control, event, args }`), `focus` and `scroll` (a control), and `error` (an error, where it happened). Errors of event procedures go to `error`; with nobody listening they go to the console. Whoever draws forms listens here.
 - `runtime.hostObjectOf(instance)` gives the control behind a form made by a script, and `forms.adopted(control)` the script object of a control that comes from a `Control` block.
+- `runtime.forms` is the forms runtime of a `Runtime` that one made. A `Runtime` made with `new BasicScript.Runtime` has none.
+- `forms.hold(true)` has every form that is drawn take no clicks and no keys, and `forms.hold(false)` lets them again: for while a debugger holds the program.
+- **With the Studio.** A host whose `Runtime` was made by `forms.runtime(options)` needs to say nothing more: the link (`adapter.js`, or `attach` in a web page) tells the Studio that the host has forms, and holds them while the Studio holds a run. The Studio then lets its user lay the forms out, and shows the runs their event procedures start. The host draws its forms itself, in the places it gives. Connected to a host that has no forms, the Studio marks a `Page` block as the mistake that host would find in it.
 - `forms.controls.define(definition, owner)` adds a control type. This is the forms runtime's own door, used for the palette. A type added through it is drawn as the type it is based on, unless a drawer is defined for it (see Forms on screen).

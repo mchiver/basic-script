@@ -188,12 +188,12 @@ test('a breakpoint in an event procedure holds the program when the button is pr
   await home.fill('[data-name=txtNote] input', 'eggs');
   await home.click('[data-name=btnAdd]');
   await until(() => !!app.paused && app.paused.stack[app.paused.frame].line === 19, 'the program to be held');
-  assert.strictEqual(await home.evaluate(() => document.body.inert), true, 'held, the form takes no clicks');
+  assert.strictEqual(await home.evaluate(() => document.querySelector('.bs-form').inert), true, 'held, the form takes no clicks');
   assert.doesNotMatch(await output(), /added eggs/);
   await page.evaluate(() => { app.command('run.start'); });        // continues
   await printed('added eggs');
   await until(() => !app.paused && app.running, 'the program to go on');
-  assert.strictEqual(await home.evaluate(() => document.body.inert), false);
+  assert.strictEqual(await home.evaluate(() => document.querySelector('.bs-form').inert), false);
   await page.evaluate(() => { app.command('debug.clear'); });
 
   // An event procedure that fails is shown with its line, and the form goes on.

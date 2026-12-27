@@ -77,6 +77,9 @@ export function hostLink(app, ui, bridge = app.host.pipe) {
     welcome(m) {
       link.ready = true;
       app.views.output.info('Connected to ' + ((m.host && m.host.name) || 'the application'), 'ok');
+      // What the application says of forms: with none, a Page block is the mistake it would be there.
+      app.program.setHostForms(m.forms === true);
+      if (app.designer) app.designer.refresh();
       return ui.openFolder(m.folder).then(() => {
         link.world(m.world);
         app.breakpoints.forEach((lines, key) => link.breakpoints(key, lines));
@@ -144,7 +147,9 @@ export function hostLink(app, ui, bridge = app.host.pipe) {
       runs.clear();
       held.length = 0;
       ui.released();
+      app.program.setHostForms(null);
       app.program.setWorld({ designers: {}, types: [], globals: [] });
+      if (app.designer) app.designer.refresh();
       ui.check();
       app.views.output.info(message || (was ? 'Host disconnected' : 'The application could not be reached.'), 'error');
       ui.changedState();

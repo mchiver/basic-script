@@ -14,6 +14,19 @@ export class Program {
     this.listeners = new Set();
     this.failure = null;              // the error of the last run: { key, text, line, column, message }
     this.world = null;
+    this.formsOff = false;            // a host is connected that has no forms: the palette is not known then
+  }
+
+  /** Whether Page and Control blocks mean anything here: always, but with a host that has no forms. */
+  hasForms() {
+    return this.palette !== null && !this.formsOff;
+  }
+
+  /** A connected host has forms (true) or none (false); null when no host is connected. */
+  setHostForms(has) {
+    this.formsOff = has === false;
+    this.project.setWorld(this.withPalette(this.world));
+    this.changed(null);
   }
 
   on(listener) {
@@ -38,7 +51,7 @@ export class Program {
   /** A host's world with the default palette beside it. Where both name a thing, the host's word stands. */
   withPalette(world) {
     const palette = this.palette;
-    if (!palette) return world;
+    if (!palette || this.formsOff) return world;
     if (!world) return palette;
     const named = new Set(world.types.map((type) => type.name.toLowerCase()));
     const others = palette.types.filter((type) => !named.has(type.name.toLowerCase()));
@@ -92,11 +105,12 @@ export class Program {
    * Links all the files as a program would be, without running anything. A file that does not
    * compile on its own is left out; its own mistakes are shown in it. What linking finds
    * is kept for the files it names. The program is linked with a forms runtime, so that a
-   * Page or Control block stands on the default palette as it will when it runs.
+   * Page or Control block stands on the default palette as it will when it runs; with a host that
+   * has no forms it is linked without, and says what that host would say.
    */
   check() {
     const B = this.B;
-    const runtime = B.forms ? B.forms.create().runtime({}) : new B.Runtime({});
+    const runtime = this.hasForms() ? B.forms.create().runtime({}) : new B.Runtime({});
     if (this.world) this.world.globals.forEach((g) => runtime.setGlobal(g.name, {}));
     const texts = new Map();
     this.names().forEach((key) => {

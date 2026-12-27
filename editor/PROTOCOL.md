@@ -20,14 +20,15 @@ The host keeps no more of an unfinished message than its limit (`maxMessage` of 
 
 ```
 front → host   { type: 'hello', protocol: 1, role: 'studio' | 'runner', pauseOnError }
-host → front   { type: 'welcome', protocol: 1, host: { name, version }, folder, world }
+host → front   { type: 'welcome', protocol: 1, host: { name, version }, folder, world, forms }
 ```
 
 - If the protocols differ, the host sends `{ type: 'refused', message }` and closes. The versions must match exactly: a lower one is not served, and `message` says which side is older (decided 2026-12-22; to be looked at again when there is a version 2).
 - `folder` is where the scripts are. Scripts are files in a folder, and nothing else (decided 2026-12-22): the front end opens it as it does any folder, and the host reads it. A script's name, in every message, is its path within the folder, with `/` (`forms/Main.bas`), and the host loads it under that name.
 - `world` is the host's definitions in the format `src/host-api.js` checks (`{ globals, types }`; `normalize` turns it into what `Project.setWorld` takes). The host may send a new one at any time: `{ type: 'world', world }`. Problems found in it (`normalize` gives them) are shown by the front end.
+- `forms: true` says that the host has forms: its Runtime was made by BasicScript's forms runtime (`docs/forms.md`), so `Page` and `Control` blocks stand on the default palette of controls. The link says it by itself. A host that does not say it has no forms: the front end then marks a `Page` or `Control` block as the mistake the host would find in it, and shows no designer. The host draws its forms itself, where it gives them a place; the front end never draws them. While the front end holds a run, the link has the host's forms take no clicks and no keys.
 
-The Runner has no editor, so it ignores `world`.
+The Runner has no editor, so it ignores `world` and `forms`.
 
 ## Runs
 

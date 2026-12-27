@@ -1,8 +1,8 @@
 /*
  * The workbench for a web page. tools/build.js bundles this into web/dist/basic-editor.js, loaded after
- * engine.js and lang.js; worker.js lies beside it. It gives the page BasicScriptEditor:
+ * engine.js, forms.js and lang.js; worker.js and run.js lie beside it. It gives the page BasicScriptEditor:
  *
- *   const editor = await BasicScriptEditor.create(element, { parts, keys, name, workerUrl });
+ *   const editor = await BasicScriptEditor.create(element, { parts, keys, name, workerUrl, runScripts });
  *   if (!editor) return;                   // this browser cannot; the element says so
  *   await editor.restore();                // opens what was open the last time
  *
@@ -18,7 +18,10 @@ import { createWorkbench } from './workbench.js';
 import { browserHost, supported } from './browser-host.js';
 
 /* Beside this script, unless the page says otherwise. */
-const WORKER = document.currentScript ? new URL('worker.js', document.currentScript.src).href : 'worker.js';
+const beside = (name) => (document.currentScript ? new URL(name, document.currentScript.src).href : name);
+const WORKER = beside('worker.js');
+/* What a program with forms runs with, in a frame of the page: the engine, the forms runtime, and what runs a program there. */
+const RUN_SCRIPTS = [beside('engine.js'), beside('forms.js'), beside('run.js')];
 
 async function create(element, options = {}) {
   if (!supported()) {
@@ -26,7 +29,7 @@ async function create(element, options = {}) {
     return null;
   }
   const files = await browserHost(options.name);
-  const workbench = createWorkbench(element, { host: files, setTitle: () => {}, workerUrl: options.workerUrl || WORKER }, { parts: options.parts, keys: options.keys });
+  const workbench = createWorkbench(element, { host: files, setTitle: () => {}, workerUrl: options.workerUrl || WORKER, runScripts: options.runScripts || RUN_SCRIPTS }, { parts: options.parts, keys: options.keys });
   await workbench.start();
   const app = workbench.app;
 

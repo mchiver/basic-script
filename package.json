@@ -1,6 +1,6 @@
 {
   "name": "@mchiver/basic-script",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "A Visual Basic 5 style scripting language that runs inside a JavaScript program, in a browser or under Node.",
   "keywords": [
     "basic",

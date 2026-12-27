@@ -728,7 +728,7 @@ scenario('forms: the page of controls draws every type, follows its properties a
       return card.querySelector('h2').textContent + (card.querySelector('.place .bs-form [data-type="' + card.querySelector('h2').textContent + '"], .place .bs-form[data-type="' + card.querySelector('h2').textContent + '"]') ? '' : ' is not drawn');
     });
   });
-  assert.deepEqual(cards, ['FormPage', 'Panel', 'Row', 'Column', 'Composite', 'Layout', 'Label', 'TextBox', 'NumberBox', 'DateBox', 'Button', 'CheckBox', 'ComboBox', 'ListBox', 'Alert']);
+  assert.deepEqual(cards, ['FormPage', 'Panel', 'Row', 'Column', 'Composite', 'Layout', 'Tabs', 'Tab', 'SplitPane', 'Label', 'TextBox', 'NumberBox', 'DateBox', 'Button', 'CheckBox', 'ComboBox', 'ListBox', 'Alert']);
 
   // A property changed in a card is drawn, a wrong one is said, and what the control raises is listed.
   await page.fill('#type-Button .property:has(span:text-is("Caption")) input', 'Changed');
@@ -759,4 +759,206 @@ scenario('forms: the page of controls draws every type, follows its properties a
   await page.click('#run');
   await page.waitForFunction(function () { return /There is no control type "Whatever"/.test(document.getElementById('output').textContent); });
   assert.deepEqual(problems, []);
+});
+
+scenario('forms: tabs show one sheet at a time, chosen by caption, key or script, and a tab behind keeps what it holds', async function (context, t) {
+  const assert = t.assert;
+  const page = await openForms(context, t);
+  await page.evaluate(function () {
+    lab.make({ ShowTitle: false, controls: [{ type: 'Tabs', name: 'tabs', controls: [
+      { type: 'Tab', name: 'tabA', Caption: 'Alpha', controls: [{ type: 'TextBox', name: 'txtA' }] },
+      { type: 'Tab', name: 'tabB', Marked: true, ToolTip: 'the second', controls: [{ type: 'Label', name: 'lblB', Caption: 'one\ntwo\nthree\nfour\nfive' }] },
+      { type: 'Tab', name: 'tabC', Caption: 'Gamma', CanClose: true },
+      { type: 'Tab', name: 'tabD', Caption: 'Off', Enabled: false },
+      { type: 'Tab', name: 'tabE', Caption: 'Gone', Visible: false }
+    ] }] });
+    /** The captions as they are drawn: text, then what is special about each. */
+    lab.captions = function () {
+      return Array.from(lab.el('tabs').querySelectorAll('.bs-tab-caption')).map(function (item) {
+        var button = item.querySelector('.bs-tab-button');
+        var notes = [button.querySelector('span').textContent];
+        if (item.classList.contains('bs-front')) notes.push('front');
+        if (item.hidden) notes.push('hidden');
+        if (button.disabled) notes.push('disabled');
+        if (!item.querySelector('.bs-tab-mark').hidden) notes.push('marked');
+        if (!item.querySelector('.bs-tab-close').hidden) notes.push('closes');
+        return notes.join(' ');
+      });
+    };
+    /** The sheets that are seen. */
+    lab.sheets = function () {
+      return lab.form.tabs.Controls.filter(function (tab) {
+        var style = getComputedStyle(lab.el(tab.Name));
+        return style.visibility === 'visible' && style.display !== 'none';
+      }).map(function (tab) { return tab.Name; });
+    };
+    /** What the tabs raised since this was last asked; the events every control has are left out. */
+    lab.tabEvents = function () {
+      return lab.happened().filter(function (line) { return /Tab/.test(line); });
+    };
+  });
+  const caption = function (name) { return '[data-tab=' + name + '] .bs-tab-button'; };
+  const state = function () { return page.evaluate(function () { return [lab.form.tabs.Current, lab.sheets(), lab.tabEvents()]; }); };
+
+  assert.deepEqual(await page.evaluate(function () { return lab.captions(); }), ['Alpha front', 'tabB marked', 'Gamma closes', 'Off disabled', 'Gone hidden']);
+  assert.deepEqual(await state(), ['tabA', ['tabA'], []]);
+  const looks = await page.evaluate(function () {
+    var button = lab.el('tabs', '[data-tab=tabB] .bs-tab-button');
+    return [lab.el('tabs', '.bs-tab-list').getAttribute('role'), button.getAttribute('role'), button.getAttribute('aria-selected'), button.title, button.tabIndex,
+      lab.el('tabs', '[data-tab=tabA] .bs-tab-button').tabIndex, lab.el('tabA').getAttribute('role')];
+  });
+  assert.deepEqual(looks, ['tablist', 'tab', 'false', 'the second', -1, 0, 'tabpanel']);
+
+  // A caption brings its tab to the front; the one behind keeps what was typed, and the tabs keep their height.
+  const before = await page.evaluate(function () { return lab.el('tabs').getBoundingClientRect().height; });
+  await page.fill('[data-name=txtA] input', 'kept');
+  await page.click(caption('tabB'));
+  assert.deepEqual(await state(), ['tabB', ['tabB'], ['tabs.TabChanged']]);
+  assert.equal(await page.evaluate(function () { return lab.el('tabs').getBoundingClientRect().height; }), before, 'as high as the highest sheet, whichever is in front');
+  await page.click(caption('tabB'));
+  assert.deepEqual(await state(), ['tabB', ['tabB'], []], 'the tab in front is not chosen again');
+
+  // The keys, from the caption that has the focus: disabled and hidden tabs are passed over.
+  await page.keyboard.press('ArrowRight');
+  assert.deepEqual(await state(), ['tabC', ['tabC'], ['tabs.TabChanged']]);
+  assert.equal(await page.evaluate(function () { return document.activeElement.parentNode.dataset.tab; }), 'tabC', 'the focus follows');
+  await page.keyboard.press('ArrowRight');
+  assert.deepEqual(await state(), ['tabA', ['tabA'], ['tabs.TabChanged']]);
+  assert.equal(await page.inputValue('[data-name=txtA] input'), 'kept');
+  await page.keyboard.press('End');
+  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.press('Home');
+  await page.keyboard.press('End');
+  assert.deepEqual(await state(), ['tabC', ['tabC'], ['tabs.TabChanged', 'tabs.TabChanged', 'tabs.TabChanged', 'tabs.TabChanged']]);
+
+  // Asking to close a tab only says so: the tab stays until a script removes it.
+  await page.keyboard.press('Delete');
+  await page.click('[data-tab=tabC] .bs-tab-close');
+  assert.deepEqual(await state(), ['tabC', ['tabC'], ['tabs.TabClose(tabC)', 'tabs.TabClose(tabC)']]);
+  await page.focus(caption('tabA'));
+  await page.keyboard.press('Delete');
+  assert.deepEqual(await state(), ['tabC', ['tabC'], []], 'a tab that cannot close is not asked to');
+  await page.evaluate(function () { lab.el('tabs', '[data-tab=tabD] .bs-tab-button').click(); });
+  assert.deepEqual(await state(), ['tabC', ['tabC'], []], 'a tab that is not enabled cannot be chosen');
+
+  // What a script does is seen at once.
+  const scripted = await page.evaluate(function () {
+    var tabs = lab.form.tabs;
+    var seen = [];
+    tabs.Current = 'tabB';
+    seen.push(lab.sheets().join());
+    tabs.Remove('tabB');
+    seen.push(tabs.Current + ' ' + lab.sheets().join());
+    lab.form.tabC.Caption = 'Renamed';
+    lab.form.tabC.CanClose = false;
+    lab.form.tabA.Marked = true;
+    lab.form.tabE.Visible = true;
+    tabs.Add('Tab', 'tabNew', { Caption: 'New' }).Add('Button', 'btnNew', { Caption: 'In the new tab' });
+    seen.push(lab.captions());
+    tabs.Current = 'tabNew';
+    seen.push(lab.sheets().join() + ' ' + (lab.el('btnNew').parentNode === lab.el('tabNew')));
+    tabs.Enabled = false;
+    seen.push(lab.captions().filter(function (text) { return /disabled/.test(text); }).length);
+    return seen;
+  });
+  assert.deepEqual(scripted, ['tabB', 'tabC tabC', ['Alpha marked', 'Renamed front', 'Off disabled', 'Gone', 'New'], 'tabNew true', 5]);
+  assert.deepEqual(await page.evaluate(function () { return lab.tabEvents(); }), [], 'what a script does raises nothing');
+  assert.deepEqual(page.problems, []);
+});
+
+scenario('forms: a split pane gives its two controls a size, and its divider is moved with the mouse and the keys', async function (context, t) {
+  const assert = t.assert;
+  const page = await openForms(context, t);
+  await page.evaluate(function () {
+    lab.make({ ShowTitle: false, controls: [{ type: 'SplitPane', name: 'spl', Position: 200, Height: 200, controls: [
+      { type: 'Alert', name: 'one', Text: 'one' },
+      { type: 'Alert', name: 'two', Text: 'two' }
+    ] }] });
+    /** Width and height of a control, in whole pixels. */
+    lab.sizeOf = function (name) {
+      var rect = lab.el(name).getBoundingClientRect();
+      return [Math.round(rect.width), Math.round(rect.height)];
+    };
+    lab.splitEvents = function () {
+      return lab.happened().filter(function (line) { return /Resized/.test(line); });
+    };
+  });
+  const divider = async function () { return page.locator('.bs-split-divider').boundingBox(); };
+  const drag = async function (byX, byY) {
+    const box = await divider();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width / 2 + byX, box.y + box.height / 2 + byY, { steps: 3 });
+    await page.mouse.up();
+  };
+  const read = function () {
+    return page.evaluate(function () { return [lab.form.spl.Position, lab.sizeOf('one'), lab.sizeOf('two'), lab.splitEvents()]; });
+  };
+
+  const whole = await page.evaluate(function () { return lab.sizeOf('spl')[0]; });
+  const bar = Math.round((await divider()).width);
+  assert.deepEqual(await read(), [200, [200, 200], [whole - 200 - bar, 200], []]);
+  const looks = await page.evaluate(function () {
+    var element = lab.el('spl', '.bs-split-divider');
+    var rects = [lab.el('one'), element, lab.el('two')].map(function (e) { return e.getBoundingClientRect().left; });
+    return [element.getAttribute('role'), element.getAttribute('aria-orientation'), element.tabIndex, rects[0] < rects[1] && rects[1] < rects[2]];
+  });
+  assert.deepEqual(looks, ['separator', 'vertical', 0, true]);
+
+  // Dragged: Position follows, and Resized is raised once, when the divider is let go.
+  await drag(50, 0);
+  assert.deepEqual(await read(), [250, [250, 200], [whole - 250 - bar, 200], ['spl.Resized']]);
+  await drag(-2000, 0);
+  assert.deepEqual((await read()).slice(0, 2), [60, [60, 200]], 'no smaller than MinSize');
+  await drag(0, 30);
+  assert.deepEqual(await read(), [60, [60, 200], [whole - 60 - bar, 200], []], 'not moved, nothing raised');
+
+  // The arrow keys move it by twenty pixels.
+  await page.focus('.bs-split-divider');
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowLeft');
+  assert.deepEqual(await read(), [80, [80, 200], [whole - 80 - bar, 200], ['spl.Resized', 'spl.Resized', 'spl.Resized']]);
+
+  // Who wrote a percentage gets one back.
+  await page.evaluate(function () { lab.form.spl.Position = '50%'; });
+  await page.keyboard.press('ArrowRight');
+  const percent = await page.evaluate(function () { return lab.form.spl.Position; });
+  assert.match(String(percent), /^5\d(\.\d)?%$/);
+  await page.evaluate(function () { lab.splitEvents(); });
+
+  // The other pane sized, one above the other, a height of its own, one pane alone, and disabled.
+  const scripted = await page.evaluate(function () {
+    var spl = lab.form.spl;
+    var seen = {};
+    spl.Sized = 'Second';
+    spl.Position = 100;
+    seen.second = lab.sizeOf('two')[0];
+    spl.Direction = 'Vertical';
+    var top = function (name) { return lab.el(name).getBoundingClientRect().top; };
+    seen.vertical = [lab.sizeOf('two')[1], top('one') < top('two'), lab.el('spl', '.bs-split-divider').getAttribute('aria-orientation'), lab.sizeOf('one')[0] === lab.sizeOf('spl')[0]];
+    spl.Height = '';
+    seen.height = lab.sizeOf('spl')[1];
+    spl.Direction = 'Horizontal';
+    lab.form.two.Visible = false;
+    seen.alone = [lab.el('spl', '.bs-split-divider').hidden, lab.sizeOf('one')[0] === lab.sizeOf('spl')[0]];
+    lab.form.two.Visible = true;
+    spl.Enabled = false;
+    seen.disabled = lab.el('spl', '.bs-split-divider').tabIndex;
+    return seen;
+  });
+  assert.deepEqual(scripted, { second: 100, vertical: [100, true, 'horizontal', true], height: 240, alone: [true, true], disabled: -1 });
+  await drag(-40, 0);
+  assert.deepEqual(await page.evaluate(function () { return [lab.form.spl.Position, lab.splitEvents()]; }), [100, []], 'disabled, the divider does not move');
+
+  // In a cell of a Layout it is as high as the cell.
+  const inCell = await page.evaluate(function () {
+    lab.el('Lab').remove();
+    lab.make({ ShowTitle: false, controls: [{ type: 'Layout', name: 'lay', Rows: '300', controls: [
+      { type: 'SplitPane', name: 'spl', controls: [{ type: 'Label', name: 'one', Caption: 'one' }, { type: 'Label', name: 'two', Caption: 'two' }] }
+    ] }] });
+    return lab.sizeOf('spl')[1];
+  });
+  assert.equal(inCell, 300);
+  assert.deepEqual(page.problems, []);
 });

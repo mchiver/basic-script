@@ -122,7 +122,7 @@ End Page
 
 ## The palette
 
-Fourteen controls and the form. Their names, properties, methods and events are those of WebStarter's controls.
+Seventeen controls and the form. Their names, properties, methods and events are those of WebStarter's controls.
 
 **Every control** has:
 
@@ -144,6 +144,9 @@ Fourteen controls and the form. Their names, properties, methods and events are 
 | `Column` | A container, placed in a `Row` only. `Width` is in twelfths of the row; 0 shares the space evenly. | |
 | `Composite` | A container whose controls are its own members. The type a `Control` block stands on. | |
 | `Layout` | A container of columns and rows. Its controls fill cells (`Cell`), or have an exact place (`X`, `Y`, `Width`, `Height`). | `Columns`, `Rows`, `Stack` |
+| `Tabs` | A container of tabs only: sheets one behind the other, with a row of captions to choose from. | `Current` (the name of the tab in front); events `TabChanged`, `TabClose(tab)` |
+| `Tab` | A container, placed in `Tabs` only: one sheet. | `Caption`, `Marked`, `CanClose` |
+| `SplitPane` | A container of two controls, with a divider between them that the user can move. | `Direction`, `Sized`, `Position`, `MinSize`; event `Resized` |
 | `Label` | Text. | `Caption`, `Style` |
 | `TextBox` | An input. A box the user types into. | `Text`, `Label`, `Placeholder`, `Multiline`, `Rows`, `Password`; event `Enter` |
 | `NumberBox` | An input. A box for a number. | `Label`, `Placeholder`, `Min`, `Max`, `Decimals`, `Increment`, `NumberFormat` |
@@ -157,6 +160,13 @@ Fourteen controls and the form. Their names, properties, methods and events are 
 The types are types of the language: `Dim box As TextBox`, `TypeOf box Is Input`, `TypeOf form Is Page`.
 
 **Where a control sits.** In a Panel, a Row, a Column, a Composite or a form, controls follow each other in the order they are written. In a `Layout`, `Columns` and `Rows` give the sizes (`"200, *, 2*"`: pixels, shares of what is left; also `auto` and `33%`), and a control says its cell (`Cell = "B2"`, or a range, `"A1:A3"`) or its exact place (`X`, `Y`, `Width`, `Height`). A control that says neither takes the next free cell. Columns are lettered `A` to `Z`; rows are added as they are needed.
+
+
+**Tabs.** The first visible tab is in front until another is chosen. A click on a caption, or the arrows, Home and End with the focus on one, bring a tab to the front and raise `TabChanged`; a script sets `Current`, which raises nothing. A tab that is not `Visible` has no caption, and one that is not `Enabled` cannot be chosen. `Marked` shows a dot after the caption. `CanClose` shows a close button; it, and Delete on the caption, raise `TabClose` with the tab's name, and the tab stays until a script removes it (`tabsMain.Remove tab`). A tab behind the others keeps what the user did in it. A tab with no `Caption` shows its name.
+
+**Split panes.** `Position` is the size of one of the two panes, a number of pixels or a percentage such as `"30%"`; `Sized` says which, `"First"` or `"Second"`, and the other pane takes the rest. `Direction` is `"Horizontal"` (side by side) or `"Vertical"` (one above the other). The user drags the divider or moves it with the arrow keys, no further than `MinSize` leaves each pane; `Position` then has the new size, in the unit it was written in, and `Resized` is raised. To put several controls in a pane, a container goes there. With one control, or one of the two not visible, there is no divider.
+
+**How high they are.** In a cell of a `Layout`, `Tabs` and a `SplitPane` fill the cell. Where controls follow each other, `Tabs` is as high as its highest sheet needs, and a `SplitPane` as high as its `Height` says, or 240 pixels.
 
 
 ## For a host

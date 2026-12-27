@@ -2,7 +2,8 @@
  * BasicScript forms: the default palette, the control types BasicScript comes with.
  *
  *   the form     FormPage, what a Page block of a script stands on
- *   containers   Panel, Row, Column, Composite (what a Control block stands on), Layout
+ *   containers   Panel, Row, Column, Composite (what a Control block stands on), Layout,
+ *                Tabs, Tab, SplitPane
  *   controls     Label, TextBox, NumberBox, DateBox, Button, CheckBox, ComboBox, ListBox, Alert
  *
  * Each is described as forms/model.js says: its properties, methods and events, and what it
@@ -11,8 +12,8 @@
  *   BasicScript.forms.PAGE       the interface every form has: Title, Show, Close, Load, Unload
  *   BasicScript.forms.palette    the types, in the order they are defined in
  *
- * These are the controls of WebStarter's plugins/page.forms.js and plugins/page.layout.js,
- * with their names, properties and events as they are there.
+ * These are the controls of WebStarter's plugins/page.forms.js, plugins/page.layout.js and
+ * plugins/page.panes.js, with their names, properties and events as they are there.
  */
 (function (root) {
   'use strict';
@@ -237,6 +238,140 @@
       /** How many columns the layout has: those declared, or as many as the cells in use need. */
       columns: columnCount,
       arrange: arrange
+    }
+  };
+
+  /* ---- Tabs and split panes ----------------------------------------------- */
+
+  /*
+   * Tabs: sheets one behind the other, each a Tab with a caption to choose it by.
+   * SplitPane: two controls with a divider between them that the user can move.
+   *
+   *   Tabs tabsMain
+   *       Tab tabFirst
+   *           Caption = "First"
+   *       End Tab
+   *   End Tabs
+   */
+
+  /** Makes a container refuse what it is not meant to hold; "check" gets the type and fails if it must. */
+  function checkAdd(control, check) {
+    var add = control.Add;
+    control.Add = function (typeName) {
+      var registry = control._registry;
+      var type = registry.type(String(typeName));
+      if (!type && typeof registry.resolve === 'function') type = registry.resolve(String(typeName));
+      if (type) check(type);
+      return add.apply(control, arguments);
+    };
+  }
+
+  function tabsShown(tabs) {
+    return tabs.Controls.filter(function (tab) { return tab.Visible; });
+  }
+
+  /** The tab in front, or null. If the one that was is gone, the one that took its place. */
+  function currentTab(tabs) {
+    var shown = tabsShown(tabs);
+    var at = shown.findIndex(function (tab) { return tab.Name === tabs._front; });
+    if (at < 0) at = Math.min(tabs._at, shown.length - 1);
+    if (at < 0) return null;
+    tabs._at = at;
+    tabs._front = shown[at].Name;
+    return shown[at];
+  }
+
+  var Tabs = {
+    name: 'Tabs',
+    extends: 'Container',
+    description: 'Sheets one behind the other, with a row of captions to choose from.',
+    properties: {
+      Current: {
+        type: 'String',
+        group: 'Content',
+        description: 'The name of the tab in front, or "" if there is none.',
+        get: function (control) {
+          var tab = currentTab(control);
+          return tab ? tab.Name : '';
+        },
+        set: function (control, value) {
+          var tab = tabsShown(control).find(function (t) { return t.Name.toLowerCase() === value.toLowerCase(); });
+          if (!tab) fail('E_VALUE', control.Name + '.Current must be the name of one of its visible tabs (got "' + value + '").');
+          control._front = tab.Name;
+          control._at = tabsShown(control).indexOf(tab);
+        }
+      }
+    },
+    events: {
+      TabChanged: { params: [], description: 'The user chose another tab.' },
+      TabClose: { params: ['tab As String'], description: 'The user pressed a tab\'s close button. The tab stays until a script removes it.' }
+    },
+    designer: { group: 'Containers', icon: 'tabs', prefix: 'tabs', defaultEvent: 'TabChanged', contains: ['Tab'] },
+    init: function (control) {
+      control._front = '';
+      control._at = 0;
+      checkAdd(control, function (type) {
+        if (!control._registry.interfaces.isA(type.name, 'Tab')) {
+          fail('E_VALUE', 'Tabs "' + control.Name + '" can hold only tabs, not ' + type.name + '. Put it in a Tab.');
+        }
+      });
+    }
+  };
+
+  var Tab = {
+    name: 'Tab',
+    extends: 'Container',
+    description: 'One sheet of a Tabs control.',
+    properties: {
+      Caption: { type: 'String', default: '', group: 'Appearance', description: 'The text to choose the tab by. When empty, its name.' },
+      Marked: { type: 'Boolean', default: false, group: 'Appearance', description: 'Shows a dot after the caption, for example for unsaved changes.' },
+      CanClose: { type: 'Boolean', default: false, group: 'Behaviour', description: 'Shows a close button, which raises TabClose.' }
+    },
+    designer: { group: 'Containers', icon: 'tab', prefix: 'tab', defaultProperty: 'Caption', placedIn: ['Tabs'] },
+    init: function (control) {
+      var holder = control._container;
+      if (holder && control._registry.interfaces.isA(holder.Type, 'Tabs')) return;
+      fail('E_VALUE', 'Tab "' + control.Name + '" belongs in a Tabs control, not in ' + (holder ? holder.Type + ' "' + holder.Name + '"' : 'a place of its own') + '.');
+    }
+  };
+
+  var PERCENT = /^\s*(\d+(?:\.\d+)?)\s*%\s*$/;
+
+  var SplitPane = {
+    name: 'SplitPane',
+    extends: 'Container',
+    description: 'Two controls with a divider between them that the user can move.',
+    properties: {
+      Direction: { type: 'String', default: 'Horizontal', choices: ['Horizontal', 'Vertical'], group: 'Layout', description: 'Horizontal: side by side. Vertical: one above the other.' },
+      Sized: { type: 'String', default: 'First', choices: ['First', 'Second'], group: 'Layout', description: 'Which of the two has the size in Position. The other takes the rest.' },
+      Position: {
+        type: 'Variant',
+        default: '50%',
+        group: 'Layout',
+        description: 'The size of that pane: pixels, or a percentage such as "30%".',
+        set: function (control, value) {
+          var percent = typeof value === 'string' ? PERCENT.exec(value) : null;
+          var written = typeof value === 'string' && value.trim() === '' ? NaN : Number(value);
+          var size = percent ? Number(percent[1]) : written;
+          var most = percent ? 100 : 100000;
+          if (typeof value === 'boolean' || value === null || !(size >= 0 && size <= most)) {
+            fail('E_VALUE', control.Name + '.Position must be a number of pixels, or a percentage such as "30%" (got ' + F.describeValue(value) + ').');
+          }
+          control._values.Position = percent ? size + '%' : size;
+        }
+      },
+      MinSize: { type: 'Integer', default: 60, group: 'Layout', description: 'How small, in pixels, the user can make a pane.' }
+    },
+    events: {
+      Resized: { params: [], description: 'The user moved the divider. Position has the new size.' }
+    },
+    designer: { group: 'Containers', icon: 'splitpane', prefix: 'spl', defaultEvent: 'Resized', atMost: 2 },
+    init: function (control) {
+      checkAdd(control, function () {
+        if (control.Controls.length >= 2) {
+          fail('E_VALUE', 'SplitPane "' + control.Name + '" holds two controls and is full. To put more in a pane, put a container there.');
+        }
+      });
     }
   };
 
@@ -514,5 +649,5 @@
   };
 
   F.PAGE = PAGE;
-  F.palette = [FormPage, Panel, Row, Column, Composite, Layout, Label, TextBox, NumberBox, DateBox, Button, CheckBox, ComboBox, ListBox, Alert];
+  F.palette = [FormPage, Panel, Row, Column, Composite, Layout, Tabs, Tab, SplitPane, Label, TextBox, NumberBox, DateBox, Button, CheckBox, ComboBox, ListBox, Alert];
 })(typeof globalThis !== 'undefined' ? globalThis : this);

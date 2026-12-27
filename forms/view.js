@@ -440,6 +440,223 @@
     return part;
   }
 
+  /* ---- Drawers: tabs and split panes ------------------------------------------------ */
+
+  /** Tabs: a row of captions, one for each Tab, and under it the sheets, of which the one in front is seen. */
+  function drawTabs(control, view) {
+    var element = view.make('div', 'bs-tabs');
+    var list = view.make('div', 'bs-tab-list');
+    var body = view.make('div', 'bs-tab-sheets');
+    var captions = new Map();      // tab -> { item, button, label, mark, close }
+    list.setAttribute('role', 'tablist');
+    element.appendChild(list);
+    element.appendChild(body);
+
+    function usable(tab) {
+      return view.enabled(control) && tab.Enabled;
+    }
+
+    function choose(tab) {
+      if (!usable(tab) || control.Current === tab.Name) return;
+      view.apply(control, function () {
+        control.Current = tab.Name;
+        control.fire('TabChanged');
+      });
+    }
+
+    function close(tab) {
+      view.raise(control, 'TabClose', [tab.Name]);
+    }
+
+    /** The arrows, Home and End go to another tab; Delete asks to close one that can close. */
+    function key(event, tab) {
+      if (event.key === 'Delete') {
+        if (tab.CanClose) close(tab);
+        return;
+      }
+      var tabs = control.Controls.filter(function (other) { return other.Visible && usable(other); });
+      var at = tabs.indexOf(tab);
+      var steps = { ArrowLeft: at - 1, ArrowRight: at + 1, Home: 0, End: tabs.length - 1 };
+      if (!Object.prototype.hasOwnProperty.call(steps, event.key) || !tabs.length) return;
+      event.preventDefault();
+      var chosen = tabs[(steps[event.key] + tabs.length) % tabs.length];
+      choose(chosen);
+      // At once, so that the next key already goes to the chosen tab.
+      var caption = captions.get(chosen);
+      if (caption) caption.button.focus();
+    }
+
+    function captionOf(tab) {
+      var made = captions.get(tab);
+      if (made) return made;
+      made = {
+        item: view.make('div', 'bs-tab-caption'),
+        button: view.make('button', 'bs-tab-button'),
+        label: view.make('span'),
+        mark: view.make('span', 'bs-tab-mark'),
+        close: view.make('button', 'bs-tab-close')
+      };
+      made.button.type = 'button';
+      made.button.setAttribute('role', 'tab');
+      made.mark.textContent = '\u25CF';
+      made.mark.setAttribute('role', 'img');
+      made.mark.setAttribute('aria-label', 'changed');
+      made.close.type = 'button';
+      made.close.tabIndex = -1;
+      made.close.textContent = '\u00D7';
+      made.button.appendChild(made.label);
+      made.button.appendChild(made.mark);
+      made.item.appendChild(made.button);
+      made.item.appendChild(made.close);
+      made.button.addEventListener('click', function () { choose(tab); });
+      made.button.addEventListener('keydown', function (event) { key(event, tab); });
+      made.close.addEventListener('click', function () { close(tab); });
+      captions.set(tab, made);
+      return made;
+    }
+
+    /** The captions as the tabs are now, and which sheet is in front. */
+    function arrange() {
+      var tabs = control.Controls;
+      var front = control.Current;
+      captions.forEach(function (caption, tab) {
+        if (tabs.indexOf(tab) >= 0) return;
+        if (caption.item.parentNode) caption.item.parentNode.removeChild(caption.item);
+        captions.delete(tab);
+      });
+      tabs.forEach(function (tab, index) {
+        var caption = captionOf(tab);
+        if (list.children[index] !== caption.item) list.insertBefore(caption.item, list.children[index] || null);
+        var isFront = tab.Name === front;
+        var text = tab.Caption || tab.Name;
+        caption.item.hidden = !tab.Visible;
+        caption.item.classList.toggle('bs-front', isFront);
+        setAttribute(caption.item, 'data-tab', tab.Name);
+        setText(caption.label, text);
+        setAttribute(caption.button, 'title', tab.ToolTip);
+        caption.button.setAttribute('aria-selected', String(isFront));
+        caption.button.tabIndex = isFront ? 0 : -1;
+        caption.button.disabled = !usable(tab);
+        caption.mark.hidden = !tab.Marked;
+        caption.close.hidden = !tab.CanClose;
+        caption.close.disabled = !view.enabled(control);
+        setAttribute(caption.close, 'aria-label', 'Close ' + text);
+        // A tab behind the others stays drawn, so that it is as the user left it when it comes back.
+        var sheet = view.elementOf(tab);
+        if (sheet) sheet.classList.toggle('bs-behind', !isFront);
+      });
+    }
+
+    return { element: element, body: body, update: arrange, arrange: arrange };
+  }
+
+  function drawTab(control, view) {
+    var element = view.make('div', 'bs-tab-sheet');
+    element.setAttribute('role', 'tabpanel');
+    return { element: element, body: element, update: function () {} };
+  }
+
+  /**
+   * SplitPane: its two controls with a divider between them. The controls are in an element that
+   * makes no box of its own, so that they and the divider lie in one line, the divider in the middle.
+   */
+  function drawSplitPane(control, view) {
+    var element = view.make('div', 'bs-split');
+    var body = view.make('div', 'bs-split-panes');
+    var divider = view.make('div', 'bs-split-divider');
+    var drag = null;      // while the divider is dragged: where it was taken hold of
+    divider.setAttribute('role', 'separator');
+    divider.setAttribute('aria-label', 'Size of the panes');
+    element.appendChild(body);
+    element.appendChild(divider);
+
+    function isVertical() {
+      return control.Direction === 'Vertical';
+    }
+
+    function both() {
+      var panes = control.Controls;
+      return panes.length === 2 && panes[0].Visible && panes[1].Visible;
+    }
+
+    function arrange() {
+      var vertical = isVertical();
+      var two = both();
+      var sized = control.Sized === 'First' ? 0 : 1;
+      element.classList.toggle('bs-vertical', vertical);
+      // In a Layout the cell says how high it is; elsewhere its Height does, or it has a height to start with.
+      var inLayout = control._container && control._container._type.place;
+      if (!inLayout) element.style.height = size(control.Height) || '240px';
+      divider.hidden = !two;
+      divider.tabIndex = view.enabled(control) ? 0 : -1;
+      divider.setAttribute('aria-orientation', vertical ? 'horizontal' : 'vertical');
+      control.Controls.forEach(function (child, index) {
+        var pane = view.elementOf(child);
+        if (!pane) return;
+        var hasSize = two && index === sized;
+        pane.style.order = index === 0 ? '0' : '2';
+        pane.style.flex = hasSize ? '0 1 ' + size(control.Position) : '1 1 0';
+      });
+    }
+
+    /** Where the divider is now, from the start of the split pane. */
+    function offsetNow() {
+      var box = element.getBoundingClientRect();
+      var own = divider.getBoundingClientRect();
+      return isVertical() ? own.top - box.top : own.left - box.left;
+    }
+
+    /** Puts the divider at an offset, within what MinSize leaves, and says so in Position. */
+    function moveTo(offset) {
+      var box = element.getBoundingClientRect();
+      var own = divider.getBoundingClientRect();
+      var vertical = isVertical();
+      var whole = vertical ? box.height - own.height : box.width - own.width;
+      if (whole <= 0) return;
+      var least = Math.min(control.MinSize, whole / 2);
+      var wanted = control.Sized === 'First' ? offset : whole - offset;
+      var pixels = Math.max(least, Math.min(wanted, whole - least));
+      var all = vertical ? box.height : box.width;
+      // Who wrote a percentage gets one back, so that the panes go on following the window.
+      var position = typeof control.Position === 'string' ? Math.round(pixels / all * 1000) / 10 + '%' : Math.round(pixels);
+      view.apply(control, function () { control.Position = position; });
+    }
+
+    function finish() {
+      if (!drag) return;
+      var moved = drag.moved;
+      drag = null;
+      if (moved) view.raise(control, 'Resized');
+    }
+
+    divider.addEventListener('pointerdown', function (event) {
+      if (event.button !== 0 || !view.enabled(control)) return;
+      event.preventDefault();
+      divider.focus();
+      divider.setPointerCapture(event.pointerId);
+      drag = { from: isVertical() ? event.clientY : event.clientX, offset: offsetNow(), moved: false };
+    });
+    divider.addEventListener('pointermove', function (event) {
+      if (!drag) return;
+      var by = (isVertical() ? event.clientY : event.clientX) - drag.from;
+      if (!by && !drag.moved) return;
+      drag.moved = true;
+      moveTo(drag.offset + by);
+    });
+    divider.addEventListener('pointerup', finish);
+    divider.addEventListener('lostpointercapture', finish);
+    divider.addEventListener('keydown', function (event) {
+      var ways = isVertical() ? { ArrowUp: -1, ArrowDown: 1 } : { ArrowLeft: -1, ArrowRight: 1 };
+      var way = ways[event.key];
+      if (!way || !view.enabled(control)) return;
+      event.preventDefault();
+      moveTo(offsetNow() + way * 20);
+      view.raise(control, 'Resized');
+    });
+
+    return { element: element, body: body, update: arrange, arrange: arrange };
+  }
+
   /* ---- Drawers: the controls ------------------------------------------------------ */
 
   function drawLabel(control, view) {
@@ -740,6 +957,9 @@
   define('Column', drawColumn);
   define('Composite', drawComposite);
   define('Layout', drawLayout);
+  define('Tabs', drawTabs);
+  define('Tab', drawTab);
+  define('SplitPane', drawSplitPane);
   define('Label', drawLabel);
   define('TextBox', drawTextBox);
   define('NumberBox', drawNumberBox);

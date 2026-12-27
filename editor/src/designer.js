@@ -63,6 +63,7 @@ export function createDesigner(app, hooks, options = {}) {
   let timer = null;
   let seen = null;               // what the form was last drawn from; see snapshot
   let toolsShown = '';
+  const fronts = new Map();      // name of a Tabs control -> the tab of it that is shown in front here; the text does not say it
 
   /* ---- what is on screen ---------------------------------------------------------------------------- */
 
@@ -94,6 +95,57 @@ export function createDesigner(app, hooks, options = {}) {
   const typeOf = (entry) => (entry.isRoot ? form.name : entry.type);
   const aboutOf = (entry) => D.about(project(), typeOf(entry));
   const isSelected = (name) => selected.some((n) => same(n, name));
+
+  /** Whether a control that is drawn is of a type, or of one built on it. */
+  function isA(entry, typeName) {
+    return !!entry.control && entry.control._registry.interfaces.isA(entry.control.Type, typeName);
+  }
+
+  /**
+   * Brings a tab to the front, and every tab that holds a control, so that it is seen and can be
+   * laid out. A control that shows one of its controls at a time is drawn that way; which one is
+   * a matter of the drawing here, and nothing of it is written into the text.
+   */
+  function bringForward(entry) {
+    for (let at = entry; at; at = parentOf(at)) {
+      const holder = parentOf(at);
+      if (!holder || !isA(at, 'Tab') || !isA(holder, 'Tabs')) continue;
+      fronts.set(lower(holder.name), at.name);
+      try {
+        holder.control.Current = at.name;
+      } catch (error) {
+        // A tab that is written as not visible stays behind.
+      }
+    }
+  }
+
+  /** After the form was drawn anew: the tabs that were in front here are in front again. */
+  function restoreFronts() {
+    entries.forEach((entry) => {
+      const front = fronts.get(lower(entry.name));
+      if (!front || !isA(entry, 'Tabs')) return;
+      try {
+        entry.control.Current = front;
+      } catch (error) {
+        fronts.delete(lower(entry.name));
+      }
+    });
+  }
+
+  /** The tab whose caption lies at a point of the screen, or null. */
+  function tabAt(event) {
+    if (!drawn) return null;
+    const captions = Array.from(place.querySelectorAll('.bs-tab-caption'));
+    const under = captions.find((caption) => {
+      const box = caption.getBoundingClientRect();
+      const isIn = event.clientX >= box.left && event.clientX < box.right && event.clientY >= box.top && event.clientY < box.bottom;
+      return isIn && getComputedStyle(caption).visibility !== 'hidden';
+    });
+    if (!under) return null;
+    const tabs = drawn.view.controlAt(under);
+    const tab = tabs ? tabs.Controls.find((control) => control.Name === under.dataset.tab) : null;
+    return tab ? entries.find((entry) => entry.control === tab) || null : null;
+  }
 
   /** Whether a control is inside one of some others. */
   function isInside(entry, names) {
@@ -199,6 +251,7 @@ export function createDesigner(app, hooks, options = {}) {
         troubles.push(error.message);
       }
     }
+    restoreFronts();
     said.textContent = troubles[0] || '';
     said.title = troubles.join('\n');
     canvas.scrollTop = scroll.top;
@@ -289,6 +342,8 @@ export function createDesigner(app, hooks, options = {}) {
       build(read);
     }
     selected = selected.filter((n) => entryOf(n));
+    // What is selected is seen: a control just added to a tab behind the others brings its tab forward.
+    selected.forEach((n) => bringForward(entryOf(n)));
     drawMarks();
     drawSide();
   }
@@ -363,6 +418,7 @@ export function createDesigner(app, hooks, options = {}) {
 
   function select(names) {
     selected = names.filter((n, i) => entryOf(n) && names.findIndex((m) => same(m, n)) === i);
+    selected.forEach((n) => bringForward(entryOf(n)));
     drawMarks();
     drawSide();
     if (selected.length) reveal(selected[selected.length - 1]);
@@ -494,6 +550,8 @@ export function createDesigner(app, hooks, options = {}) {
   function rectOf(entry) {
     const rect = drawn && entry.control ? drawn.view.rectOf(entry.control) : null;
     if (!rect || (!rect.width && !rect.height)) return null;
+    // What is in a tab behind the others has a place and is not seen.
+    if (getComputedStyle(drawn.view.elementOf(entry.control)).visibility === 'hidden') return null;
     const box = pane.getBoundingClientRect();
     return { left: rect.left - box.left, top: rect.top - box.top, width: rect.width, height: rect.height };
   }
@@ -575,7 +633,10 @@ export function createDesigner(app, hooks, options = {}) {
     const kids = entries.filter((e) => e.isOwn && !e.isRoot && e.parent === holder.name && parentOf(e) === holder && !names.some((n) => same(n, e.name)))
       .map((entry) => ({ entry, rect: rectOf(entry) })).filter((kid) => kid.rect);
     if (!kids.length) return { kind: 'order', holder, before: '', mark: box, isBox: true };
-    const around = getComputedStyle(drawn.view.elementOf(kids[0].entry.control).parentElement);
+    // Where the holder's controls lie in an element that makes no box of its own, the one around it lays them out.
+    let layer = drawn.view.elementOf(kids[0].entry.control).parentElement;
+    if (getComputedStyle(layer).display === 'contents') layer = layer.parentElement;
+    const around = getComputedStyle(layer);
     const isAcross = /flex/.test(around.display) && /^row/.test(around.flexDirection);
     const next = kids.find((kid) => (isAcross
       ? at.y < kid.rect.top || (at.y < kid.rect.top + kid.rect.height && at.x < kid.rect.left + kid.rect.width / 2)
@@ -677,7 +738,8 @@ export function createDesigner(app, hooks, options = {}) {
     if (handle && selected.length === 1) {
       drag = { kind: 'size', handle, from: at, entry: entryOf(selected[0]), moved: false };
     } else {
-      const hit = entryAt(at);
+      // A caption of tabs stands for its tab: a press on it shows the tab and selects it.
+      const hit = tabAt(event) || entryAt(at);
       if (!hit) return;
       const isMany = event.ctrlKey || event.metaKey || event.shiftKey;
       const was = isSelected(hit.name);

@@ -13,7 +13,7 @@ const path = require('path');
 
 const F = require(path.join(__dirname, '..', 'forms.js'));
 
-const NAMES = ['FormPage', 'Panel', 'Row', 'Column', 'Composite', 'Layout', 'Label', 'TextBox', 'NumberBox', 'DateBox', 'Button', 'CheckBox', 'ComboBox', 'ListBox', 'Alert'];
+const NAMES = ['FormPage', 'Panel', 'Row', 'Column', 'Composite', 'Layout', 'Tabs', 'Tab', 'SplitPane', 'Label', 'TextBox', 'NumberBox', 'DateBox', 'Button', 'CheckBox', 'ComboBox', 'ListBox', 'Alert'];
 
 function setup() {
   const forms = F.create();
@@ -46,13 +46,20 @@ async function forEveryType(check) {
   }
 }
 
+/** A control of a type, named "one": alone, or inside what the type says it must be put in. */
+function one(controls, type) {
+  const placedIn = controls.describe(type.name).placedIn;
+  if (!placedIn || !placedIn.length) return controls.create(type.name, 'one');
+  return controls.create(placedIn[0], 'holder').Add(type.name, 'one');
+}
+
 /* ---- the palette ---- */
 
-test('the palette is the form and fourteen controls', function () {
+test('the palette is the form and seventeen controls', function () {
   const { controls } = setup();
   assert.deepEqual(controls.types().map(function (type) { return type.name; }), NAMES);
   assert.deepEqual(controls.types().filter(function (type) { return type.container; }).map(function (type) { return type.name; }),
-    ['FormPage', 'Panel', 'Row', 'Column', 'Composite', 'Layout']);
+    ['FormPage', 'Panel', 'Row', 'Column', 'Composite', 'Layout', 'Tabs', 'Tab', 'SplitPane']);
   assert.equal(controls.type('Composite').scope, true);
   controls.types().forEach(function (type) { assert.equal(type.owner, 'palette'); });
 });
@@ -61,7 +68,7 @@ test('the palette is the form and fourteen controls', function () {
 
 test('every control type conforms to its interface and has the shared members, with their defaults', async function () {
   await forEveryType(function (type, controls) {
-    const control = controls.create(type.name, 'one');
+    const control = one(controls, type);
     assert.deepEqual(controls.interfaces.check(type.name, control), []);
     assert.deepEqual([control.ToolTip, control.Tag, control.TabStop, control.Cell, control.X, control.Y, control.Height], ['', '', true, '', '', '', '']);
     if (type.name !== 'Column') assert.equal(control.Width, '');
@@ -81,7 +88,7 @@ test('every control type conforms to its interface and has the shared members, w
 
 test('every control type raises the shared events', async function () {
   await forEveryType(function (type, controls) {
-    const control = controls.create(type.name, 'one');
+    const control = one(controls, type);
     const seen = [];
     ['Click', 'DblClick', 'GotFocus', 'LostFocus'].forEach(function (event) {
       control.on(event, function () { seen.push(event); });
@@ -95,7 +102,7 @@ test('every control type raises the shared events', async function () {
 
 test('every control type announces Refresh and ScrollIntoView', async function () {
   await forEveryType(function (type, controls) {
-    const control = controls.create(type.name, 'one');
+    const control = one(controls, type);
     const seen = [];
     controls.on('change', function (c) { if (c === control) seen.push('change'); });
     controls.on('scroll', function (c) { if (c === control) seen.push('scroll'); });
@@ -471,4 +478,150 @@ test('Layout: a cell outside its columns is refused whatever the order things ar
   assert.throws(function () { layout.Columns = '*, *'; }, code('E_VALUE'));
   const second = page.Add('Layout', 'second', { Columns: '*' });
   assert.throws(function () { second.Add('Label', 'l2', { Cell: 'B1' }); }, code('E_VALUE'));
+});
+
+/* ---- Tabs and split panes ---- */
+
+test('Tabs: the tab in front, and what Current takes', function () {
+  const { controls, page } = setup();
+  const tabs = page.Add('Tabs', 'tabsMain');
+  assert.equal(tabs.Current, '', 'no tab, none in front');
+  const first = tabs.Add('Tab', 'tabFirst', { Caption: 'First' });
+  const second = tabs.Add('Tab', 'tabSecond');
+  const third = tabs.Add('Tab', 'tabThird', { Marked: true, CanClose: true });
+  assert.deepEqual([first.Caption, second.Caption, second.Marked, second.CanClose, third.Marked, third.CanClose], ['First', '', false, false, true, true]);
+  assert.equal(tabs.Current, 'tabFirst', 'the first is in front to begin with');
+
+  const changes = [];
+  controls.on('change', function (control, property) { if (control === tabs) changes.push(property); });
+  tabs.Current = 'TABSECOND';
+  assert.equal(tabs.Current, 'tabSecond', 'names ignore case');
+  assert.deepEqual(changes, ['Current'], 'whoever draws it is told');
+
+  assert.throws(function () { tabs.Current = 'tabNone'; }, /tabsMain\.Current must be the name of one of its visible tabs \(got "tabNone"\)/);
+  third.Visible = false;
+  assert.throws(function () { tabs.Current = 'tabThird'; }, code('E_VALUE'), 'a tab that is not visible cannot come to the front');
+  assert.equal(tabs.Current, 'tabSecond');
+
+  // The tab in front goes: the one that takes its place is in front.
+  second.Visible = false;
+  assert.equal(tabs.Current, 'tabFirst');
+  second.Visible = true;
+  third.Visible = true;
+  tabs.Current = 'tabSecond';
+  tabs.Remove('tabSecond');
+  assert.equal(tabs.Current, 'tabThird');
+  tabs.Remove('tabThird');
+  assert.equal(tabs.Current, 'tabFirst');
+  tabs.Remove('tabFirst');
+  assert.equal(tabs.Current, '');
+});
+
+test('Tabs hold only tabs, a Tab sits only in Tabs, and what is inside a tab is a member of the form', function () {
+  const { page } = setup();
+  const tabs = page.Add('Tabs', 'tabsMain');
+  assert.throws(function () { tabs.Add('Button', 'btnWrong'); }, /Tabs "tabsMain" can hold only tabs, not Button\. Put it in a Tab\./);
+  assert.throws(function () { page.Add('Tab', 'tabLoose'); }, /Tab "tabLoose" belongs in a Tabs control, not in FormPage "Lab"\./);
+  assert.throws(function () { page.Add('Panel', 'pnl').Add('Tab', 'tabLoose'); }, code('E_VALUE'));
+  assert.equal(page.Find('btnWrong'), null);
+  assert.equal(page.Find('tabLoose'), null, 'what was refused is not there');
+  const tab = tabs.Add('Tab', 'tabFirst');
+  const button = tab.Add('Button', 'btnGo');
+  assert.equal(page.btnGo, button);
+  assert.equal(button.Container, tab);
+  assert.equal(tab.Container, tabs);
+});
+
+test('Tabs raise TabChanged and TabClose to whoever listens', function () {
+  const { page } = setup();
+  const tabs = page.Add('Tabs', 'tabsMain');
+  tabs.Add('Tab', 'tabFirst');
+  const seen = [];
+  tabs.on('TabChanged', function () { seen.push('changed'); });
+  tabs.on('TabClose', function (name) { seen.push('close ' + name); });
+  tabs.fire('TabChanged');
+  tabs.fire('TabClose', 'tabFirst');
+  assert.deepEqual(seen, ['changed', 'close tabFirst']);
+  assert.equal(tabs.Controls.length, 1, 'the tab stays until a script removes it');
+});
+
+test('SplitPane: two controls and no more, and what Position takes', function () {
+  const { page } = setup();
+  const split = page.Add('SplitPane', 'splMain');
+  assert.deepEqual([split.Direction, split.Sized, split.Position, split.MinSize], ['Horizontal', 'First', '50%', 60]);
+  split.Add('Panel', 'pnlLeft');
+  split.Add('Panel', 'pnlRight');
+  assert.throws(function () { split.Add('Button', 'btnThird'); }, /SplitPane "splMain" holds two controls and is full\. To put more in a pane, put a container there\./);
+  assert.equal(split.Controls.length, 2);
+  split.Remove('pnlRight');
+  split.Add('Label', 'lblRight');
+
+  split.Position = 200;
+  assert.equal(split.Position, 200);
+  split.Position = ' 30 % ';
+  assert.equal(split.Position, '30%');
+  split.Position = '120';
+  assert.equal(split.Position, 120);
+  ['wide', '', '101%', -1, true, null, '10px'].forEach(function (value) {
+    assert.throws(function () { split.Position = value; }, /splMain\.Position must be a number of pixels, or a percentage such as "30%"/, String(value));
+  });
+  assert.equal(split.Position, 120, 'what was refused changed nothing');
+  assert.throws(function () { split.Direction = 'Diagonal'; }, code('E_VALUE'));
+  assert.throws(function () { split.Sized = 'Third'; }, code('E_VALUE'));
+  const seen = [];
+  split.on('Resized', function () { seen.push('resized'); });
+  split.fire('Resized');
+  assert.deepEqual(seen, ['resized']);
+});
+
+test('a script lays out tabs and a split pane in a Page block, and hears TabChanged', async function () {
+  const BasicScript = require(path.join(__dirname, '..', 'index.js'));
+  const forms = F.create();
+  const printed = [];
+  const runtime = forms.runtime({ host: { print: function (line) { printed.push(line); } } });
+  runtime.load(BasicScript.compile([
+    'Page Home',
+    '    Tabs tabsMain',
+    '        Tab tabNotes',
+    '            Caption = "Notes"',
+    '            SplitPane splNotes',
+    '                Position = "30%"',
+    '                ListBox lstNotes',
+    '                End ListBox',
+    '                TextBox txtNote',
+    '                End TextBox',
+    '            End SplitPane',
+    '        End Tab',
+    '        Tab tabLog',
+    '            CanClose = True',
+    '        End Tab',
+    '    End Tabs',
+    '',
+    '    Sub tabsMain_TabChanged()',
+    '        Debug.Print "front: " & tabsMain.Current',
+    '    End Sub',
+    '',
+    '    Sub tabsMain_TabClose(tab As String)',
+    '        tabsMain.Remove tab',
+    '        Debug.Print "closed " & tab & ", front: " & tabsMain.Current',
+    '    End Sub',
+    'End Page',
+    '',
+    'Public frmHome As Home',
+    '',
+    'Sub Main()',
+    '    Set frmHome = New Home',
+    '    frmHome.Show',
+    '    frmHome.tabsMain.Current = "tabLog"',
+    '    Debug.Print frmHome.tabsMain.Current; " "; frmHome.splNotes.Position; " "; frmHome.txtNote.Container.Name',
+    'End Sub'
+  ].join('\n'), { name: 'Home.bas' }));
+  await runtime.run();
+  await runtime.call('Main', []);
+  assert.deepEqual(printed, ['tabLog 30% splNotes']);
+  const home = runtime.hostObjectOf(await runtime.getVariable('frmHome'));
+  home.tabsMain.Current = 'tabNotes';
+  await home.tabsMain.fireAndWait('TabChanged');
+  await home.tabsMain.fireAndWait('TabClose', 'tabLog');
+  assert.deepEqual(printed.slice(1), ['front: tabNotes', 'closed tabLog, front: tabNotes']);
 });

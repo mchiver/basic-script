@@ -1,0 +1,216 @@
+'use strict';
+
+/*
+ * Tabs and split panes in the form designer and in a program that runs, in a real window. Needs a
+ * display, as designer.test.js does; without one the tests are skipped.
+ */
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const { ROOT } = require('./helpers.js');
+
+const hasDisplay = process.platform !== 'linux' || !!(process.env.DISPLAY || process.env.WAYLAND_DISPLAY);
+const skip = hasDisplay ? false : 'no display';
+
+const HOME = [
+  'Option Explicit',
+  '',
+  'Page Home',
+  '    Title = "Notes"',
+  '    Tabs tabsMain',
+  '        Tab tabNotes',
+  '            Caption = "Notes"',
+  '            TextBox txtNote',
+  '            End TextBox',
+  '        End Tab',
+  '        Tab tabLog',
+  '            Caption = "Log"',
+  '            Label lblLog',
+  '                Caption = "the log"',
+  '            End Label',
+  '        End Tab',
+  '    End Tabs',
+  '    SplitPane splMain',
+  '        Height = 120',
+  '        Label lblLeft',
+  '            Caption = "left"',
+  '        End Label',
+  '    End SplitPane',
+  '',
+  '    Sub tabsMain_TabChanged()',
+  '        Debug.Print "front " & tabsMain.Current',
+  '    End Sub',
+  'End Page',
+  ''
+].join('\n');
+
+const MAIN = 'Option Explicit\n\nSub Main()\n    Dim frm As Home\n    Set frm = New Home\n    frm.Show\nEnd Sub\n';
+
+let app;
+let page;
+let folder;
+let userData;
+
+test.before(async () => {
+  if (skip) return;
+  require('../tools/build.js');
+  const { _electron } = require('playwright-core');
+  folder = fs.mkdtempSync(path.join(os.tmpdir(), 'basic-tabs-'));
+  userData = fs.mkdtempSync(path.join(os.tmpdir(), 'basic-tabs-data-'));
+  fs.writeFileSync(path.join(folder, 'Home.bas'), HOME);
+  fs.writeFileSync(path.join(folder, 'Main.bas'), MAIN);
+  app = await _electron.launch({ executablePath: require('electron'), args: [ROOT, '--no-sandbox', '--disable-gpu', '--user-data-dir=' + userData] });
+  page = await app.firstWindow();
+  for (let i = 0; i < 100 && !(await page.evaluate(() => !!(window.app && window.app.program && window.app.docs))); i++) await page.waitForTimeout(100);
+  await page.evaluate((f) => app.openFolder(f), folder);
+  await page.evaluate((file) => app.openPath(file), path.join(folder, 'Home.bas'));
+  // Room for the form, and the side view with the toolbox, the controls and the properties.
+  await page.evaluate(() => { app.root.querySelector('#designer').style.width = '640px'; });
+  for (let i = 0; i < 60 && !(await page.evaluate(() => !!app.root.querySelector('.ds-place .bs-form'))); i++) await page.waitForTimeout(100);
+  await page.evaluate(() => app.command('view.form'));
+});
+
+test.after(async () => {
+  // A window with changed files asks what to do with them before it closes, and nobody is there to answer.
+  if (page) await page.evaluate(() => app.docs.forEach((d) => { d.savedDoc = d === app.active ? app.view.state.doc : d.state.doc; })).catch(() => {});
+  if (app) await app.close();
+  [folder, userData].forEach((dir) => dir && fs.rmSync(dir, { recursive: true, force: true }));
+});
+
+async function until(check, what, argument) {
+  const end = Date.now() + 6000;
+  for (;;) {
+    const got = await page.evaluate(check, argument);
+    if (got) return got;
+    if (Date.now() > end) assert.fail('Waited for ' + what);
+    await page.waitForTimeout(100);
+  }
+}
+
+const text = () => page.evaluate(() => app.view.state.doc.toString());
+/** The lines of the text between two marks, the marks left out. */
+const between = async (from, to) => (await text()).split(from)[1].split(to)[0].split('\n').map((line) => line.trim()).filter(Boolean);
+const selection = () => page.evaluate(() => app.designer.selection());
+/** Whether a control of the drawn form is to be seen: one in a tab behind the others is not. */
+const seen = (name) => page.evaluate((n) => {
+  const node = app.root.querySelector('.ds-place [data-name=' + n + ']');
+  return !!node && getComputedStyle(node).visibility === 'visible';
+}, name);
+/** A point inside something of the drawn form that a selector finds. */
+const pointOf = (selector) => page.evaluate((s) => {
+  const box = app.root.querySelector('.ds-place ' + s).getBoundingClientRect();
+  return { x: box.left + Math.min(12, box.width / 2), y: box.top + box.height / 2, box: { left: box.left, top: box.top, width: box.width, height: box.height } };
+}, selector);
+/** A point on a tool of the toolbox, brought into view first. */
+const tool = (type) => page.evaluate((t) => {
+  const node = app.root.querySelector('.ds-tool[data-type=' + t + ']');
+  node.scrollIntoView({ block: 'nearest' });
+  const box = node.getBoundingClientRect();
+  return { x: box.left + 10, y: box.top + box.height / 2 };
+}, type);
+const twice = (type) => page.evaluate((t) => app.root.querySelector('.ds-tool[data-type=' + t + ']').dispatchEvent(new MouseEvent('dblclick', { bubbles: true })), type);
+
+async function drag(from, to) {
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move((from.x + to.x) / 2, (from.y + to.y) / 2, { steps: 4 });
+  await page.mouse.move(to.x, to.y, { steps: 4 });
+  await page.waitForTimeout(60);
+  await page.mouse.up();
+  await page.waitForTimeout(150);
+}
+
+test('the designer shows the tab in front; a caption or a control chosen brings its tab forward, and the text stays as it is', { skip }, async () => {
+  await until(() => !!app.root.querySelector('.ds-place [data-name=tabsMain]'), 'the form to be drawn');
+  const tools = await page.evaluate(() => Array.from(app.root.querySelectorAll('.ds-tool')).map((t) => t.dataset.type));
+  ['Tabs', 'Tab', 'SplitPane'].forEach((type) => assert.ok(tools.includes(type), type + ' is in the toolbox'));
+  assert.deepStrictEqual([await seen('txtNote'), await seen('lblLog')], [true, false]);
+
+  const before = await text();
+  const caption = await pointOf('[data-tab=tabLog]');
+  await page.mouse.click(caption.x, caption.y);
+  await until(() => app.designer.selection()[0] === 'tabLog', 'the tab to be selected');
+  assert.deepStrictEqual([await seen('txtNote'), await seen('lblLog')], [false, true]);
+
+  // A control behind is not under the mouse: a click where the two sheets lie selects what is seen.
+  const sheet = await pointOf('[data-name=lblLog]');
+  await page.mouse.click(sheet.x, sheet.y);
+  await until(() => app.designer.selection()[0] === 'lblLog', 'the label in front to be selected');
+
+  // Chosen in the list of controls, a control in a tab behind comes forward with its tab.
+  await page.click('.ds-tree .row[data-name=txtNote]');
+  await until(() => app.designer.selection()[0] === 'txtNote', 'the text box to be selected');
+  assert.deepStrictEqual([await seen('txtNote'), await seen('lblLog')], [true, false]);
+  assert.strictEqual(await text(), before, 'which tab is in front here is not written');
+});
+
+test('controls go into the tab in front, a Tab only into Tabs, and a split pane takes two', { skip }, async () => {
+  const note = await pointOf('[data-name=txtNote]');
+  await drag(await tool('Button'), { x: note.x, y: note.box.top + note.box.height - 3 });
+  assert.deepStrictEqual(await between('Tab tabNotes', 'End Tab'), ['Caption = "Notes"', 'TextBox txtNote', 'End TextBox', 'Button btn1', 'Caption = "btn1"', 'End Button']);
+
+  // A new tab, by a double click with the tabs selected: it is in front, and stays there when the form is drawn again.
+  await page.click('.ds-tree .row[data-name=tabsMain]');
+  await twice('Tab');
+  await until(() => app.designer.selection()[0] === 'tab1', 'the new tab');
+  assert.deepStrictEqual(await between('End Label\n        End Tab', 'End Tabs'), ['Tab tab1', 'End Tab']);
+  assert.strictEqual(await seen('tab1'), true);
+  await twice('Label');
+  await until(() => app.designer.selection()[0] === 'lbl1', 'a label in the new tab');
+  assert.deepStrictEqual(await between('Tab tab1', 'End Tab'), ['Label lbl1', 'Caption = "lbl1"', 'End Label']);
+  assert.deepStrictEqual([await seen('lbl1'), await seen('txtNote')], [true, false]);
+
+  // A Tab is refused everywhere but in Tabs, and anything but a Tab is refused by Tabs itself.
+  const kept = await text();
+  const left = await pointOf('[data-name=lblLeft]');
+  await drag(await tool('Tab'), { x: left.x, y: left.y });
+  assert.strictEqual(await text(), kept, 'a tab let go over a split pane goes nowhere');
+  await page.click('.ds-tree .row[data-name=tabsMain]');
+  await twice('Button');
+  await until(() => app.designer.selection()[0] === 'btn2', 'the button');
+  assert.deepStrictEqual(await between('End Tabs', 'SplitPane splMain'), ['Button btn2', 'Caption = "btn2"', 'End Button'], 'after the tabs, not in them');
+
+  // The second control of a split pane, and no third.
+  await drag(await tool('CheckBox'), { x: left.box.left + left.box.width - 4, y: left.y });
+  assert.deepStrictEqual(await between('SplitPane splMain', 'End SplitPane'), ['Height = 120', 'Label lblLeft', 'Caption = "left"', 'End Label', 'CheckBox chk1', 'Caption = "chk1"', 'End CheckBox']);
+  await page.click('.ds-tree .row[data-name=splMain]');
+  await twice('Alert');
+  await until(() => app.designer.selection()[0] === 'alt1', 'the alert');
+  assert.deepStrictEqual((await between('End SplitPane', 'Sub tabsMain_TabChanged')).slice(0, 1), ['Alert alt1'], 'after the split pane, which is full');
+
+  // Position is set in the list of properties, and drawn.
+  await page.click('.ds-tree .row[data-name=splMain]');
+  await page.fill('.ds-prop[data-property=Position] input', '30%');
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(150);
+  assert.deepStrictEqual((await between('SplitPane splMain', 'Label lblLeft')), ['Height = 120', 'Position = "30%"']);
+  const sizes = await page.evaluate(() => {
+    const width = (name) => app.root.querySelector('.ds-place [data-name=' + name + ']').getBoundingClientRect().width;
+    return Math.round(width('lblLeft') / width('splMain') * 100);
+  });
+  assert.strictEqual(sizes, 30);
+});
+
+test('a program with tabs and a split pane runs: a caption chosen raises TabChanged', { skip }, async () => {
+  await page.evaluate(() => { app.command('run.start'); });
+  let form = null;
+  for (let i = 0; i < 80 && !form; i++) {
+    for (const each of app.windows()) {
+      if (each.url() === 'about:blank' && !each.isClosed() && await each.title().catch(() => '') === 'Notes') form = each;
+    }
+    if (!form) await page.waitForTimeout(100);
+  }
+  assert.ok(form, 'the form has a window');
+  await form.click('[data-tab=tabLog] .bs-tab-button');
+  await until(() => app.views.output.element.innerText.includes('front tabLog'), 'the event procedure to print');
+  const drawn = await form.evaluate(() => [
+    getComputedStyle(document.querySelector('[data-name=lblLog]')).visibility,
+    getComputedStyle(document.querySelector('[data-name=txtNote]')).visibility,
+    !!document.querySelector('[data-name=splMain] .bs-split-divider')
+  ]);
+  assert.deepStrictEqual(drawn, ['visible', 'hidden', true]);
+  await page.evaluate(() => { app.command('run.stop'); });
+  await until(() => !app.running, 'the program to stop');
+});

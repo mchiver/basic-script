@@ -25,6 +25,16 @@
       { type: 'Alert', name: 'altNext', Text: 'next free', Style: 'secondary' },
       { type: 'Button', name: 'btnExact', Caption: 'X = 70%, Y = 60', X: '70%', Y: 60 }
     ] },
+    Tabs: { controls: [
+      { type: 'Tab', name: 'tabFirst', Caption: 'First', controls: [{ type: 'Label', name: 'lblFirst', Caption: 'The sheet of the first tab.' }] },
+      { type: 'Tab', name: 'tabSecond', Caption: 'Second', Marked: true, controls: [{ type: 'TextBox', name: 'txtSecond', Label: 'What is typed here stays while the tab is behind' }] },
+      { type: 'Tab', name: 'tabThird', Caption: 'Closes', CanClose: true, controls: [{ type: 'Label', name: 'lblThird', Caption: 'Its close button raises TabClose.' }] }
+    ] },
+    Tab: { Caption: 'A tab', controls: [{ type: 'Label', name: 'lblIn', Caption: 'One sheet of a Tabs control.' }] },
+    SplitPane: { Position: '35%', Height: 140, controls: [
+      { type: 'Alert', name: 'altFirst', Text: 'Position = 35%', Style: 'secondary' },
+      { type: 'Alert', name: 'altSecond', Text: 'the rest; drag the divider', Style: 'secondary' }
+    ] },
     Label: { Caption: 'Some text' },
     TextBox: { Label: 'Name', Placeholder: 'Type here' },
     NumberBox: { Label: 'Amount', Value: 1234.5, NumberFormat: '#,##0.00' },

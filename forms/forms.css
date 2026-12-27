@@ -158,6 +158,148 @@
   min-width: 0;
 }
 
+/* ---- Tabs and split panes ---- */
+
+.bs-form .bs-tabs {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.bs-form .bs-tab-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  border-bottom: 1px solid var(--bs-line);
+}
+
+.bs-form .bs-tab-caption {
+  display: flex;
+  align-items: center;
+  margin-bottom: -1px;
+  border: 1px solid transparent;
+  border-radius: var(--bs-radius) var(--bs-radius) 0 0;
+}
+
+.bs-form .bs-tab-caption.bs-front {
+  border-color: var(--bs-line);
+  border-bottom-color: var(--bs-back);
+  background: var(--bs-back);
+}
+
+.bs-form .bs-tab-button {
+  padding: 6px 12px;
+  border: 0;
+  border-radius: var(--bs-radius) var(--bs-radius) 0 0;
+  background: none;
+  color: var(--bs-muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.bs-form .bs-front > .bs-tab-button {
+  color: var(--bs-text);
+  font-weight: 600;
+}
+
+.bs-form .bs-tab-button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.bs-form .bs-tab-button:focus-visible,
+.bs-form .bs-split-divider:focus-visible {
+  outline: 2px solid var(--bs-focus);
+  outline-offset: -2px;
+}
+
+.bs-form .bs-tab-mark {
+  margin-left: 6px;
+  color: var(--bs-primary);
+  font-size: 10px;
+}
+
+.bs-form .bs-tab-close {
+  margin-left: -6px;
+  padding: 0 8px 0 0;
+  border: 0;
+  background: none;
+  color: var(--bs-muted);
+  font: inherit;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.bs-form .bs-tab-close:hover {
+  color: var(--bs-danger);
+}
+
+/* The sheets lie in one cell, one over the other, so that the tabs are as high as the highest of them. */
+.bs-form .bs-tab-sheets {
+  display: grid;
+  flex: 1 1 auto;
+  min-height: 0;
+  padding-top: var(--bs-gap);
+}
+
+.bs-form .bs-tab-sheet {
+  grid-area: 1 / 1;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--bs-gap);
+  min-width: 0;
+}
+
+.bs-form .bs-tab-sheet.bs-behind {
+  visibility: hidden;
+}
+
+.bs-form .bs-split {
+  display: flex;
+  min-width: 0;
+  min-height: 60px;
+}
+
+.bs-form .bs-split.bs-vertical {
+  flex-direction: column;
+}
+
+.bs-form .bs-split-panes {
+  display: contents;
+}
+
+.bs-form .bs-split-panes > .bs-control {
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+}
+
+.bs-form .bs-split-divider {
+  order: 1;
+  flex: 0 0 9px;
+  padding: 0 4px;
+  background: var(--bs-line);
+  background-clip: content-box;
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.bs-form .bs-split.bs-vertical > .bs-split-divider {
+  padding: 4px 0;
+  cursor: row-resize;
+}
+
+.bs-form .bs-split-divider:hover {
+  background-color: var(--bs-focus);
+}
+
+.bs-form .bs-layout > .bs-tabs,
+.bs-form .bs-layout > .bs-split {
+  align-self: stretch;
+}
+
 /* On a narrow form the columns of a Row, and the cells of a Layout that says Stack, go one below the other. */
 @container (max-width: 520px) {
   .bs-form .bs-row > .bs-column {
@@ -385,8 +527,16 @@
 .bs-form.bs-design .bs-row:empty,
 .bs-form.bs-design .bs-column:empty,
 .bs-form.bs-design .bs-composite:empty,
-.bs-form.bs-design .bs-layout:empty {
+.bs-form.bs-design .bs-layout:empty,
+.bs-form.bs-design .bs-tab-sheet:empty,
+.bs-form.bs-design .bs-tab-sheets:empty {
   min-height: 32px;
   border: 1px dashed var(--bs-line);
   border-radius: var(--bs-radius);
+}
+
+/* A split pane has no line of its own; a designer shows where it is. */
+.bs-form.bs-design .bs-split {
+  outline: 1px dashed var(--bs-line);
+  outline-offset: -1px;
 }

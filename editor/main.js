@@ -188,6 +188,8 @@ function menu() {
     {
       label: '&File', submenu: [
         item('&New File', 'file.new', 'CmdOrCtrl+N'),
+        item('New For&m…', 'form.new'),
+        item('New Con&trol…', 'control.new'),
         item('&Open File…', 'file.open', 'CmdOrCtrl+O'),
         item('Open &Folder…', 'folder.open', 'CmdOrCtrl+Alt+O'),
         { type: 'separator' },

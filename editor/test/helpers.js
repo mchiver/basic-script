@@ -14,7 +14,7 @@ require(path.join(ROOT, '..', 'forms.js'));               // the forms runtime, 
 function loadLanguageService() {
   if (BasicScript.Project) return BasicScript;
   const root = { BasicScript };
-  ['help', 'outline', 'assist', 'writing', 'refactor'].forEach(function (name) {
+  ['help', 'outline', 'assist', 'writing', 'refactor', 'design'].forEach(function (name) {
     const file = path.join(ROOT, 'lang', name + '.js');
     vm.compileFunction(fs.readFileSync(file, 'utf8'), ['globalThis'], { filename: file }).call(root, root);
   });

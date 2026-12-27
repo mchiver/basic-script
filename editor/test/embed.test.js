@@ -43,7 +43,7 @@ const shown = (selector) => page.evaluate((s) => Array.from(window.small.app.roo
 
 test('parts that are switched off are not drawn, and cannot be opened', { skip }, async () => {
   await page.evaluate(async () => {
-    window.small = await window.embed({ parts: { explorer: false, search: false, outline: false, reference: false, run: false, status: false, tabs: false } });
+    window.small = await window.embed({ parts: { explorer: false, search: false, outline: false, reference: false, design: false, run: false, status: false, tabs: false } });
     window.small.app.command('file.new');
     ['view.explorer', 'view.debug', 'run.start', 'debug.toggle'].forEach((c) => window.small.app.command(c));
   });

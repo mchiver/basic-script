@@ -53,6 +53,8 @@ const runtime = forms.runtime({ maxSteps: 1000000 });
 - `BasicScript.forms.draw(form, place)` draws any form in any place and gives its view; `view.remove()` takes it away. With `{ design: true }` the form is drawn for a designer: nothing on it can be used and no event is raised.
 - How a control type is drawn is said with `BasicScript.forms.drawers.define(typeName, function (control, view) { ... })`; the head of `forms/view.js` says what the function gives. A type that says nothing is drawn as the type it is based on.
 
+The Studio lays a form out with the mouse (`editor/README.md`): it draws the block's controls this way, for a designer, and writes what is done into the text. A control type may say how the names of new controls of it begin, with `prefix` in its `designer` part.
+
 Windows for forms, and a form shown modal, are not there yet.
 
 

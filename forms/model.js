@@ -30,7 +30,7 @@
  *     place:      { measures: ['Cell', 'X'], check: function (container, child) { ... } },
  *                                                      // a container that uses its children's place; see forms/palette.js
  *     designer:   { group: 'Buttons', icon: '...', defaultEvent: 'Click', defaultProperty: 'Caption',
- *                   contains: ['Column'], placedIn: ['Row'], atMost: 2 }       // all optional; see ControlRegistry.describe
+ *                   contains: ['Column'], placedIn: ['Row'], atMost: 2, prefix: 'btn' }   // all optional; see ControlRegistry.describe
  *   }
  *
  * A property may also give  group  and  editor  for a designer's list of properties.
@@ -1254,7 +1254,7 @@
   BASE_INTERFACES[2].properties.Modified = { type: 'Boolean', readOnly: true, description: 'Whether the content differs from what it was at the last Reset.' };
 
   var TYPE_KEYS = ['name', 'extends', 'description', 'properties', 'methods', 'events', 'init', 'scope', 'holds', 'place', 'designer'];
-  var DESIGNER_KEYS = ['group', 'icon', 'defaultEvent', 'defaultProperty', 'contains', 'placedIn', 'atMost'];
+  var DESIGNER_KEYS = ['group', 'icon', 'prefix', 'defaultEvent', 'defaultProperty', 'contains', 'placedIn', 'atMost'];
 
   /** Checks what a type says about itself for a designer, and completes it with what its base type says. */
   function normaliseDesigner(where, spec, baseType, properties, events) {
@@ -1464,6 +1464,7 @@
     /**
      * What a designer needs to know of a type, with plain defaults for what the type does not say:
      *   group, icon          where it is in the toolbox ("Other" when not said), and its picture
+     *   prefix               how a designer begins the names of new controls of the type, or ""
      *   defaultEvent         the event a double-click opens
      *   defaultProperty      the property that typing on it changes, or ""
      *   contains, placedIn   types it may hold, and types it may be put in; null means any
@@ -1485,6 +1486,7 @@
         container: type.container,
         group: designer.group || 'Other',
         icon: designer.icon || '',
+        prefix: designer.prefix || '',
         defaultEvent: designer.defaultEvent || (isInput ? 'Change' : 'Click'),
         defaultProperty: designer.defaultProperty || '',
         contains: type.container ? designer.contains || null : type.holds || [],

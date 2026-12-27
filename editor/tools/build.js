@@ -25,7 +25,7 @@ const ROOT = path.resolve(__dirname, '..');
 const DIST = path.join(ROOT, 'renderer', 'dist');
 const BASIC = require(path.join(ROOT, '..', 'index.js'));
 const FORMS = require(path.join(ROOT, '..', 'forms.js'));
-const LANG = ['help', 'outline', 'assist', 'writing', 'refactor'];
+const LANG = ['help', 'outline', 'assist', 'writing', 'refactor', 'design'];
 
 function join(files) {
   return files.map(function (file) { return fs.readFileSync(file, 'utf8'); }).join('\n;\n');

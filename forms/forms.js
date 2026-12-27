@@ -243,7 +243,7 @@
           open: isPage || type.scope, isPage: isPage,
           container: type.container, contains: about.contains, placedIn: about.placedIn, atMost: about.atMost,
           places: about.places, measures: about.measures,
-          group: about.group, icon: about.icon, defaultEvent: about.defaultEvent, defaultProperty: about.defaultProperty,
+          group: about.group, icon: about.icon, prefix: about.prefix, defaultEvent: about.defaultEvent, defaultProperty: about.defaultProperty,
           members: interfaces.members(type.name).map(function (m) {
             return described(m, m.kind === 'property' && properties.get(m.name));
           })

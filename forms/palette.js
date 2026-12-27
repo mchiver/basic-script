@@ -75,7 +75,7 @@
     name: 'Row',
     extends: 'Container',
     description: 'Lays its controls out side by side; they wrap on narrow screens.',
-    designer: { group: 'Containers', icon: 'row' }
+    designer: { group: 'Containers', icon: 'row', prefix: 'row' }
   };
 
   var Column = {
@@ -85,7 +85,7 @@
     properties: {
       Width: { type: 'Integer', default: 0, group: 'Place', description: 'In twelfths of the row, 1 to 12; 0 shares the space evenly.' }
     },
-    designer: { group: 'Containers', icon: 'column', placedIn: ['Row'] }
+    designer: { group: 'Containers', icon: 'column', prefix: 'col', placedIn: ['Row'] }
   };
 
   var Composite = {
@@ -224,7 +224,7 @@
       },
       Stack: { type: 'Boolean', default: true, group: 'Layout', description: 'Whether the cells are put one below the other on a narrow screen.' }
     },
-    designer: { group: 'Containers', icon: 'layout', defaultProperty: 'Columns' },
+    designer: { group: 'Containers', icon: 'layout', prefix: 'lay', defaultProperty: 'Columns' },
     place: {
       /** The properties of a control in a Layout that say where it is. */
       measures: ['Cell', 'X', 'Y', 'Width', 'Height'],
@@ -314,7 +314,7 @@
       Increment: { type: 'Double', default: 1, group: 'Input', description: 'What the arrow keys add or take off.' },
       NumberFormat: { type: 'String', default: '', group: 'Appearance', description: 'How the number is shown when the user is not in the box, in the patterns of the function Format, such as "#,##0.00".' }
     },
-    designer: { group: 'Standard', icon: 'numberbox', defaultProperty: 'Value' },
+    designer: { group: 'Standard', icon: 'numberbox', prefix: 'num', defaultProperty: 'Value' },
     init: function (control) {
       control._number = undefined;
       control._entry = '';          // as typed
@@ -356,7 +356,7 @@
       Min: F.limitProperty('Min', function () { return 'Date'; }, 'The first date allowed; "" for no limit.'),
       Max: F.limitProperty('Max', function () { return 'Date'; }, 'The last date allowed; "" for no limit.')
     },
-    designer: { group: 'Standard', icon: 'datebox', defaultProperty: 'Value' },
+    designer: { group: 'Standard', icon: 'datebox', prefix: 'dat', defaultProperty: 'Value' },
     init: function (control) {
       control._date = undefined;
       control._unfinished = false;  // the user has filled in only a part of the date
@@ -394,7 +394,7 @@
       Value: { type: 'Boolean', default: false, group: 'Content', description: 'True when ticked.' }
     },
     events: { Click: [] },
-    designer: { group: 'Standard', icon: 'checkbox', defaultEvent: 'Click', defaultProperty: 'Caption' }
+    designer: { group: 'Standard', icon: 'checkbox', prefix: 'chk', defaultEvent: 'Click', defaultProperty: 'Caption' }
   };
 
   /** The members a ComboBox and a ListBox share, named as in Visual Basic. */
@@ -507,7 +507,7 @@
       Text: { type: 'String', default: '', group: 'Content', editor: 'multiline', description: 'The message.' },
       Style: { type: 'String', default: 'info', group: 'Appearance', choices: STYLES, description: 'The colour.' }
     },
-    designer: { group: 'Standard', icon: 'alert', defaultProperty: 'Text' }
+    designer: { group: 'Standard', icon: 'alert', prefix: 'alt', defaultProperty: 'Text' }
   };
 
   F.PAGE = PAGE;

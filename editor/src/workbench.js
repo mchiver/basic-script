@@ -38,9 +38,11 @@ import { hostLink } from './host-link.js';
 import { pageLink } from './page-link.js';
 import { Program } from './program.js';
 import { Lists } from './lists.js';
+import { createDesigner } from './designer.js';
 import { el, createPopups } from './ui.js';
 import { SCHEMA, loadSettings, saveSettings } from './settings.js';
 import styles from './workbench.css';
+import formStyles from '../../forms/forms.css';
 import { explorerView, searchView, outlineView, referenceView, referencesView, debugView, problemsView, outputView, welcome, symbolsOf, baseName } from './views.js';
 
 const B = globalThis.BasicScript;
@@ -53,7 +55,12 @@ const MARKUP = `
 <main id="main">
   <div id="tabs" role="tablist"></div>
   <div id="lists"></div>
-  <div id="editor"></div>
+  <div id="work">
+    <div id="editor"></div>
+    <button id="design-open" title="Show the form" aria-label="Show the form" hidden>Form</button>
+    <div id="splitter-design" class="splitter" role="separator" hidden></div>
+    <section id="designer" aria-label="Form" hidden></section>
+  </div>
   <div id="welcome" hidden></div>
   <div id="splitter-panel" class="splitter horizontal" role="separator"></div>
   <section id="panel"></section>
@@ -62,10 +69,11 @@ const MARKUP = `
 `;
 
 /** The parts an application can switch off. */
-export const PARTS = ['explorer', 'search', 'outline', 'reference', 'problems', 'output', 'debug', 'references', 'tabs', 'lists', 'status', 'run'];
+export const PARTS = ['explorer', 'search', 'outline', 'reference', 'design', 'problems', 'output', 'debug', 'references', 'tabs', 'lists', 'status', 'run'];
 
 /* The part a command belongs to. A command that is not here is always there. */
 const PART_OF = {
+  'view.form': 'design', 'view.designer': 'design', 'form.new': 'design', 'control.new': 'design',
   'view.explorer': 'explorer', 'search.files': 'search', 'view.outline': 'outline', 'view.reference': 'reference', 'help.reference': 'reference',
   'view.problems': 'problems', 'run.check': 'problems', 'view.output': 'output', 'output.clear': 'output', 'view.references': 'references', 'go.references': 'references',
   'view.debug': 'debug', 'debug.stepOver': 'debug', 'debug.stepInto': 'debug', 'debug.stepOut': 'debug', 'debug.continue': 'debug', 'debug.pause': 'debug',
@@ -92,7 +100,7 @@ export function createWorkbench(root, platform, options = {}) {
   const parts = options.parts || {};
   Object.keys(parts).forEach((name) => { if (!PARTS.includes(name)) throw new Error('The workbench has no part "' + name + '". It has: ' + PARTS.join(', ') + '.'); });
   const on = (name) => parts[name] !== false && (name !== 'debug' || parts.run !== false);
-  const SIDES = ['explorer', 'search', 'outline', 'reference'].filter(on);
+  const SIDES = ['explorer', 'search', 'outline', 'reference', 'design'].filter(on);
   const PANELS = ['problems', 'output', 'debug', 'references'].filter(on);
   const allowed = (id) => (id === 'view.sidebar' ? SIDES.length > 0 : !PART_OF[id] || on(PART_OF[id]));
 
@@ -100,7 +108,10 @@ export function createWorkbench(root, platform, options = {}) {
   const shadow = root.attachShadow({ mode: 'open' });
   const sheet = new CSSStyleSheet();
   sheet.replaceSync(styles);
-  shadow.adoptedStyleSheets = [sheet];
+  /* The look of the forms the designer draws: every rule of it is under the class of a form. */
+  const formSheet = new CSSStyleSheet();
+  formSheet.replaceSync(formStyles);
+  shadow.adoptedStyleSheets = [sheet, formSheet];
   const frame = el('div', { class: 'bsw' });
   shadow.append(frame);
   const popups = createPopups(frame);
@@ -133,6 +144,7 @@ export function createWorkbench(root, platform, options = {}) {
       active: app.launched ? was.active : app.active && app.active.path,
       side: app.side, sideOpen: !$('sidebar').hidden, panel: app.panel, panelOpen: !$('panel').hidden,
       sideWidth: $('sidebar').offsetWidth, panelHeight: $('panel').offsetHeight,
+      designOpen: app.designer ? app.designer.isOpen() : was.designOpen, designWidth: $('designer').offsetWidth || was.designWidth,
       breakpoints: !on('debug') ? was.breakpoints : Object.fromEntries(Array.from(app.breakpoints).filter(([key]) => !/^untitled/.test(key)))
     };
     return saveSettings(host, app.store);
@@ -187,6 +199,7 @@ export function createWorkbench(root, platform, options = {}) {
     app.active = doc;
     $('welcome').hidden = !!doc;
     $('editor').hidden = !doc;
+    $('work').hidden = !doc;
     $('lists').hidden = !doc || !on('lists');
     if (doc) {
       app.view.setState(doc.state);
@@ -203,6 +216,7 @@ export function createWorkbench(root, platform, options = {}) {
     drawTabs();
     drawStatus();
     refreshView('outline');
+    if (app.designer) app.designer.refresh();
     platform.setTitle((doc ? doc.name + ' — ' : '') + 'BasicScript Editor');
     persistSoon();
   }
@@ -355,6 +369,37 @@ export function createWorkbench(root, platform, options = {}) {
     app.docs.push(doc);
     activate(doc);
     return doc;
+  }
+
+  /**
+   * A new Page or Control block, by a name that is asked for: at the end of the BASIC file on screen,
+   * or in a new file where there is none. The cursor goes into it, so the designer shows it.
+   */
+  async function newBlock(kind) {
+    const isForm = kind === 'Page';
+    const answer = await quickPick({ items: [], free: 'always', title: isForm ? 'New form' : 'New control', placeholder: 'Name, for example ' + (isForm ? 'Home' : 'AddressBox') });
+    const name = answer && answer.value ? answer.value.trim() : '';
+    if (!name) return;
+    if (!/^[A-Za-z][A-Za-z0-9_]*$/.test(name) || B.isKeyword(name)) return toast('A name begins with a letter, holds letters, digits and "_", and is no word of the language.');
+    if (app.program.project.typeSymbol(name)) return toast('The name "' + name + '" is already used in the program.');
+    const block = kind + ' ' + name + '\nEnd ' + kind + '\n';
+    const doc = app.active;
+    if (doc && doc.basic && !app.view.state.readOnly) {
+      const state = app.view.state;
+      const text = state.doc.toString();
+      // A blank line stands between the block and what is above it.
+      let lead = '\n\n';
+      if (text === '' || /\n\n$/.test(text)) lead = '';
+      else if (/\n$/.test(text)) lead = '\n';
+      app.view.dispatch({ changes: { from: state.doc.length, insert: lead + block }, selection: { anchor: state.doc.length + lead.length }, userEvent: 'design', scrollIntoView: true });
+    } else {
+      const head = 'Option Explicit\n\n';
+      newFile(head + block);
+      app.view.dispatch({ selection: { anchor: head.length } });
+    }
+    if (!app.designer) return;
+    if (app.designer.isOpen()) app.designer.refresh();
+    else app.designer.setOpen(true);
   }
 
   /** Writes the file; true if it was saved. */
@@ -614,7 +659,8 @@ export function createWorkbench(root, platform, options = {}) {
     { id: 'explorer', title: 'Explorer', path: 'M3 6h7l2 2h9v11H3z' },
     { id: 'search', title: 'Search', path: 'M10 4a6 6 0 104 10.5l5 5 1.5-1.5-5-5A6 6 0 0010 4z' },
     { id: 'outline', title: 'Outline', path: 'M4 5h16v2H4zM8 11h12v2H8zM12 17h8v2h-8z' },
-    { id: 'reference', title: 'Reference', path: 'M5 3h12a2 2 0 012 2v16H7a2 2 0 01-2-2zM7 17v2h10V5H7z' }
+    { id: 'reference', title: 'Reference', path: 'M5 3h12a2 2 0 012 2v16H7a2 2 0 01-2-2zM7 17v2h10V5H7z' },
+    { id: 'design', title: 'Form', path: 'M3 4h18v16H3zM5 8v10h14V8zM7 10h6v2H7zM7 14h4v2H7zM15 14h2v2h-2z' }
   ];
 
   function drawActivity() {
@@ -1018,6 +1064,8 @@ export function createWorkbench(root, platform, options = {}) {
 
   const COMMANDS = {
     'file.new': { title: 'File: New File', key: 'Ctrl+N', run: () => newFile() },
+    'form.new': { title: 'File: New Form…', run: () => newBlock('Page') },
+    'control.new': { title: 'File: New Control…', run: () => newBlock('Control') },
     'file.open': { title: 'File: Open File…', key: 'Ctrl+O', run: async () => { for (const p of await host.chooseFiles()) await openPath(p); } },
     'folder.open': { title: 'File: Open Folder…', key: 'Ctrl+Alt+O', run: async () => { const f = await host.chooseFolder(); if (f) await openFolder(f); } },
     'file.save': { title: 'File: Save', key: 'Ctrl+S', run: () => save(app.active) },
@@ -1036,7 +1084,7 @@ export function createWorkbench(root, platform, options = {}) {
     'go.line': { title: 'Go: Go to Line…', key: 'Ctrl+G', run: goToLine },
     'go.symbol': { title: 'Go: Go to Symbol in File…', key: 'Ctrl+Shift+O', run: goToSymbol },
     'go.definition': { title: 'Go: Go to Definition', key: 'F12', run: () => view() && app.kit.goToDefinition(app.view, app.view.state.selection.main.head) },
-    'edit.rename': { title: 'Edit: Rename Symbol…', key: 'F2', run: renameSymbol },
+    'edit.rename': { title: 'Edit: Rename Symbol…', key: 'F2', run: () => (app.designer && app.designer.hasFocus() ? app.designer.rename() : renameSymbol()) },
     'go.references': { title: 'Go: Find All References', key: 'Shift+F12', run: findReferences },
     'view.references': { title: 'View: Show References', run: () => showPanel('references', true) },
     'go.file': { title: 'Go: Go to File…', key: 'Ctrl+P', run: goToFile },
@@ -1060,6 +1108,8 @@ export function createWorkbench(root, platform, options = {}) {
     'view.explorer': { title: 'View: Show Explorer', key: 'Ctrl+Shift+E', run: () => showSide('explorer', true) },
     'view.outline': { title: 'View: Show Outline', key: 'Ctrl+Shift+U', run: () => showSide('outline', true) },
     'view.reference': { title: 'View: Show Reference', key: 'Ctrl+Shift+R', run: () => showSide('reference', true) },
+    'view.form': { title: 'View: Show Form (Toolbox, Controls, Properties)', run: () => showSide('design', true) },
+    'view.designer': { title: 'View: Toggle Form Designer', run: () => app.designer.setOpen(!app.designer.isOpen()) },
     'view.problems': { title: 'View: Show Problems', key: 'Ctrl+Shift+M', run: () => showPanel('problems', true) },
     'view.output': { title: 'View: Show Output', key: 'Ctrl+Shift+Y', run: () => showPanel('output', true) },
     'view.sidebar': { title: 'View: Toggle Sidebar', key: 'Ctrl+B', run: () => showSide(app.side, $('sidebar').hidden) },
@@ -1161,6 +1211,7 @@ export function createWorkbench(root, platform, options = {}) {
       refreshSoon('outline');
     } else if (update.selectionSet) {
       app.lists.draw();
+      if (app.designer) app.designer.moved();
     }
     if (update.docChanged || update.selectionSet) drawStatus();
   }
@@ -1200,6 +1251,23 @@ export function createWorkbench(root, platform, options = {}) {
     app.views = { explorer: explorerView(app), search: searchView(app), outline: outlineView(app), reference: referenceView(app), problems: problemsView(app), output: outputView(app), references: referencesView(app), debug: debugView(app) };
 
     const session = app.store.session || {};
+    if (on('design')) {
+      // The form designer: the form beside the code, and its side view. It follows the program, whoever changes it.
+      app.designer = createDesigner(app, {
+        shown: (isShown, isFolded) => { $('designer').hidden = !isShown; $('splitter-design').hidden = !isShown; $('design-open').hidden = !isFolded; },
+        showSide: () => { if (!$('sidebar').hidden) showSide('design', true); },
+        persist: persistSoon
+      }, { open: session.designOpen !== false });
+      app.views.design = app.designer.side;
+      $('designer').append(app.designer.element);
+      $('design-open').addEventListener('click', () => app.designer.setOpen(true));
+      app.program.on(() => app.designer.soon());
+      if (session.designWidth) $('designer').style.width = session.designWidth + 'px';
+      splitter($('splitter-design'), (e) => {
+        const box = $('work').getBoundingClientRect();
+        $('designer').style.width = Math.max(200, Math.min(box.width - 200, box.right - e.clientX)) + 'px';
+      });
+    }
     app.breakpoints = new Map(on('debug') ? Object.entries(session.breakpoints || {}) : []);
     app.side = SIDES.includes(session.side) ? session.side : SIDES[0];
     app.panel = [session.panel, 'output'].find((id) => PANELS.includes(id)) || PANELS[0];

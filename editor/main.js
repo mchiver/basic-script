@@ -137,6 +137,14 @@ function register() {
   ipcMain.handle('pipe:connect', function () { return connectPipe(); });
   ipcMain.on('pipe:send', function (event, message) { if (pipe) pipe.write(JSON.stringify(message) + '\n'); });
   ipcMain.on('pipe:close', function () { if (pipe) pipe.end(); });
+  ipcMain.handle('run:start', function () { return startProgram(); });
+  ipcMain.on('run:in', function (event, message) {
+    if (runWindow && win && event.sender === win.webContents) runWindow.webContents.send('run:in', message);
+  });
+  ipcMain.on('run:out', function (event, message) {
+    if (runWindow && event.sender === runWindow.webContents) toWindow('run:out', message);
+  });
+  ipcMain.on('run:stop', function () { endProgram(); });
   ipcMain.on('app:close-ok', function () {
     closing = true;
     if (win) win.close();
@@ -170,6 +178,55 @@ function connectPipe() {
     toWindow('pipe:closed');
   });
   return true;
+}
+
+/* ---- a program with forms ------------------------------------------------------------- */
+
+let runWindow = null;        // the window a program with forms runs in; never shown
+let formWindows = [];        // the windows of its forms
+
+/** Ends the program: its window goes, and its forms' windows with it. */
+function endProgram() {
+  const ending = runWindow;
+  const forms = formWindows;
+  runWindow = null;
+  formWindows = [];
+  forms.forEach(function (form) { if (!form.isDestroyed()) form.destroy(); });
+  if (ending && !ending.isDestroyed()) ending.destroy();
+}
+
+/** Starts the window a program with forms runs in; the promise is kept when it can take the program. */
+function startProgram() {
+  endProgram();
+  const running = runWindow = new BrowserWindow({
+    show: false, title: 'BasicScript program',
+    webPreferences: { preload: path.join(__dirname, 'run-preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: false, backgroundThrottling: false }
+  });
+  // The only windows it may open are those of its forms: empty pages, which it draws in.
+  running.webContents.setWindowOpenHandler(function (details) {
+    if (details.url !== 'about:blank') return { action: 'deny' };
+    return {
+      action: 'allow',
+      overrideBrowserWindowOptions: { show: true, autoHideMenuBar: true, minWidth: 200, minHeight: 120, webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: false } }
+    };
+  });
+  running.webContents.on('did-create-window', function (form) {
+    form.removeMenu();
+    formWindows.push(form);
+    form.webContents.setWindowOpenHandler(function () { return { action: 'deny' }; });
+    form.webContents.on('will-navigate', function (event) { event.preventDefault(); });
+    form.on('closed', function () { formWindows = formWindows.filter(function (other) { return other !== form; }); });
+  });
+  running.webContents.on('will-navigate', function (event) { event.preventDefault(); });
+  running.webContents.on('render-process-gone', function () {
+    if (runWindow !== running) return;
+    toWindow('run:out', { type: 'failed', kind: 'other', errors: [{ message: 'The window the program ran in was lost.' }] });
+    endProgram();
+  });
+  return new Promise(function (resolve, reject) {
+    running.webContents.once('did-finish-load', function () { resolve(true); });
+    running.loadFile(path.join(__dirname, 'renderer', 'run.html')).catch(reject);
+  });
 }
 
 /* ---- window and menu ------------------------------------------------------------------ */
@@ -309,7 +366,7 @@ function open() {
     event.preventDefault();
     send('app.closing');
   });
-  win.on('closed', function () { win = null; });
+  win.on('closed', function () { win = null; endProgram(); });
   // Links never take the editor's window anywhere.
   win.webContents.setWindowOpenHandler(function (details) {
     if (/^https?:/.test(details.url)) shell.openExternal(details.url);

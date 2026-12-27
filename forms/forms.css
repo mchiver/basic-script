@@ -4,7 +4,7 @@
  *
  * Every rule is under .bs-form, the class of a form's element, so that the page around a
  * form and the form do not restyle each other. The look is plain, and light or dark as the
- * computer is set. The colours are the variables at the top: a page that wants another look
+ * computer is set, or as data-theme="light" or "dark" on an element around the form says. The colours are the variables at the top: a page that wants another look
  * sets them on .bs-form after this file.
  */
 
@@ -56,6 +56,45 @@
     --bs-dark: #111317;
     --bs-on-light: #e6e8eb;
   }
+}
+
+/* A page that has a theme of its own says so on the form's place or above it, and the computer's setting is not asked. */
+[data-theme="dark"] .bs-form {
+  color-scheme: dark;
+  --bs-text: #e6e8eb;
+  --bs-muted: #9aa3b2;
+  --bs-back: #1e2025;
+  --bs-field: #2a2d34;
+  --bs-line: #4a4f5a;
+  --bs-focus: #7aa5ff;
+  --bs-primary: #4f86f7;
+  --bs-secondary: #7b8494;
+  --bs-success: #3aa869;
+  --bs-danger: #e2575b;
+  --bs-warning: #d9a021;
+  --bs-info: #2ea3c4;
+  --bs-light: #3a3e47;
+  --bs-dark: #111317;
+  --bs-on-light: #e6e8eb;
+}
+
+[data-theme="light"] .bs-form {
+  color-scheme: light;
+  --bs-text: #1c1e21;
+  --bs-muted: #667085;
+  --bs-back: #ffffff;
+  --bs-field: #ffffff;
+  --bs-line: #c9ced6;
+  --bs-focus: #2f6fed;
+  --bs-primary: #2f6fed;
+  --bs-secondary: #667085;
+  --bs-success: #1f8a4c;
+  --bs-danger: #d1383d;
+  --bs-warning: #c98a00;
+  --bs-info: #1287a8;
+  --bs-light: #eef0f3;
+  --bs-dark: #2b2f36;
+  --bs-on-light: #1c1e21;
 }
 
 .bs-form *,

@@ -19,6 +19,13 @@
  * Show then draws the form in its place (forms/view.js) and Close takes it away. With no
  * place given, or where the function gives none, a form works as far as its code goes.
  *
+ * Whoever gives the places may ask to be told of the forms that come and go:
+ *
+ *   shown:  function (form, isModal) { ... }     after each Show: the form opened, or is to come to the front
+ *   closed: function (form) { ... }              the form was closed, and has left its place
+ *
+ * While a form is shown modal, the other forms that are drawn cannot be used.
+ *
  *   forms.controls              the ControlRegistry: its control types, and the events of its controls
  *   forms.known()               the control types as plain data, for an editor
  *   forms.viewOf(form)          the view of a form that is on screen, else undefined
@@ -53,19 +60,34 @@
       if (given.place !== undefined && typeof given.place !== 'function') {
         fail('E_ARGUMENT', 'create: "place" must be a function (form) that gives an element of a page.');
       }
+      ['shown', 'closed'].forEach(function (name) {
+        if (given[name] !== undefined && typeof given[name] !== 'function') fail('E_ARGUMENT', 'create: "' + name + '" must be a function.');
+      });
       this.controls = new F.ControlRegistry();
       this.controls.interfaces.define(F.PAGE);
       this.controls.defineAll(F.palette, 'palette');
       this._runtime = null;
       this._place = given.place || null;
       this._views = new Map();           // form -> its view, while it is on screen
+      this._modal = [];                  // the forms shown modal that are open, the one in front last
       this._adoptions = new WeakMap();   // control -> promise of its script object, for controls backed by a Control block
       this._creatingFromScript = 0;
       this._tried = new Set();           // names of Control blocks already looked for
       var self = this;
       this.controls.resolve = function (name) { return self._controlBlock(name); };
-      this.controls.on('show', function (form) { self._draw(form); });
-      this.controls.on('close', function (form) { self._undraw(form); });
+      this.controls.on('show', function (form, isModal) {
+        self._draw(form);
+        if (isModal && self._modal.indexOf(form) < 0) self._modal.push(form);
+        self._hold();
+        if (given.shown) given.shown(form, isModal === true);
+      });
+      this.controls.on('close', function (form) {
+        self._undraw(form);
+        var at = self._modal.indexOf(form);
+        if (at >= 0) self._modal.splice(at, 1);
+        self._hold();
+        if (given.closed) given.closed(form);
+      });
     }
 
     /**
@@ -117,6 +139,14 @@
       if (!view) return;
       this._views.delete(form);
       view.remove();
+    }
+
+    /** While a form is shown modal, only the one in front can be used: the others that are drawn are held. */
+    _hold() {
+      var front = this._modal.length ? this._modal[this._modal.length - 1] : null;
+      this._views.forEach(function (view, form) {
+        view.element.inert = front !== null && form !== front;
+      });
     }
 
     /** "Dim b As Button", "Dim c As Container": any control type, or interface of controls. */
@@ -264,7 +294,7 @@
 
   F.DESIGNERS = DESIGNERS;
   F.Forms = Forms;
-  /** Makes a forms runtime. "options" may give "place", a function (form) that gives the element of a page a form is drawn in. */
+  /** Makes a forms runtime. "options" may give "place", a function (form) that gives the element of a page a form is drawn in, and "shown" and "closed". */
   F.create = function (options) {
     return new Forms(options);
   };

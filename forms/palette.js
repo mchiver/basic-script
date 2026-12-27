@@ -33,7 +33,7 @@
       Title: { type: 'String', description: 'The heading of the form.' }
     },
     methods: {
-      Show: { params: [], description: 'Puts the form on screen, in front.' },
+      Show: { params: ['Optional modal As Long'], description: 'Puts the form on screen, in front. With vbModal the other forms cannot be used until it is closed, and the statement after Show runs then.' },
       Close: { params: [], description: 'Takes the form off the screen.' }
     },
     events: {
@@ -51,7 +51,10 @@
       ShowTitle: { type: 'Boolean', default: true, group: 'Appearance', description: 'Whether the title is drawn as a heading at the top of the form.' }
     },
     methods: {
-      Show: function () { this._registry.show(this); },
+      Show: function (modal) {
+        var isModal = modal === true || (typeof modal === 'number' && modal !== 0);
+        return this._registry.show(this, isModal);
+      },
       Close: function () { this._registry.close(this); }
     },
     events: { Load: [], Unload: [] },

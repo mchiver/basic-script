@@ -2394,6 +2394,8 @@ Text from a browser breaks its lines with a single line feed. Split such text wi
 | `vbMagenta` | 16711935 | |
 | `vbCyan` | 16776960 | |
 | `vbWhite` | 16777215 | |
+| `vbModeless` | 0 | a form's `Show`: the default, the script goes on at once |
+| `vbModal` | 1 | a form's `Show`: the script goes on when the form is closed |
 | `vbObjectError` | -2147221504 | the base for error numbers of your own |
 
 ## Differences from Visual Basic

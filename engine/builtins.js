@@ -921,6 +921,7 @@
     ['vbTrue', -1], ['vbFalse', 0], ['vbUseDefault', -2],
     ['vbBlack', 0], ['vbRed', 255], ['vbGreen', 65280], ['vbYellow', 65535], ['vbBlue', 16711680],
     ['vbMagenta', 16711935], ['vbCyan', 16776960], ['vbWhite', 16777215],
+    ['vbModeless', 0], ['vbModal', 1],
     ['vbObjectError', -2147221504]
   ].forEach(function (pair) { constant(pair[0], pair[1]); });
 

@@ -47,8 +47,10 @@ const runtime = forms.runtime({ maxSteps: 1000000 });
 ```
 
 - `Show` draws the form in its place, and `Close` takes it away. The place is asked for when a form opens. Where the function gives nothing, the form is not drawn.
+- `shown: function (form, isModal)` and `closed: function (form)`, given beside `place`, are called after each `Show` and when a form has closed: for a program that gives each form a window, or wants to know when the last form is gone.
+- `form.Show vbModal` shows the form in front of the others, which cannot be used until it is closed; the statement after it runs then.
 - A property a script sets is seen at once. What a person does goes to the control: typing sets its value and raises `Change`, and a click, a double click, a key, getting and losing the focus raise their events. Leaving an input that was changed checks it, and what is wrong is shown beside it.
-- The look is `forms/forms.css`, which the page links: plain, and light or dark as the computer is set. Every rule of it is under the class of a form's element, `bs-form`, so the page and the form do not restyle each other. Its colours are variables that a page may set on `.bs-form`.
+- The look is `forms/forms.css`, which the page links: plain, and light or dark as the computer is set; an element around the form that has `data-theme="light"` or `"dark"` decides instead. Every rule of it is under the class of a form's element, `bs-form`, so the page and the form do not restyle each other. Its colours are variables that a page may set on `.bs-form`.
 - `forms.viewOf(form)` gives the view of a form that is on screen: `view.element`, `view.elementOf(control)`, `view.controlAt(node)`, `view.rectOf(control)`.
 - `BasicScript.forms.draw(form, place)` draws any form in any place and gives its view; `view.remove()` takes it away. With `{ design: true }` the form is drawn for a designer: nothing on it can be used and no event is raised.
 - How a control type is drawn is said with `BasicScript.forms.drawers.define(typeName, function (control, view) { ... })`; the head of `forms/view.js` says what the function gives. A type that says nothing is drawn as the type it is based on.

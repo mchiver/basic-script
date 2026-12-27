@@ -40,6 +40,9 @@ function build() {
   fs.writeFileSync(path.join(DIST, 'forms.js'), join(FORMS.FILES.map(function (name) { return path.join(FORMS.FOLDER, name); })));
   fs.writeFileSync(path.join(DIST, 'lang.js'), join(LANG.map(function (name) { return path.join(ROOT, 'lang', name + '.js'); })));
   fs.writeFileSync(path.join(DIST, 'worker.js'), engine + '\n;\n' + fs.readFileSync(path.join(ROOT, 'src', 'worker.js'), 'utf8'));
+  // Where a program with forms runs (renderer/run.html): its seat in a window, then what runs a program, and the look of forms.
+  fs.writeFileSync(path.join(DIST, 'run.js'), join([path.join(ROOT, 'src', 'run-forms.js'), path.join(ROOT, 'src', 'worker.js')]));
+  fs.copyFileSync(path.join(FORMS.FOLDER, 'forms.css'), path.join(DIST, 'forms.css'));
   esbuild.buildSync({
     absWorkingDir: ROOT, entryPoints: ['src/studio.js'], outfile: 'renderer/dist/renderer.js',
     bundle: true, loader: { '.css': 'text' }, format: 'iife', target: 'chrome140', charset: 'utf8', sourcemap: true, logLevel: 'warning'

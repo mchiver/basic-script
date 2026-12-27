@@ -75,3 +75,15 @@ test('the Studio\'s own workbench is not touched, and leaves the keys to its men
 test('a part that does not exist is an error', { skip }, async () => {
   await assert.rejects(page.evaluate(() => window.embed({ parts: { explorre: false } })), /no part "explorre"/);
 });
+
+test('where there is no window for it, a program with forms is not run, and that is said', { skip }, async () => {
+  const state = await page.evaluate(async () => {
+    const plain = await window.embed({});
+    plain.app.command('file.new');
+    plain.app.view.dispatch({ changes: { from: 0, insert: 'Page Home\nEnd Page\n\nSub Main()\nEnd Sub\n' } });
+    await new Promise((resolve) => setTimeout(resolve, 900));
+    plain.app.command('run.start');
+    return { running: plain.app.running, said: (plain.app.root.querySelector('.toast') || {}).textContent || '' };
+  });
+  assert.deepStrictEqual(state, { running: false, said: 'Forms do not run here yet: only in the desktop Studio.' });
+});

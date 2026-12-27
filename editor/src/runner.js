@@ -3,11 +3,13 @@
  *
  * Launched by a host (--pipe), it shows the runs the application has and what they print, by the
  * messages of PROTOCOL.md. On its own it runs the folder it is given (--folder, or Open Folder) in
- * the worker, as the Studio does, and calls Main if there is one.
+ * the worker, as the Studio does, and calls Main if there is one. A program with forms runs in a
+ * window of its own, and each form it shows has a window.
  */
 import { el } from './ui.js';
 import { outputView } from './views.js';
 import { PROTOCOL } from './host-link.js';
+import { windowProgram } from './window-program.js';
 
 const host = window.host;
 const $ = (id) => document.getElementById(id);
@@ -53,16 +55,26 @@ async function run() {
   out.clear();
   if (!files.length) return out.info('There is nothing to run in ' + folder, 'error');
   out.info('▶ Main — ' + files.length + (files.length === 1 ? ' file' : ' files'));
-  const it = worker = new Worker('dist/worker.js');
+  // A program with a Page or Control block has forms, and a worker has no place for them.
+  const hasForms = files.some((file) => {
+    try {
+      return BasicScript.parse(file.text, file.name).module.classes.some((declared) => !!declared.designer);
+    } catch (error) {
+      return false;
+    }
+  });
+  const theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  const it = worker = hasForms ? windowProgram(host.program) : new Worker('dist/worker.js');
   it.onmessage = (event) => {
     const m = event.data;
     if (worker !== it) return;
     if (m.type === 'print') out.print(m.lines);
     else if (m.type === 'done') { out.info('✔ Finished in ' + m.ms + ' ms', 'ok'); end(); }
     else if (m.type === 'failed') { out.failure(m); end(); }
+    else if (m.type === 'error') out.failure(m);
   };
   it.onerror = (event) => { out.info('The program could not be started: ' + event.message, 'error'); end(); };
-  it.postMessage({ type: 'run', files, call: 'Main', optional: true, breakpoints: {}, pauseOnError: false, debug: false });
+  it.postMessage({ type: 'run', files, call: 'Main', optional: true, breakpoints: {}, pauseOnError: false, debug: false, theme });
   draw();
 }
 

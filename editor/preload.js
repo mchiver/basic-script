@@ -41,6 +41,16 @@ contextBridge.exposeInMainWorld('host', {
       ipcRenderer.on('pipe:closed', function () { callback(); });
     }
   },
+  // A program with forms: it runs in a window of its own, which the main process makes and ends.
+  program: {
+    start: invoke('run:start'),
+    send: function (message) { ipcRenderer.send('run:in', message); },
+    stop: function () { ipcRenderer.send('run:stop'); },
+    onMessage: function (callback) {
+      ipcRenderer.removeAllListeners('run:out');
+      ipcRenderer.on('run:out', function (event, message) { callback(message); });
+    }
+  },
   allowClose: function () { ipcRenderer.send('app:close-ok'); },
   onCommand: function (callback) {
     ipcRenderer.on('command', function (event, command, argument) { callback(command, argument); });

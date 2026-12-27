@@ -9,7 +9,8 @@ const host = window.host;
 const workbench = createWorkbench(document.getElementById('app'), {
   host,
   setTitle: (title) => { document.title = title; },
-  workerUrl: 'dist/worker.js'
+  workerUrl: 'dist/worker.js',
+  program: host.program           // where a program with forms runs
 }, { keys: false });          // the native menu has them
 
 async function start() {

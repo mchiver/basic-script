@@ -423,3 +423,53 @@ test('a forms runtime asks for the place of a form when the form opens, and a pl
   form.Close();
   assert.throws(function () { F.create({ place: 'here' }); }, function (error) { return error instanceof F.Error && error.code === 'E_ARGUMENT'; });
 });
+
+/* ---- Modal forms, and being told of forms ------------------------------------------------------- */
+
+test('a form shown modal holds the script until it is closed, and whoever gives the places is told of each form', async function () {
+  const printed = [];
+  const told = [];
+  const forms = F.create({
+    shown: function (form, isModal) { told.push('shown ' + form.Name + (isModal ? ' modal' : '')); },
+    closed: function (form) { told.push('closed ' + form.Name); }
+  });
+  const runtime = forms.runtime({ host: { print: function (line) { printed.push(line); } } });
+  runtime.load(BasicScript.compile([
+    'Option Explicit',
+    'Public frmAsk As Ask',
+    'Page Home',
+    'End Page',
+    'Page Ask',
+    '    Button btnOk',
+    '    End Button',
+    '    Sub btnOk_Click()',
+    '        Debug.Print "ok"',
+    '        Me.Close',
+    '    End Sub',
+    'End Page',
+    'Sub Main()',
+    '    Dim frmHome As Home',
+    '    Set frmHome = New Home',
+    '    frmHome.Show',
+    '    frmHome.Show vbModeless',
+    '    Debug.Print "home is shown"',
+    '    Set frmAsk = New Ask',
+    '    frmAsk.Show vbModal',
+    '    Debug.Print "asked"',
+    '    frmHome.Close',
+    'End Sub'
+  ].join('\n'), { name: 'Test.bas' }));
+  await runtime.run();
+  let returned = false;
+  const main = runtime.call('Main', []).then(function () { returned = true; });
+  for (let i = 0; i < 20 && told.length < 3; i++) await new Promise(function (done) { setTimeout(done, 5); });
+  assert.deepEqual(printed, ['home is shown']);
+  assert.deepEqual(told, ['shown Home', 'shown Home', 'shown Ask modal']);
+  assert.equal(returned, false, 'Main waits for the modal form');
+  const ask = runtime.hostObjectOf(await runtime.getVariable('frmAsk'));
+  ask.btnOk.fire('Click');
+  await main;
+  assert.deepEqual(printed, ['home is shown', 'ok', 'asked']);
+  assert.deepEqual(told, ['shown Home', 'shown Home', 'shown Ask modal', 'closed Ask', 'closed Home']);
+  assert.throws(function () { F.create({ shown: 1 }); }, function (error) { return error instanceof F.Error && error.code === 'E_ARGUMENT'; });
+});

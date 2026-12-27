@@ -1517,8 +1517,12 @@
      * A form is to be on screen. The first time, it starts out as it was declared: only
      * what happens to it from here on counts as a change. It gets Load when it opens, not
      * when it is merely brought to the front.
+     *
+     * Shown modal, the form stands in front of the others until it is closed, and what is
+     * given is a promise that is kept then: a script that shows a form modal goes on when
+     * the form has closed.
      */
-    show(form) {
+    show(form, modal) {
       if (!form._shown) {
         form._shown = true;
         (function begin(container) {
@@ -1532,7 +1536,18 @@
         form._open = true;
         this._fire(form, 'Load');
       }
-      this.emit('show', form);
+      var isModal = modal === true;
+      this.emit('show', form, isModal);
+      if (!isModal) return undefined;
+      var self = this;
+      return new Promise(function (resolve) {
+        function closed(other) {
+          if (other !== form) return;
+          self.off('close', closed);
+          resolve();
+        }
+        self.on('close', closed);
+      });
     }
 
     /** A form is to leave the screen. It gets Unload. Closing one that is not open does nothing. */

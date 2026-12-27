@@ -39,6 +39,7 @@ import { pageLink } from './page-link.js';
 import { Program } from './program.js';
 import { Lists } from './lists.js';
 import { createDesigner } from './designer.js';
+import { windowProgram } from './window-program.js';
 import { el, createPopups } from './ui.js';
 import { SCHEMA, loadSettings, saveSettings } from './settings.js';
 import styles from './workbench.css';
@@ -840,10 +841,31 @@ export function createWorkbench(root, platform, options = {}) {
 
   /* ---- running ------------------------------------------------------------------------------------------------------------ */
 
+  /** The Page and Control blocks of a file. */
+  function designBlocks(key) {
+    const outline = app.program.project.outline(key);
+    return outline ? outline.blocks.filter((block) => block.designer) : [];
+  }
+
+  /** For Run Current File Only: the Page block of the file on screen that the cursor is in, else its first; '' if it has none. */
+  function formOnScreen() {
+    const pages = designBlocks(app.active.key).filter((block) => block.designer === 'Page');
+    if (!pages.length) return '';
+    const line = app.view.state.doc.lineAt(app.view.state.selection.main.head).number;
+    const under = pages.find((block) => block.line <= line && line <= (block.close || block.lastLine));
+    return (under || pages[0]).name;
+  }
+
   function run(scope, call) {
     if (app.running && !connected()) stop();
-    const keys = scope === 'file' && app.active ? [app.active.key] : app.program.names();
+    let keys = scope === 'file' && app.active ? [app.active.key] : app.program.names();
     if (!keys.length) return toast('There is nothing to run.');
+    // A file with a form is run by showing the form: with the whole program, since a form may use what other files have.
+    const show = scope === 'file' && app.active && !call && !connected() ? formOnScreen() : '';
+    if (show) keys = app.program.names();
+    // A program with forms needs a place for them, which a worker has not: it runs in a window of its own.
+    const hasForms = !connected() && keys.some((key) => designBlocks(key).length > 0);
+    if (hasForms && !platform.program) return toast('Forms do not run here yet: only in the desktop Studio.');
     const s = settings();
     if (connected()) {
       app.program.setFailure(null);
@@ -859,9 +881,9 @@ export function createWorkbench(root, platform, options = {}) {
     const out = app.views.output;
     if (s.clearOutput) out.clear();
     showPanel('output', true);
-    out.info('▶ ' + (call || 'Main') + ' — ' + files.length + (files.length === 1 ? ' file' : ' files'));
+    out.info('▶ ' + (show ? 'Form ' + show : call || 'Main') + ' — ' + files.length + (files.length === 1 ? ' file' : ' files'));
     app.ran = new Map(files.map((f) => [f.name, f.text]));
-    const worker = app.worker = new Worker(platform.workerUrl);
+    const worker = app.worker = hasForms ? windowProgram(platform.program) : new Worker(platform.workerUrl);
     app.running = true;
     app.views.debug.refresh();
     drawStatus();
@@ -880,9 +902,17 @@ export function createWorkbench(root, platform, options = {}) {
         if (m.error) { reported = true; out.failure(m.error); showFailure(m.error.errors[0], files); }
         held(m);
       } else if (m.type === 'resumed') released();
+      else if (m.type === 'error') {
+        // An event procedure of a form failed, and the program goes on. Held on it, the error was shown already.
+        if (!reported) out.failure(m);
+        reported = false;
+      }
     };
     worker.onerror = (event) => { out.info('The program could not be started: ' + event.message, 'error'); ended(worker); };
-    worker.postMessage({ type: 'run', files, call: call || 'Main', optional: !call, maxSteps: s.maxSteps, maxMs: s.maxMs, breakpoints, pauseOnError: s.pauseOnError, debug: on('debug') });
+    worker.postMessage({
+      type: 'run', files, call: show ? '' : call || 'Main', optional: !call, show, theme: frame.dataset.theme,
+      maxSteps: s.maxSteps, maxMs: s.maxMs, breakpoints, pauseOnError: s.pauseOnError, debug: on('debug')
+    });
   }
 
   /** Marks the line a run failed on and goes to it. */

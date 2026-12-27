@@ -16,6 +16,9 @@
  *        { type: 'answer', id, result }
  *
  * The window stops a program by ending this worker, so a program that never returns costs nothing.
+ *
+ * A program with forms runs in a window instead (run-forms.js), with this file after its seat there:
+ * self.runSeat = { post(message), listen(receive), runtime(options, job, failed), after(runtime, job), held(isHeld) }.
  */
 'use strict';
 
@@ -24,6 +27,12 @@
   var timer = null;
   var debug = null;
   var held = null;      // the pause the program is held at, or null
+  var seat = self.runSeat || null;      // where this file runs in a window, else null
+
+  function post(message) {
+    if (seat) seat.post(message);
+    else self.postMessage(message);
+  }
 
   function flush() {
     if (timer) clearTimeout(timer);
@@ -31,7 +40,7 @@
     if (!pending.length) return;
     var lines = pending;
     pending = [];
-    self.postMessage({ type: 'print', lines: lines });
+    post({ type: 'print', lines: lines });
   }
 
   function print(line) {
@@ -61,25 +70,37 @@
 
   function setBreakpoints(script, lines) {
     var used = debug.breakpoints(script, lines);
-    self.postMessage({ type: 'breakpoints', script: script, asked: lines, used: used });
+    post({ type: 'breakpoints', script: script, asked: lines, used: used });
   }
 
   function paused(at) {
     held = at;
+    if (seat) seat.held(true);
     flush();
     var error = at.error && failure(at.error);
-    self.postMessage({ type: 'paused', reason: at.reason, script: at.script, line: at.line, stack: at.stack, error: error });
+    post({ type: 'paused', reason: at.reason, script: at.script, line: at.line, stack: at.stack, error: error });
   }
 
   function resumed() {
     held = null;
-    self.postMessage({ type: 'resumed' });
+    if (seat) seat.held(false);
+    post({ type: 'resumed' });
   }
 
   async function run(job) {
     var started = Date.now();
     try {
-      var runtime = new BasicScript.Runtime({ maxSteps: job.maxSteps || Infinity, maxMs: job.maxMs || Infinity, host: { print: print } });
+      var options = { maxSteps: job.maxSteps || Infinity, maxMs: job.maxMs || Infinity, host: { print: print } };
+      var runtime = null;
+      if (seat) {
+        runtime = seat.runtime(options, job, function (error) {
+          var message = failure(error);
+          message.type = 'error';
+          post(message);
+        });
+      } else {
+        runtime = new BasicScript.Runtime(options);
+      }
       // With no debugger attached, a Stop statement goes past: for where there is nobody to continue.
       if (job.debug !== false) debug = runtime.debug({ pause: paused, resume: resumed, pauseOnError: job.pauseOnError });
       job.files.forEach(function (file) { runtime.load(BasicScript.compile(file.text, { name: file.name })); });
@@ -90,16 +111,17 @@
       if (job.call) {
         if (runtime.has(job.call)) await runtime.call(job.call, []);
         else if (!job.optional) throw new Error('There is no public Sub or Function called ' + job.call + '.');
+        else if (seat) throw new Error('The program has forms, and no Sub ' + job.call + ' to show one. Run Current File Only shows the form of the file on screen.');
       }
+      if (seat) await seat.after(runtime, job);
       flush();
-      self.postMessage({ type: 'done', ms: Date.now() - started });
+      post({ type: 'done', ms: Date.now() - started });
     } catch (error) {
-      self.postMessage(failure(error));
+      post(failure(error));
     }
   }
 
-  self.onmessage = function (event) {
-    var m = event.data;
+  function receive(m) {
     if (m.type === 'run') run(m);
     else if (!debug) return;
     else if (m.type === 'breakpoints') setBreakpoints(m.script, m.lines);
@@ -107,7 +129,10 @@
     else if (m.type === 'ask') {
       var result = null;
       if (held) result = m.what === 'variables' ? held.variables(m.frame) : m.what === 'expand' ? held.expand(m.ref) : held.lookup(m.frame, m.name);
-      self.postMessage({ type: 'answer', id: m.id, result: result });
+      post({ type: 'answer', id: m.id, result: result });
     }
-  };
+  }
+
+  if (seat) seat.listen(receive);
+  else self.onmessage = function (event) { receive(event.data); };
 })();

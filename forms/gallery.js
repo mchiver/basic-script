@@ -45,6 +45,7 @@
     ListBox: { List: ['one', 'two', 'three'] },
     Tree: { Items: ['pages/about.html', 'pages/index.html', 'pages/blog/first.html', 'images/', 'readme.txt'], Selected: 'pages/index.html', Height: 150 },
     Alert: { Text: 'Something to know.' },
+    PropertyGrid: { Height: 280 },
     Grid: { RowCount: 30, ColumnCount: 4, VisibleRows: 6, Headings: 'Item, Qty, Price, When', Value: 'Nails\t200\t0.05\t2026-12-27\nScrews\t150\t0.08\t2026-12-28\nGlue\t3\t4.5\t' },
     Table: { AllowAddRows: true, AllowDeleteRows: true, VisibleRows: 6, controls: [
       { type: 'TableColumn', name: 'colItem', Caption: 'Item', Required: true },
@@ -56,6 +57,11 @@
       { type: 'TableColumn', name: 'colDone', Caption: 'Done', Kind: 'Check', Width: 70 }
     ], Value: 'colItem\tcolQty\tcolPrice\tcolWhen\tcolSize\tcolDone\nNails\t200\t0.02\t2026-12-27\tSmall\tTrue\nHammer\t1\t12.5\t2026-12-28\tLarge\tFalse\nGlue\t3\t4.5\t\tMedium\t' },
     TableColumn: { Caption: 'A column', Kind: 'Number', Total: 'Sum' }
+  };
+
+  /** What stands beside a sample on its card. The property grid shows and changes the properties of the control beside it. */
+  var BESIDE = {
+    PropertyGrid: { type: 'TextBox', name: 'txtTarget', Label: 'Name', Placeholder: 'My properties are in the list' }
   };
 
   var PROGRAM = [
@@ -171,8 +177,9 @@
     var form;
     if (isForm) form = forms.controls.create(type.name, name, SAMPLES[type.name]);
     else if (about.placedIn && about.placedIn.length) form = forms.controls.create('FormPage', 'holder' + type.name, { ShowTitle: false, controls: [{ type: about.placedIn[0], name: 'holder', controls: [sample] }] });
-    else form = forms.controls.create('FormPage', 'holder' + type.name, { ShowTitle: false, controls: [sample] });
+    else form = forms.controls.create('FormPage', 'holder' + type.name, { ShowTitle: false, controls: BESIDE[type.name] ? [BESIDE[type.name], sample] : [sample] });
     var control = isForm ? form : form.Find(name);
+    if (BESIDE[type.name]) control.Target = form.Find(BESIDE[type.name].name);
 
     var element = make('section', 'card');
     element.id = 'type-' + type.name;
@@ -190,7 +197,7 @@
 
     var editors = [];
     about.properties.forEach(function (property) {
-      if (property.readOnly || property.name === 'Tag') return;
+      if (property.readOnly || property.type === 'Object' || property.name === 'Tag') return;
       if (property.group === 'Place' && !(SAMPLES[type.name] && property.name in SAMPLES[type.name])) return;
       var row = table.appendChild(make('label', 'property'));
       row.appendChild(make('span', '', property.name));

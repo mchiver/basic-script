@@ -72,7 +72,7 @@ function labels(items) {
 test('the Studio knows the default palette with no application connected', () => {
   const program = new Program(B);
   const names = program.project.world.types.filter((type) => type.kind === 'control').map((type) => type.name);
-  assert.deepStrictEqual(names, ['FormPage', 'Panel', 'Row', 'Column', 'Composite', 'Layout', 'Tabs', 'Tab', 'SplitPane', 'Label', 'TextBox', 'NumberBox', 'DateBox', 'Button', 'CheckBox', 'ComboBox', 'ListBox', 'Tree', 'Alert', 'Grid', 'Table', 'TableColumn']);
+  assert.deepStrictEqual(names, ['FormPage', 'Panel', 'Row', 'Column', 'Composite', 'Layout', 'Tabs', 'Tab', 'SplitPane', 'Label', 'TextBox', 'NumberBox', 'DateBox', 'Button', 'CheckBox', 'ComboBox', 'ListBox', 'Tree', 'Alert', 'PropertyGrid', 'Grid', 'Table', 'TableColumn']);
   assert.deepStrictEqual(program.project.world.designers, { Page: 'FormPage', Control: 'Composite' });
 });
 

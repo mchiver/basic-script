@@ -4,7 +4,8 @@
  *   the form     FormPage, what a Page block of a script stands on
  *   containers   Panel, Row, Column, Composite (what a Control block stands on), Layout,
  *                Tabs, Tab, SplitPane
- *   controls     Label, TextBox, NumberBox, DateBox, Button, CheckBox, ComboBox, ListBox, Alert
+ *   controls     Label, TextBox, NumberBox, DateBox, Button, CheckBox, ComboBox, ListBox, Tree,
+ *                Alert, PropertyGrid
  *
  * Each is described as forms/model.js says: its properties, methods and events, and what it
  * tells a designer. How each is drawn is not here.
@@ -12,8 +13,8 @@
  *   BasicScript.forms.PAGE       the interface every form has: Title, Show, Close, Load, Unload
  *   BasicScript.forms.palette    the types, in the order they are defined in
  *
- * These are the controls of WebStarter's plugins/page.forms.js, plugins/page.layout.js and
- * plugins/page.panes.js, with their names, properties and events as they are there.
+ * These are the controls of WebStarter's plugins/page.forms.js, plugins/page.layout.js,
+ * plugins/page.panes.js and plugins/page.properties.js, with their names, properties and events as they are there.
  */
 (function (root) {
   'use strict';
@@ -795,6 +796,271 @@
     designer: { group: 'Standard', icon: 'alert', prefix: 'alt', defaultProperty: 'Text' }
   };
 
+  /* ---- The property grid ------------------------------------------------------ */
+
+  /* The types of the language a line of the list can show; a member of any other type is an object, and is left out. */
+  var LISTED_TYPES = /^(Variant|Byte|Integer|Long|Single|Double|Currency|Boolean|String|Date)$/;
+
+  /** Whether a value fits a line: text, a number, a date, True or False, nothing, or a list of those. */
+  function isListed(value) {
+    if (Array.isArray(value)) return value.every(function (item) { return !Array.isArray(item) && isListed(item); });
+    return value === null || value === undefined || typeof value !== 'object' || value instanceof Date;
+  }
+
+  /** The Runtime of the program, which knows the objects of the script. */
+  function runtimeOf(grid) {
+    var runtime = typeof grid._registry.runtime === 'function' ? grid._registry.runtime() : null;
+    if (!runtime) fail('E_FORMS', 'An object of the script is read by the Runtime of the program, and this forms runtime has not made one yet.');
+    return runtime;
+  }
+
+  function isScriptObject(value) {
+    return value instanceof root.BasicScript.Instance;
+  }
+
+  /** The type of the language a value of a host has. */
+  function typeOfValue(value) {
+    if (Array.isArray(value)) return 'Array';
+    if (value instanceof Date) return 'Date';
+    if (typeof value === 'boolean') return 'Boolean';
+    if (typeof value === 'number') return 'Double';
+    return typeof value === 'string' ? 'String' : 'Variant';
+  }
+
+  /**
+   * What a PropertyGrid lists: the entries of its Target, or what Properties holds.
+   *
+   *   entries()             the entries as they are now: objects with Name, Value, Type and more
+   *   change(name, value)   the user gave a property another value; a promise
+   *   reset(name)           the user set a property back to its usual value; a promise
+   *   read()                reads again what only the script can say; a promise
+   *
+   * A property of an object of the script is read and assigned by running the script, which
+   * takes a moment: read() keeps what it found, and entries() shows that.
+   */
+  class Listing {
+    constructor(grid) {
+      this.grid = grid;
+      this.errors = new Map();      // name -> why the last value was refused
+      this.found = new Map();       // name -> what Property Get of the script gave
+      this.reading = 0;             // counts the readings, so that an old one does not overwrite a new one
+    }
+
+    /** Another target: nothing said of the last one counts. */
+    begin() {
+      this.errors = new Map();
+      this.found = new Map();
+      this.reading++;
+    }
+
+    entries() {
+      var target = this.grid._values.Target;
+      if (!target) return this.given();
+      if (target instanceof F.Control) return this.ofControl(target);
+      return isScriptObject(target) ? this.ofScript(target) : this.ofHost(target);
+    }
+
+    /**
+     * What Properties holds: plain objects as they are, objects of the script by their public
+     * variables. A script cannot name a variable Type, so there the type is that of the value.
+     */
+    given() {
+      var grid = this.grid;
+      return grid._values.Properties.map(function (item) {
+        if (!isScriptObject(item)) return item;
+        var runtime = runtimeOf(grid);
+        var entry = {};
+        runtime.fieldNames(item).forEach(function (name) { entry[name] = runtime.peek(item, name); });
+        if (entry.Type === undefined) entry.Type = typeOfValue(entry.Value);
+        return entry;
+      });
+    }
+
+    ofControl(control) {
+      var errors = this.errors;
+      var about = control._registry.describe(control.Type);
+      var entries = [];
+      about.properties.forEach(function (p) {
+        if (p.readOnly || p.type === 'Object') return;
+        var value = control[p.name];
+        if (!isListed(value)) return;
+        entries.push({
+          Name: p.name, Group: p.group, Type: p.type, Value: value, Choices: p.choices, Editor: p.editor, Description: p.description,
+          IsSet: p.default !== undefined && !F.deepEqual(value, p.default), CanReset: p.default !== undefined, Error: errors.get(p.name) || ''
+        });
+      });
+      return entries;
+    }
+
+    /** The members of a script's object that are shown: public variables, and properties that take no arguments. */
+    listed(target) {
+      return runtimeOf(this.grid).members(target).filter(function (member) {
+        if (member.kind !== 'field' && member.kind !== 'property') return false;
+        if (member.parameters !== 0 || !member.canRead) return false;
+        return /\(\)$/.test(member.type) || LISTED_TYPES.test(member.type);
+      });
+    }
+
+    ofScript(target) {
+      var self = this;
+      var runtime = runtimeOf(this.grid);
+      var entries = [];
+      this.listed(target).forEach(function (member) {
+        var value;
+        var error = self.errors.get(member.name) || '';
+        if (member.kind === 'field') {
+          value = runtime.peek(target, member.name);
+        } else {
+          var found = self.found.get(member.name) || {};
+          value = found.value;
+          error = error || found.error || '';
+        }
+        if (!isListed(value)) return;
+        var entry = { Name: member.name, Type: /\(\)$/.test(member.type) ? 'Array' : member.type, Value: value, Error: error };
+        if (!member.canWrite) {
+          entry.IsFixed = true;
+          entry.Text = Array.isArray(value) ? value.join(', ') : F.text(value instanceof Date ? F.isoDate(value) : value);
+        }
+        entries.push(entry);
+      });
+      return entries;
+    }
+
+    ofHost(target) {
+      var errors = this.errors;
+      var entries = [];
+      for (var name in target) {
+        if (name.charAt(0) === '_') continue;
+        var value = target[name];
+        if (typeof value === 'function' || !isListed(value)) continue;
+        entries.push({ Name: name, Type: typeOfValue(value), Value: value, Error: errors.get(name) || '' });
+      }
+      return entries;
+    }
+
+    /** Runs each Property Get of a script's object, and says when the list has more to show. */
+    read() {
+      var self = this;
+      var grid = this.grid;
+      var target = grid._values.Target;
+      if (!isScriptObject(target)) return Promise.resolve();
+      var runtime = runtimeOf(grid);
+      var reading = ++this.reading;
+      var found = new Map();
+      var properties = this.listed(target).filter(function (member) { return member.kind === 'property'; });
+      var chain = Promise.resolve();
+      properties.forEach(function (member) {
+        chain = chain.then(function () {
+          return runtime.get(target, member.name);
+        }).then(function (value) {
+          found.set(member.name, { value: value });
+        }, function (error) {
+          found.set(member.name, { error: error.message });
+        });
+      });
+      return chain.then(function () {
+        if (reading !== self.reading) return;
+        self.found = found;
+        if (properties.length) grid._registry.emit('change', grid, 'Target');
+      });
+    }
+
+    /** Gives the target the value. Resolves to whether it took it; why not is the entry's Error. */
+    assign(name, value) {
+      var self = this;
+      var grid = this.grid;
+      var target = grid._values.Target;
+      this.errors.delete(name);
+      var done;
+      try {
+        if (!isScriptObject(target)) {
+          target[name] = value;
+          done = Promise.resolve();
+        } else {
+          var member = this.listed(target).find(function (m) { return m.name === name; });
+          if (member && member.kind === 'field') done = Promise.resolve(runtimeOf(grid).poke(target, name, value));
+          else done = runtimeOf(grid).set(target, name, value);
+        }
+      } catch (error) {
+        done = Promise.reject(error);
+      }
+      return done.then(function () {
+        return true;
+      }, function (error) {
+        self.errors.set(name, error.message);
+        return false;
+      }).then(function (isTaken) {
+        // One property of a script's object may follow from another.
+        return self.read().then(function () {
+          grid._registry.emit('change', grid, 'Target');
+          return isTaken;
+        });
+      });
+    }
+
+    change(name, value) {
+      var grid = this.grid;
+      if (!grid._values.Target) return grid.fire('PropertyChanged', name, value);
+      return this.assign(name, value).then(function (isTaken) {
+        if (isTaken) return grid.fire('PropertyChanged', name, value);
+      });
+    }
+
+    reset(name) {
+      var grid = this.grid;
+      var target = grid._values.Target;
+      if (!target) return grid.fire('PropertyReset', name);
+      if (!(target instanceof F.Control)) return Promise.resolve();
+      var property = target._type.properties.get(name);
+      return this.assign(name, property.default).then(function (isTaken) {
+        if (isTaken) return grid.fire('PropertyReset', name);
+      });
+    }
+  }
+
+  var PropertyGrid = {
+    name: 'PropertyGrid',
+    description: 'Names and values in a list, each with the editor that fits it.',
+    properties: {
+      Target: {
+        type: 'Object',
+        group: 'Content',
+        description: 'The object whose properties are shown and changed: a control, an object of the script, or one the program hands over. Nothing: what Properties holds.',
+        set: function (grid, value) {
+          var isObject = value !== null && value !== undefined && typeof value === 'object' && !Array.isArray(value) && !(value instanceof Date);
+          if (value !== null && value !== undefined && !isObject) fail('E_VALUE', grid.Name + '.Target must be an object (got ' + F.describeValue(value) + ').');
+          if (isScriptObject(value)) runtimeOf(grid);
+          grid._values.Target = value || null;
+          grid._listing.begin();
+          grid._listing.read();
+        }
+      },
+      Properties: {
+        type: 'Array',
+        default: [],
+        group: 'Content',
+        description: 'What to show when there is no Target: objects with Name, Value, Type and more.',
+        set: function (grid, value) {
+          value.forEach(function (entry) {
+            var name = isScriptObject(entry) && runtimeOf(grid).hasMember(entry, 'Name') ? runtimeOf(grid).peek(entry, 'Name') : (entry ? entry.Name : undefined);
+            if (typeof name !== 'string') fail('E_VALUE', grid.Name + '.Properties takes objects that have a Name.');
+          });
+          grid._values.Properties = value;
+        }
+      }
+    },
+    events: {
+      PropertyChanged: { params: ['name As String', 'value'], description: 'The user gave a property another value. The Target, if there is one, already has it.' },
+      PropertyReset: { params: ['name As String'], description: 'The user set a property back to its usual value.' },
+      PropertyOpened: { params: ['name As String'], description: 'The user clicked a value that cannot be changed here.' }
+    },
+    designer: { group: 'Standard', icon: 'propertygrid', prefix: 'prg', defaultEvent: 'PropertyChanged' },
+    init: function (grid) {
+      grid._values.Target = null;
+      grid._listing = new Listing(grid);
+    }
+  };
+
   F.PAGE = PAGE;
-  F.palette = [FormPage, Panel, Row, Column, Composite, Layout, Tabs, Tab, SplitPane, Label, TextBox, NumberBox, DateBox, Button, CheckBox, ComboBox, ListBox, Tree, Alert];
+  F.palette = [FormPage, Panel, Row, Column, Composite, Layout, Tabs, Tab, SplitPane, Label, TextBox, NumberBox, DateBox, Button, CheckBox, ComboBox, ListBox, Tree, Alert, PropertyGrid];
 })(typeof globalThis !== 'undefined' ? globalThis : this);

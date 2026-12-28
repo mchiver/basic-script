@@ -1387,6 +1387,55 @@
       return cls.publicFields.slice();
     }
 
+    /**
+     * The public members of an object of a script class, those of its base classes first:
+     * [{ name, kind, type, parameters, canRead, canWrite }]. "kind" is 'field', 'property',
+     * 'method' or 'event'. "type" is the name of the declared type: of a field, of what a
+     * property or a Function gives, 'Variant' where none is said, '' for a Sub and an event;
+     * an array has '()' after it. "parameters" is how many arguments it takes. Constants and
+     * the members of a host base object are not listed. No script code runs.
+     */
+    members(object) {
+      var cls = this._instance(object).cls;
+      var list = [];
+      function typeName(type, typeCls, isArray) {
+        var name = typeCls ? typeCls.name : B.typeNames[type];
+        return isArray ? name + '()' : name;
+      }
+      function isPublic(accessor) {
+        return !!accessor && accessor.access === K.PUBLIC;
+      }
+      cls.members.forEach(function (member) {
+        var item = { name: member.name, kind: member.kind, type: '', parameters: 0, canRead: false, canWrite: false };
+        if (member.kind === 'field') {
+          if (member.access !== K.PUBLIC) return;
+          item.type = typeName(member.symbol.type, member.symbol.cls, member.symbol.isArray);
+          item.canRead = true;
+          item.canWrite = true;
+        } else if (member.kind === 'property') {
+          var get = isPublic(member.get) ? member.get.proc : null;
+          var put = isPublic(member['let']) ? member['let'].proc : (isPublic(member.set) ? member.set.proc : null);
+          if (!get && !put) return;
+          // Property Let and Set take the new value as their last parameter.
+          var value = put ? put.params[put.params.length - 1] : null;
+          item.type = get ? typeName(get.returnType, get.returnCls, false) : typeName(value.type, value.cls, false);
+          item.parameters = get ? get.params.length : put.params.length - 1;
+          item.canRead = !!get;
+          item.canWrite = !!put;
+        } else if (member.kind === 'method') {
+          if (member.access !== K.PUBLIC || member.proc.hidden) return;
+          item.type = member.isFunction ? typeName(member.proc.returnType, member.proc.returnCls, false) : '';
+          item.parameters = member.proc.params.length;
+        } else if (member.kind === 'event') {
+          item.parameters = member.params.length;
+        } else {
+          return;
+        }
+        list.push(item);
+      });
+      return list;
+    }
+
     /** The value of a public field, now. No script code runs. */
     peek(instance, fieldName) {
       var x = this._instance(instance);

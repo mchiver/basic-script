@@ -1,7 +1,7 @@
 'use strict';
 
 /*
- * Tabs, split panes, the tree, the grid and the table in the form designer and in a program that runs, in a real window. Needs a
+ * Tabs, split panes, the tree, the grid, the table and the property grid in the form designer and in a program that runs, in a real window. Needs a
  * display, as designer.test.js does; without one the tests are skipped.
  */
 const test = require('node:test');
@@ -42,9 +42,19 @@ const HOME = [
   '            Caption = "left"',
   '        End Label',
   '    End SplitPane',
+  '    PropertyGrid prgBox',
+  '    End PropertyGrid',
   '    Tree treFiles',
   '        Items = Array("pages/about.html", "readme.txt")',
   '    End Tree',
+  '',
+  '    Sub Page_Load()',
+  '        Set prgBox.Target = txtNote',
+  '    End Sub',
+  '',
+  '    Sub prgBox_PropertyChanged(name As String, value)',
+  '        Debug.Print name & " is now " & value',
+  '    End Sub',
   '',
   '    Sub treFiles_ItemSelected(path As String)',
   '        Debug.Print "item " & path',
@@ -218,7 +228,7 @@ test('a tree comes from the toolbox, and its items are set in the list of proper
   assert.strictEqual(await page.inputValue('.ds-prop[data-property=Items] input'), 'pages/about.html, readme.txt');
   await twice('Tree');
   await until(() => app.designer.selection()[0] === 'tre1', 'the new tree');
-  assert.deepStrictEqual(await between('End Tree\n    Tree tre1', 'Sub treFiles_ItemSelected'), ['End Tree'], 'a new tree has no items');
+  assert.deepStrictEqual(await between('End Tree\n    Tree tre1', 'Sub Page_Load'), ['End Tree'], 'a new tree has no items');
   await page.fill('.ds-prop[data-property=Items] input', 'docs/guide.md, docs/api.md, notes.txt');
   await page.keyboard.press('Enter');
   await page.waitForTimeout(150);
@@ -310,6 +320,16 @@ test('a table comes from the toolbox, its columns go into it, and a heading stan
   assert.strictEqual(await text(), kept, 'a column let go over a split pane goes nowhere');
 });
 
+test('a property grid comes from the toolbox, and is drawn empty: its target is given by a script that runs', { skip }, async () => {
+  await page.click('.ds-tree .row[data-name=prgBox]');
+  await twice('PropertyGrid');
+  await until(() => app.designer.selection()[0] === 'prg1', 'the new property grid');
+  assert.deepStrictEqual(await between('End PropertyGrid\n    PropertyGrid prg1', 'Tree treFiles'), ['End PropertyGrid']);
+  await until(() => { const g = app.root.querySelector('.ds-place [data-name=prg1] .bs-properties-list'); return !!g && g.textContent === 'No properties'; }, 'the property grid to be drawn empty');
+  const listed = await page.evaluate(() => Array.from(app.root.querySelectorAll('.ds-prop')).map((p) => p.dataset.property));
+  assert.ok(listed.includes('Visible') && !listed.includes('Target'), 'an object is no value to write in a block');
+});
+
 test('a program with tabs, a split pane and a tree runs: a caption chosen raises TabChanged, an item ItemSelected', { skip }, async () => {
   await page.evaluate(() => { app.command('run.start'); });
   let form = null;
@@ -350,6 +370,11 @@ test('a program with tabs, a split pane and a tree runs: a caption chosen raises
     document.querySelectorAll('[data-name=tbl1] .bs-grid-body .bs-grid-line').length
   ]);
   assert.deepStrictEqual(worked, ['42', '42', 2]);
+  // The property grid: what is typed in a line of it the text box has, and PropertyChanged is raised.
+  await form.fill('[data-name=prgBox] [data-property=Label] input', 'Note');
+  await form.keyboard.press('Enter');
+  await until(() => app.views.output.element.innerText.includes('Label is now Note'), 'the property grid\'s event procedure to print');
+  assert.strictEqual(await form.evaluate(() => document.querySelector('[data-name=txtNote] label').textContent), 'Note');
   await page.evaluate(() => { app.command('run.stop'); });
   await until(() => !app.running, 'the program to stop');
 });

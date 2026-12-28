@@ -728,7 +728,7 @@ scenario('forms: the page of controls draws every type, follows its properties a
       return card.querySelector('h2').textContent + (card.querySelector('.place .bs-form [data-type="' + card.querySelector('h2').textContent + '"], .place .bs-form[data-type="' + card.querySelector('h2').textContent + '"]') ? '' : ' is not drawn');
     });
   });
-  assert.deepEqual(cards, ['FormPage', 'Panel', 'Row', 'Column', 'Composite', 'Layout', 'Tabs', 'Tab', 'SplitPane', 'Label', 'TextBox', 'NumberBox', 'DateBox', 'Button', 'CheckBox', 'ComboBox', 'ListBox', 'Tree', 'Alert', 'Grid', 'Table', 'TableColumn']);
+  assert.deepEqual(cards, ['FormPage', 'Panel', 'Row', 'Column', 'Composite', 'Layout', 'Tabs', 'Tab', 'SplitPane', 'Label', 'TextBox', 'NumberBox', 'DateBox', 'Button', 'CheckBox', 'ComboBox', 'ListBox', 'Tree', 'Alert', 'PropertyGrid', 'Grid', 'Table', 'TableColumn']);
 
   // A property changed in a card is drawn, a wrong one is said, and what the control raises is listed.
   await page.fill('#type-Button .property:has(span:text-is("Caption")) input', 'Changed');
@@ -1547,5 +1547,177 @@ scenario('forms: a table shows records in named columns: kinds, a formula, total
     return [shown, total, lab.el('tblEmpty', '.bs-grid-head').textContent];
   });
   assert.deepEqual(heads, [['Item', 'Qty', 'colSum', 'colSize', 'colDone', 'colWhen'], 26.2, 'No columns']);
+  assert.deepEqual(page.problems, []);
+});
+
+scenario('forms: a property grid shows the properties of a control and of an object of the script, each with its editor', async function (context, t) {
+  const assert = t.assert;
+  const page = await openForms(context, t);
+  await page.evaluate(function () {
+    return lab.run([
+      'Class Customer',
+      '    Public Name As String',
+      '    Public Active As Boolean',
+      '    Public Tags() As String',
+      '    Private mCredit As Double',
+      '    Public Property Get Credit() As Double',
+      '        Credit = mCredit',
+      '    End Property',
+      '    Public Property Let Credit(amount As Double)',
+      '        If amount < 0 Then Err.Raise 5, , "Credit cannot be less than nothing."',
+      '        mCredit = amount',
+      '    End Property',
+      '    Public Property Get Shown() As String',
+      '        Shown = Name & " (" & mCredit & ")"',
+      '    End Property',
+      'End Class',
+      '',
+      'Page Home',
+      '    Public Who As Customer',
+      '    TextBox txtName',
+      '        Label = "Name"',
+      '    End TextBox',
+      '    Button btnGo',
+      '        Caption = "Go"',
+      '    End Button',
+      '    PropertyGrid prg',
+      '    End PropertyGrid',
+      '',
+      '    Sub Page_Load()',
+      '        Set prg.Target = txtName',
+      '    End Sub',
+      '    Sub ShowButton()',
+      '        Set prg.Target = btnGo',
+      '    End Sub',
+      '    Sub ShowCustomer()',
+      '        Set Who = New Customer',
+      '        Who.Name = "Ada"',
+      '        Set prg.Target = Who',
+      '    End Sub',
+      '    Sub Rename()',
+      '        Who.Name = "Grace"',
+      '        prg.Refresh',
+      '    End Sub',
+      '    Sub prg_PropertyChanged(name As String, value)',
+      '        If IsArray(value) Then value = Join(value, ",")',
+      '        Debug.Print name & " is now " & value',
+      '    End Sub',
+      '    Sub prg_PropertyReset(name As String)',
+      '        Debug.Print name & " is back"',
+      '    End Sub',
+      '    Sub prg_PropertyOpened(name As String)',
+      '        Debug.Print name & " was opened"',
+      '    End Sub',
+      'End Page'
+    ].join('\n'));
+  });
+  const line = function (name, inner) { return '[data-name=prg] [data-property="' + name + '"]' + (inner ? ' ' + inner : ''); };
+  const prints = async function () {
+    await page.waitForTimeout(80);
+    return page.evaluate(function () { return lab.happened().filter(function (entry) { return /^print /.test(entry); }).map(function (entry) { return entry.slice(6); }); });
+  };
+  const call = function (name) {
+    return page.evaluate(function (sub) { return lab.runtime.invoke(lab.form, sub, []); }, name);
+  };
+  await page.waitForSelector(line('Label'));
+
+  // A control: its properties under the headings of their groups, each with the editor that fits it.
+  const drawn = await page.evaluate(function () {
+    var grid = lab.el('prg');
+    function editor(name) {
+      var input = grid.querySelector('[data-property="' + name + '"] .bs-property-value').firstElementChild;
+      return input.tagName.toLowerCase() + (input.type && input.tagName === 'INPUT' ? ' ' + input.type : '');
+    }
+    return [
+      Array.from(grid.querySelectorAll('.bs-properties-group')).map(function (g) { return g.textContent; }).sort(),
+      editor('Label'), editor('Password'), grid.querySelector('[data-property="Label"] input').value,
+      grid.querySelector('[data-property="Label"]').classList.contains('bs-property-set'),
+      grid.querySelector('[data-property="Label"] .bs-property-reset').hidden,
+      grid.querySelector('[data-property="Placeholder"] .bs-property-reset').hidden,
+      !!grid.querySelector('[data-property="Name"]'), !!grid.querySelector('[data-property="Target"]')
+    ];
+  });
+  assert.deepEqual(drawn, [['Appearance', 'Behaviour', 'Content', 'Input', 'Place'], 'input text', 'input checkbox', 'Name', true, false, true, false, false]);
+
+  // Enter takes what was typed, Escape leaves it; the chosen property is told at the bottom.
+  await page.fill(line('Label', 'input'), 'Full name');
+  await page.keyboard.press('Enter');
+  assert.deepEqual(await prints(), ['Label is now Full name']);
+  assert.equal(await page.evaluate(function () { return lab.form.Find('txtName').Label; }), 'Full name');
+  assert.match(await page.evaluate(function () { return lab.el('prg', '.bs-properties-about').textContent; }), /^Label String/);
+  await page.fill(line('Placeholder', 'input'), 'not this');
+  await page.keyboard.press('Escape');
+  assert.deepEqual([await page.inputValue(line('Placeholder', 'input')), await page.evaluate(function () { return lab.form.Find('txtName').Placeholder; }), await prints()], ['', '', []]);
+
+  // A tick box; a value the control refuses is said under its line; the button sets a property back.
+  await page.click(line('Password', 'input'));
+  assert.equal(await page.evaluate(function () { return lab.form.Find('txtName').Password; }), true);
+  await page.fill(line('Width', 'input'), 'wide');
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(80);
+  assert.match(await page.evaluate(function () { return lab.el('prg', '[data-property="Width"] .bs-property-error').textContent; }), /Width/);
+  await page.click(line('Label', '.bs-property-reset'));
+  assert.deepEqual(await prints(), ['Password is now True', 'Label is back']);
+  assert.deepEqual(await page.evaluate(function () {
+    return [lab.form.Find('txtName').Label, lab.el('prg', '[data-property="Label"]').classList.contains('bs-property-set'), lab.el('prg', '[data-property="Label"] input').value];
+  }), ['', false, '']);
+
+  // The list follows a control that a script changes.
+  await page.evaluate(function () { lab.form.Find('txtName').Label = 'By script'; });
+  assert.equal(await page.inputValue(line('Label', 'input')), 'By script');
+
+  // Another control: a property with choices gets a list.
+  await call('ShowButton');
+  await page.waitForSelector(line('Style', 'select'));
+  await page.selectOption(line('Style', 'select'), 'danger');
+  assert.deepEqual(await prints(), ['Style is now danger']);
+  assert.equal(await page.evaluate(function () { return lab.form.Find('btnGo').Style; }), 'danger');
+
+  // An object of the script: its public variables and its properties, by their types.
+  await call('ShowCustomer');
+  await page.waitForSelector(line('Shown', '.bs-property-text'));
+  const customer = await page.evaluate(function () {
+    var grid = lab.el('prg');
+    return Array.from(grid.querySelectorAll('.bs-property')).map(function (node) {
+      var input = node.querySelector('.bs-property-value').firstElementChild;
+      var shown = input.type === 'checkbox' ? String(input.checked) : (input.tagName === 'BUTTON' ? input.textContent : input.value);
+      return node.getAttribute('data-property') + ' ' + input.tagName.toLowerCase() + ' ' + shown;
+    });
+  });
+  assert.deepEqual(customer, ['Name input Ada', 'Active input false', 'Tags textarea ', 'Credit input 0', 'Shown button Ada (0)']);
+  await page.click(line('Active', 'input'));
+  await page.fill(line('Tags', 'textarea'), 'a\nb');
+  await page.keyboard.press('Control+Enter');
+  await page.fill(line('Credit', 'input'), '12.5');
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(80);
+  assert.deepEqual(await page.evaluate(async function () {
+    var who = lab.runtime.peek(lab.form, 'Who');
+    return [lab.runtime.peek(who, 'Active'), lab.runtime.peek(who, 'Tags'), await lab.runtime.get(who, 'Credit'), lab.el('prg', '[data-property="Shown"] button').textContent];
+  }), [true, ['a', 'b'], 12.5, 'Ada (12.5)']);
+  assert.deepEqual(await prints(), ['Active is now True', 'Tags is now a,b', 'Credit is now 12.5']);
+
+  // What the script's own Property Let refuses is said; what is no number is said before the script is asked.
+  await page.fill(line('Credit', 'input'), '-1');
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(80);
+  assert.match(await page.evaluate(function () { return lab.el('prg', '[data-property="Credit"] .bs-property-error').textContent; }), /Credit cannot be less than nothing/);
+  await page.fill(line('Credit', 'input'), 'much');
+  await page.keyboard.press('Enter');
+  assert.equal(await page.evaluate(function () { return lab.el('prg', '[data-property="Credit"] .bs-property-error').textContent; }), 'Enter a number.');
+  await page.keyboard.press('Escape');
+
+  // A value that cannot be changed here is clicked; Refresh reads again what the script changed.
+  await page.click(line('Shown', 'button'));
+  assert.deepEqual(await prints(), ['Shown was opened']);
+  await call('Rename');
+  await page.waitForTimeout(80);
+  assert.deepEqual([await page.inputValue(line('Name', 'input')), await page.evaluate(function () { return lab.el('prg', '[data-property="Shown"] button').textContent; })], ['Grace', 'Grace (12.5)']);
+
+  // A grid that is not enabled takes nothing.
+  await page.evaluate(function () { lab.form.Find('prg').Enabled = false; });
+  assert.deepEqual(await page.evaluate(function () {
+    return Array.from(lab.el('prg').querySelectorAll('.bs-property-value > :first-child')).every(function (input) { return input.disabled; });
+  }), true);
   assert.deepEqual(page.problems, []);
 });

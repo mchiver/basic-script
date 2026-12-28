@@ -256,6 +256,7 @@ await runtime.invoke(account, 'Deposit', [5]);                // call a public m
 var balance = await runtime.get(account, 'Balance');          // read a public field or property
 await runtime.set(account, 'Owner', 'Bob');                   // assign one (Let; use runtime.setObject for Set)
 runtime.hasMember(account, 'Describe');                       // does the object's class have a public member of that name?
+runtime.members(account);                                     // its public members: [{ name, kind, type, parameters, canRead, canWrite }]
 runtime.typeName(account);                                    // 'Account'
 runtime.isInstance(account, 'Shape');                         // class, base class or interface test
 ```
@@ -347,6 +348,7 @@ End Class
 | `runtime.invoke(object, name, args)` | call a public method; resolves to the result |
 | `runtime.get(object, name [, args])`, `runtime.set(object, name, value [, args])`, `runtime.setObject(...)` | read or assign a public field or property |
 | `runtime.hasMember(object, name)`, `runtime.typeName(object)`, `runtime.isInstance(object, typeName)` | inspection, synchronous |
+| `runtime.members(object)` | the public members of an object of a script class, those of its base classes first, synchronous: `[{ name, kind, type, parameters, canRead, canWrite }]`. `kind` is `'field'`, `'property'`, `'method'` or `'event'`; `type` is the name of the declared type (`'Variant'` where none is said, `''` for a Sub and an event, `'String()'` for an array); `parameters` is how many arguments it takes. Constants and the members of a host base object are not listed. Throws a RuntimeError 438 for what is not an object of a script class, 91 for Nothing. No script code runs. |
 | `runtime.toArray(collectionOrDictionary)` | items (or keys) as a JavaScript array |
 | `runtime.getVariable(name)`, `runtime.setVariable(name, value)` | public module-level variables |
 | `runtime.hasClass(name)`, `runtime.classNames()` | what the loaded modules define |

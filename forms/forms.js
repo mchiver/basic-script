@@ -87,6 +87,8 @@
       this.controls.format = function (value, pattern) {
         return B.builtins.functions.get('format').fn([B.host.fromHost(value), String(pattern)]);
       };
+      // A PropertyGrid lists and changes the members of an object of the script by the program's Runtime.
+      this.controls.runtime = function () { return self._runtime; };
       this.controls.on('show', function (form, isModal) {
         self._draw(form);
         if (isModal && self._modal.indexOf(form) < 0) self._modal.push(form);

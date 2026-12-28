@@ -1749,6 +1749,308 @@
     };
   }
 
+  /* ---- Drawers: the property grid ------------------------------------------------------ */
+
+  var PROPERTY_NUMBERS = /^(Integer|Long|Byte|Number|Double|Single|Currency)$/;
+
+  /** Which editor an entry of a property grid gets. */
+  function propertyKind(entry) {
+    if (entry.IsFixed) return 'fixed';
+    if (entry.Choices && entry.Choices.length) return 'choice';
+    if (entry.Type === 'Boolean') return 'check';
+    return entry.Type === 'Array' || entry.Editor === 'multiline' || entry.Editor === 'list' ? 'lines' : 'line';
+  }
+
+  function propertyText(entry) {
+    var value = entry.Value;
+    if (entry.IsMixed || value === undefined || value === null) return '';
+    if (Array.isArray(value)) return value.join('\n');
+    return value instanceof Date ? F.isoDate(value) : String(value);
+  }
+
+  /** What was typed as a value of the entry's type: { value }, or { error }. */
+  function propertyValue(entry, text) {
+    if (entry.Type === 'Array') return { value: text === '' ? [] : text.split('\n') };
+    if (PROPERTY_NUMBERS.test(entry.Type)) {
+      var number = F.parseNumber(text);
+      return typeof number === 'number' && isFinite(number) ? { value: number } : { error: 'Enter a number.' };
+    }
+    if (entry.Type === 'Date') {
+      if (text.trim() === '') return { value: null };
+      var date = F.parseDate(text);
+      return date ? { value: date } : { error: 'Enter a date.' };
+    }
+    // Where any type is allowed, what looks like a number is one.
+    if (entry.Type !== 'String' && /^-?[0-9]+(\.[0-9]+)?$/.test(text.trim())) return { value: Number(text) };
+    return { value: text };
+  }
+
+  var propertyLines = 0;
+
+  /** One line of the list. It stays the same while its entry changes, so that the cursor stays where it is. */
+  class PropertyLine {
+    constructor(list, kind) {
+      var self = this;
+      var view = list.view;
+      this.list = list;
+      this.kind = kind;
+      this.entry = null;
+      this.isEdited = false;
+      this.node = view.make('div', 'bs-property');
+      this.label = this.node.appendChild(view.make('label', 'bs-property-name'));
+      var cell = this.node.appendChild(view.make('div', 'bs-property-value'));
+      this.input = cell.appendChild(this.makeInput(kind));
+      this.input.id = 'bs-property-' + (++propertyLines);
+      this.label.htmlFor = this.input.id;
+      this.back = cell.appendChild(view.make('button', 'bs-property-reset'));
+      this.back.type = 'button';
+      this.back.textContent = '\u21BA';
+      this.back.tabIndex = -1;
+      this.back.addEventListener('click', function () { list.act(function (listing) { return listing.reset(self.entry.Name); }); });
+      this.error = cell.appendChild(view.make('div', 'bs-property-error'));
+      this.error.id = this.input.id + '-error';
+      this.input.setAttribute('aria-describedby', this.error.id);
+      this.node.addEventListener('focusin', function () { list.choose(self.entry.Name); });
+      this.node.addEventListener('pointerdown', function () { list.choose(self.entry.Name); });
+    }
+
+    makeInput(kind) {
+      var self = this;
+      var view = this.list.view;
+      var input;
+      if (kind === 'fixed') {
+        input = view.make('button', 'bs-property-text');
+        input.type = 'button';
+        input.addEventListener('click', function () { view.raise(self.list.control, 'PropertyOpened', [self.entry.Name]); });
+        return input;
+      }
+      if (kind === 'choice') {
+        input = view.make('select');
+        input.addEventListener('change', function () { self.commit(); });
+        return input;
+      }
+      if (kind === 'check') {
+        input = view.make('input');
+        input.type = 'checkbox';
+        input.addEventListener('change', function () { self.commit(); });
+        return input;
+      }
+      input = view.make(kind === 'lines' ? 'textarea' : 'input');
+      if (kind === 'lines') input.rows = 1;
+      else input.type = 'text';
+      input.spellcheck = false;
+      input.addEventListener('input', function () {
+        self.isEdited = true;
+        self.fit();
+      });
+      input.addEventListener('blur', function () {
+        if (self.isEdited) self.commit();
+      });
+      input.addEventListener('keydown', function (event) {
+        if (event.isComposing) return;
+        // In a text of several lines Enter begins a new one; Ctrl+Enter takes it.
+        if (event.key === 'Enter' && (kind === 'line' || event.ctrlKey)) {
+          event.preventDefault();
+          if (self.isEdited) self.commit();
+          input.select();
+        } else if (event.key === 'Escape' && self.isEdited) {
+          event.stopPropagation();
+          self.isEdited = false;
+          self.show(self.entry);
+        }
+      });
+      return input;
+    }
+
+    /** What the editor holds now, as a value: { value }, or { error }. */
+    typed() {
+      var entry = this.entry;
+      if (this.kind === 'check') return { value: this.input.checked };
+      if (this.kind === 'choice') return { value: entry.Choices[this.input.selectedIndex - (entry.IsMixed ? 1 : 0)] };
+      return propertyValue(entry, this.input.value);
+    }
+
+    commit() {
+      var entry = this.entry;
+      var found = this.typed();
+      if (found.error) {
+        this.tellError(found.error);
+        return;
+      }
+      this.isEdited = false;
+      if (!entry.IsMixed && F.deepEqual(found.value, entry.Value)) {
+        this.show(entry);
+        return;
+      }
+      this.list.act(function (listing) { return listing.change(entry.Name, found.value); });
+    }
+
+    tellError(text) {
+      this.error.textContent = text;
+      this.node.classList.toggle('bs-property-wrong', !!text);
+      this.input.setAttribute('aria-invalid', String(!!text));
+    }
+
+    /** As many rows as the text has, up to six. */
+    fit() {
+      if (this.kind === 'lines') this.input.rows = Math.min(6, this.input.value.split('\n').length);
+    }
+
+    show(entry) {
+      this.entry = entry;
+      this.label.textContent = entry.Name;
+      this.label.title = entry.Description || '';
+      this.node.setAttribute('data-property', entry.Name);
+      this.node.classList.toggle('bs-property-set', !!entry.IsSet);
+      var usable = this.list.isUsable();
+      this.input.disabled = !usable;
+      this.back.hidden = !entry.IsSet || !entry.CanReset || !usable;
+      this.back.title = 'Set ' + entry.Name + ' back to its usual value';
+      this.back.setAttribute('aria-label', this.back.title);
+      if (this.isEdited) return;                 // what is being typed stays
+      this.tellError(entry.Error || '');
+      if (this.kind === 'fixed') {
+        this.input.textContent = entry.Text || propertyText(entry);
+        this.input.title = entry.Text || '';
+      } else if (this.kind === 'check') {
+        this.input.checked = !entry.IsMixed && !!entry.Value;
+        this.input.indeterminate = !!entry.IsMixed;
+      } else if (this.kind === 'choice') {
+        var document = this.list.view.document;
+        var choices = (entry.IsMixed ? [''] : []).concat(entry.Choices);
+        this.input.replaceChildren.apply(this.input, choices.map(function (choice) {
+          var option = document.createElement('option');
+          option.textContent = String(choice);
+          return option;
+        }));
+        var wanted = String(entry.Value).toLowerCase();
+        this.input.selectedIndex = entry.IsMixed ? 0 : entry.Choices.findIndex(function (choice) { return String(choice).toLowerCase() === wanted; });
+      } else {
+        this.input.value = propertyText(entry);
+        this.input.placeholder = entry.IsMixed ? 'several values' : '';
+        this.fit();
+      }
+    }
+  }
+
+  /** The list of a property grid on screen: its lines under the headings of their groups, and what the chosen one is for. */
+  class PropertyList {
+    constructor(control, view, element) {
+      this.control = control;
+      this.view = view;
+      this.lines = new Map();       // name -> PropertyLine
+      this.order = '';
+      this.chosen = '';
+      this.body = element.appendChild(view.make('div', 'bs-properties-list'));
+      this.about = element.appendChild(view.make('div', 'bs-properties-about'));
+    }
+
+    /** Does what the user wants with the listing; what goes wrong is reported. */
+    act(action) {
+      var control = this.control;
+      var registry = this.view.registry;
+      if (!this.isUsable()) return;
+      try {
+        action(control._listing).catch(function (error) { registry.report(error, 'in ' + control.Name); });
+      } catch (error) {
+        registry.report(error, 'in ' + control.Name);
+      }
+    }
+
+    isUsable() {
+      return !this.view.design && this.view.enabled(this.control);
+    }
+
+    choose(name) {
+      this.chosen = name;
+      this.tell();
+    }
+
+    tell() {
+      var line = this.lines.get(this.chosen);
+      var view = this.view;
+      this.about.replaceChildren();
+      this.lines.forEach(function (other) { other.node.classList.toggle('bs-property-chosen', other === line); });
+      if (!line) return;
+      var name = this.about.appendChild(view.make('strong'));
+      name.textContent = line.entry.Name;
+      if (line.entry.Type) this.about.appendChild(view.document.createTextNode(' ' + line.entry.Type));
+      if (line.entry.Description) this.about.appendChild(view.make('div')).textContent = line.entry.Description;
+    }
+
+    entries() {
+      try {
+        return this.control._listing.entries();
+      } catch (error) {
+        this.view.registry.report(error, 'in ' + this.control.Name);
+        return [];
+      }
+    }
+
+    show() {
+      var self = this;
+      var view = this.view;
+      var groups = new Map();
+      this.entries().forEach(function (entry) {
+        var group = entry.Group || '';
+        if (!groups.has(group)) groups.set(group, []);
+        groups.get(group).push(entry);
+      });
+      var order = [];
+      var lines = new Map();
+      var nodes = [];
+      groups.forEach(function (some, group) {
+        order.push('#' + group);
+        if (group) {
+          var heading = view.make('div', 'bs-properties-group');
+          heading.textContent = group;
+          nodes.push(heading);
+        }
+        some.forEach(function (entry) {
+          var kind = propertyKind(entry);
+          var line = self.lines.get(entry.Name);
+          if (!line || line.kind !== kind) line = new PropertyLine(self, kind);
+          lines.set(entry.Name, line);
+          line.show(entry);
+          nodes.push(line.node);
+          order.push(entry.Name + ' ' + kind);
+        });
+      });
+      if (!nodes.length) {
+        var none = view.make('div', 'bs-properties-none');
+        none.textContent = 'No properties';
+        nodes.push(none);
+      }
+      this.lines = lines;
+      var picture = order.join('\n');
+      // Only a list of other lines is put in place anew: it would take the cursor away.
+      if (picture !== this.order || !this.body.firstChild) this.body.replaceChildren.apply(this.body, nodes);
+      this.order = picture;
+      this.tell();
+    }
+  }
+
+  function drawPropertyGrid(control, view) {
+    var element = view.make('div', 'bs-properties');
+    var list = new PropertyList(control, view, element);
+    view._offs.push(view.registry.on('change', function (changed, property) {
+      // Refresh reads again what only the script can say.
+      var isRefresh = changed === control && (property === null || property === undefined);
+      if (isRefresh) control._listing.read().catch(function (error) { view.registry.report(error, 'in ' + control.Name); });
+      // A control that is the target says when it changes, and the list follows.
+      if (changed === control.Target && view.elementOf(control)) list.show();
+    }));
+    return {
+      element: element,
+      update: function () {
+        // In a Layout the cell says how high it is; elsewhere its lines do, unless Height says it.
+        var inLayout = control._container && control._container._type.place;
+        if (!inLayout) element.style.height = size(control.Height);
+        list.show();
+      }
+    };
+  }
+
   /* ---- Which type is drawn how ------------------------------------------------------ */
 
   /** Says how a control type is drawn; a later word for a type replaces the earlier one. */
@@ -1776,6 +2078,7 @@
   define('ListBox', drawListBox);
   define('Tree', drawTree);
   define('Alert', drawAlert);
+  define('PropertyGrid', drawPropertyGrid);
   define('Grid', drawGrid);
 
   F.View = View;

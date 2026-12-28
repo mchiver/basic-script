@@ -286,6 +286,8 @@
       if (isMine && m.kind === 'event' && !ownEvent) ownEvent = m.name;
       if (m.kind === 'event') events.push({ name: m.name, description: m.description || '', params: m.params || [] });
       if (m.access === 'private' || !(m.kind === 'property' && !m.readOnly || m.kind === 'variable')) return;
+      // An object is given by a script that runs, with Set; it is no value to write in a block.
+      if (m.kind === 'property' && m.type === 'Object') return;
       properties.push({
         name: m.name, type: m.type || 'Variant', description: m.description || '', group: isMine ? '' : m.group || 'Other', editor: m.editor || '',
         choices: m.choices || null, default: isMine ? undefined : m.default, isOwn: isMine,

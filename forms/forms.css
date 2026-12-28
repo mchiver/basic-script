@@ -297,7 +297,8 @@
 
 .bs-form .bs-layout > .bs-tabs,
 .bs-form .bs-layout > .bs-split,
-.bs-form .bs-layout > .bs-tree {
+.bs-form .bs-layout > .bs-tree,
+.bs-form .bs-layout > .bs-properties {
   align-self: stretch;
 }
 
@@ -842,6 +843,144 @@
 .bs-form .bs-alert[data-style='warning'] { --bs-colour: var(--bs-warning); }
 .bs-form .bs-alert[data-style='light'] { --bs-colour: var(--bs-line); }
 .bs-form .bs-alert[data-style='dark'] { --bs-colour: var(--bs-text); }
+
+/* ---- Property grid ---- */
+
+.bs-form .bs-properties {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  border: 1px solid var(--bs-line);
+  border-radius: var(--bs-radius);
+  background: var(--bs-field);
+  font-size: 0.875rem;
+}
+
+.bs-form .bs-properties-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+}
+
+.bs-form .bs-properties-group {
+  padding: 6px 8px 2px;
+  color: var(--bs-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.bs-form .bs-properties-none {
+  padding: 8px;
+  color: var(--bs-muted);
+}
+
+.bs-form .bs-property {
+  display: grid;
+  grid-template-columns: minmax(5rem, 40%) minmax(0, 1fr);
+  border-bottom: 1px solid color-mix(in srgb, var(--bs-line) 50%, transparent);
+}
+
+.bs-form .bs-property-name {
+  padding: 3px 8px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A property that is not at its usual value is written bold. */
+.bs-form .bs-property-set > .bs-property-name {
+  font-weight: 700;
+}
+
+.bs-form .bs-property-chosen > .bs-property-name {
+  background: color-mix(in srgb, var(--bs-primary) 20%, transparent);
+}
+
+.bs-form .bs-property-value {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  border-left: 1px solid color-mix(in srgb, var(--bs-line) 50%, transparent);
+}
+
+.bs-form .bs-property-value > input[type="text"],
+.bs-form .bs-property-value > textarea,
+.bs-form .bs-property-value > select,
+.bs-form .bs-property-text {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 1.6rem;
+  padding: 2px 6px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  resize: none;
+}
+
+.bs-form .bs-property-value > select > option {
+  background: var(--bs-field);
+  color: var(--bs-text);
+}
+
+/* A value that cannot be changed here. */
+.bs-form .bs-property-text {
+  overflow: hidden;
+  color: var(--bs-muted);
+  font-style: italic;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bs-form .bs-property-value > input[type="checkbox"] {
+  margin: 3px auto 3px 6px;
+}
+
+.bs-form .bs-property-value > :focus-visible {
+  outline: 2px solid var(--bs-focus);
+  outline-offset: -2px;
+}
+
+.bs-form .bs-property-reset {
+  flex: none;
+  padding: 0 6px;
+  border: 0;
+  background: none;
+  color: var(--bs-muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.bs-form .bs-property-reset:hover {
+  color: var(--bs-text);
+}
+
+.bs-form .bs-property-error {
+  flex: 1 0 100%;
+  padding: 0 6px 2px;
+  color: var(--bs-danger);
+  font-size: 0.8125rem;
+}
+
+.bs-form .bs-property-error:empty {
+  display: none;
+}
+
+.bs-form .bs-properties-about {
+  flex: none;
+  min-height: 3.5rem;
+  padding: 4px 8px;
+  border-top: 1px solid var(--bs-line);
+  color: var(--bs-muted);
+  font-size: 0.8125rem;
+}
+
+.bs-form .bs-properties.bs-disabled {
+  color: var(--bs-muted);
+}
 
 /* ---- What has no look of its own, and a form drawn for a designer ---- */
 

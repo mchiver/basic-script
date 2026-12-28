@@ -13,7 +13,7 @@ const path = require('path');
 
 const F = require(path.join(__dirname, '..', 'forms.js'));
 
-const NAMES = ['FormPage', 'Panel', 'Row', 'Column', 'Composite', 'Layout', 'Tabs', 'Tab', 'SplitPane', 'Label', 'TextBox', 'NumberBox', 'DateBox', 'Button', 'CheckBox', 'ComboBox', 'ListBox', 'Tree', 'Alert', 'Grid', 'Table', 'TableColumn'];
+const NAMES = ['FormPage', 'Panel', 'Row', 'Column', 'Composite', 'Layout', 'Tabs', 'Tab', 'SplitPane', 'Label', 'TextBox', 'NumberBox', 'DateBox', 'Button', 'CheckBox', 'ComboBox', 'ListBox', 'Tree', 'Alert', 'PropertyGrid', 'Grid', 'Table', 'TableColumn'];
 
 function setup() {
   const forms = F.create();
@@ -55,7 +55,7 @@ function one(controls, type) {
 
 /* ---- the palette ---- */
 
-test('the palette is the form and twenty-one controls', function () {
+test('the palette is the form and twenty-two controls', function () {
   const { controls } = setup();
   assert.deepEqual(controls.types().map(function (type) { return type.name; }), NAMES);
   assert.deepEqual(controls.types().filter(function (type) { return type.container; }).map(function (type) { return type.name; }),

@@ -3,3 +3,5 @@ tests/browser/output/
 editor/renderer/dist/
 editor/renderer/dist-test/
 editor/web/dist/
+/.consensus/sidecar.json
+/.consensus/~sidecar.json

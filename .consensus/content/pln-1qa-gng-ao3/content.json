@@ -1,0 +1,13 @@
+{
+	"Id": "pln-1qa-gng-ao3",
+	"Title": "Controls 2: The tree",
+	"Kind": "plan",
+	"State": "Finished",
+	"Created": "2026-12-27T20:12:32.151Z",
+	"Updated": "2026-12-27T20:30:09.124Z",
+	"Revision": 1,
+	"Head": "rev-3a3-xen-5th",
+	"Personality": {
+		"Discretion": "autonomous"
+	}
+}

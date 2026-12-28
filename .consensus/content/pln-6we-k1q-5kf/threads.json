@@ -1,0 +1,77 @@
+[
+	{
+		"Id": "thr-fnq-jhr-wni",
+		"Anchor": {
+			"Text": "The code is there as always, on the left, and the form is on the right",
+			"Prefix": "or in the Studio in a web page. ",
+			"Suffix": ", with a bar between them to dra"
+		},
+		"Detached": false,
+		"Status": "resolved",
+		"Reopened": false,
+		"Resolved": {
+			"By": "andre@cube12",
+			"At": "2026-12-27T08:57:20.051Z"
+		},
+		"Applied": {
+			"By": "andre@cube12",
+			"Service": "Claude-CLI",
+			"At": "2026-12-27T08:57:41.804Z",
+			"Revision": 2,
+			"RevisionId": "rev-vst-i19-dmc",
+			"Outcome": "A: side by side, the code on the left and the form on the right, the three lists in the Studio's side area. A button folds the designer away. No setting for one above the other."
+		},
+		"Created": "2026-12-27T08:50:08.334Z",
+		"Replies": [
+			{
+				"Id": "rep-f16-wad-8p4",
+				"By": "andre@cube12",
+				"Service": "Claude-CLI",
+				"At": "2026-12-27T08:50:08.334Z",
+				"Text": "**Question.** Where does the designer sit, beside the code that is always shown?\n\n**Choices.**\n- A. Side by side: the code on the left, the form on the right, with a bar between them to drag. The toolbox, the properties and the outline are views in the Studio's side area, with its other views.\n- B. One above the other: the form on top, the code below it, the three lists as in A.\n- C. Side by side as in A, but the toolbox, the properties and the outline are all inside the designer's own half, around the form.\n\n**Weight.** Medium. It is what you look at all day, but it is layout of parts that stay the same, so it can be changed later.\n\n**Recommendation.** A, with a button that folds the designer away and one setting that turns A into B. Code is tall and forms are mostly tall too; the lists belong where the Studio already keeps lists.\n\n**This is wrong if:** you work on a small screen, where two halves and a side area leave too little for either."
+			},
+			{
+				"Id": "rep-vj2-icl-duk",
+				"By": "andre@cube12",
+				"At": "2026-12-27T08:57:20.051Z",
+				"Text": "A"
+			}
+		]
+	},
+	{
+		"Id": "thr-o24-vdt-3ne",
+		"Anchor": null,
+		"Detached": false,
+		"Status": "resolved",
+		"Reopened": false,
+		"Resolved": {
+			"By": "andre@cube12",
+			"At": "2026-12-27T09:49:41.286Z"
+		},
+		"Applied": {
+			"By": "andre@cube12",
+			"Service": "Claude-CLI",
+			"At": "2026-12-27T09:56:02.590Z",
+			"Revision": 3,
+			"RevisionId": "rev-7th-ch7-wc9",
+			"Outcome": "Accepted, with the two commands added on the owner's word. Committed as one commit titled after the plan (`5150f4f`)."
+		},
+		"Created": "2026-12-27T09:28:17.230Z",
+		"Replies": [
+			{
+				"Id": "rep-39z-x0g-omq",
+				"By": "andre@cube12",
+				"Service": "Claude-CLI",
+				"At": "2026-12-27T09:28:17.230Z",
+				"Text": "**Build log: Forms 3: Forms are designed.** Built by Claude Fable 5.2 (`claude-fable-5-2`). Nothing is committed.\n\n**What was built**\n\n- `editor/src/designer.js`: the form of a `Page` or `Control` block drawn beside its code, laid out with the mouse and the keys: add, select, move, size, remove, copy and paste, rename, set properties, go to an event procedure. Every change is written into the text as one step of undo; typing in the code redraws the form.\n- `editor/lang/design.js`: what reads a block and works out which lines change, brought over from WebStarter with its host-specific parts taken out.\n- `workbench.js`, `workbench.css`: the code on the left, the form on the right, a bar to drag, a button to fold the designer away, and a side view \"Form\" with the toolbox, the controls as a tree, and the properties and events.\n- `forms/`: a control type can say how the names of new controls begin (`prefix`); the palette does for seven types.\n- `editor/README.md` and `docs/forms.md` say so. No version change, no new dependency.\n\n**How it was checked**\n\n- `editor` `npm test`: 109 pass in one run. 19 are new unit tests of `design.js` (WebStarter's, with three added); 9 drive the designer in a real window with the mouse and the keys.\n- Root `npm test`: 2017 pass. `npm run test:browser`: 17 of 17 (Edge).\n- By hand in the desktop Studio, light and dark.\n\n**Departures from the plan**\n\n- The toolbox, the tree and the properties are one side view, not three, each with its own part of the height. With three, the toolbox and the properties could not be seen together.\n- With several blocks in a file, the one the cursor is in is designed. The list is still there, and takes the cursor along.\n- WebStarter's `design.scenarios.js` was not brought over; the window tests were written against this designer.\n\n**Decided by the agent**\n\n- A control with an exact place (`X`, `Y`) moves by as much as it is dragged and keeps its holder, unless it is let go over another holder. Any other control dropped on a Layout goes into the cell under the pointer.\n- The form is drawn at least 560 pixels wide, so a narrow designer does not stack a Layout's cells; the designer scrolls sideways instead.\n- A property is checked by the control itself before it is written; what it refuses is said and not written.\n- A `Control` block of the program is drawn with what it is written with. A type the forms runtime does not have is a named box.\n\n**Structure**: nothing in the engine, the link or the adapter changed. The designer knows a control type by what is declared of it; the five words for a place (`Cell`, `X`, `Y`, `Width`, `Height`) are named once in `designer.js`, as the words of BasicScript's own forms.\n\n**To look at**\n\n- Lay a form out from nothing in the Studio and judge how it feels: `npm start` in `editor`.\n- The form in the designer follows the computer's light or dark, not the Studio's theme setting. A Studio set to Dark on a light computer shows a light form. Say if it should follow the Studio.\n- A Column takes `Width = 40`, though it is described as 1 to 12: the palette does not check it. Not changed here.\n- Not covered by a window test: a form that inherits from another, a type drawn as a named box, and that the folded state is remembered."
+			},
+			{
+				"Id": "rep-ee3-ctx-vwy",
+				"By": "andre@cube12",
+				"Service": "Claude-CLI",
+				"At": "2026-12-27T09:37:43.197Z",
+				"Text": "**Added on the owner's word (2026-12-27):** two commands, \"File: New Form…\" and \"File: New Control…\", in the File menu and the command palette. Each asks for a name and writes an empty `Page` or `Control` block at the end of the BASIC file on screen, or in a new file where there is none; the designer shows it. A name that is taken, or no name at all, is refused. One more window test covers them, and the fold being remembered is now checked: `editor` `npm test` 110 pass."
+			}
+		]
+	}
+]

@@ -1,0 +1,13 @@
+{
+	"Id": "pln-hgp-bak-20k",
+	"Title": "Controls 5: The property grid",
+	"Kind": "plan",
+	"State": "Finished",
+	"Created": "2026-12-27T23:41:23.432Z",
+	"Updated": "2026-12-28T01:30:49.950Z",
+	"Revision": 2,
+	"Head": "rev-qag-y32-qkn",
+	"Personality": {
+		"Discretion": "autonomous"
+	}
+}

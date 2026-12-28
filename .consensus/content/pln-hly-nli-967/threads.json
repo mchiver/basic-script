@@ -1,0 +1,100 @@
+[
+	{
+		"Id": "thr-xbi-ac4-neu",
+		"Anchor": {
+			"Text": "CodeEditor does not come",
+			"Prefix": "ble, TableColumn, PropertyGrid. ",
+			"Suffix": ". It is the editor of WebStarter"
+		},
+		"Detached": false,
+		"Status": "resolved",
+		"Reopened": false,
+		"Resolved": {
+			"By": "andre@cube12",
+			"At": "2026-12-27T19:36:23.957Z"
+		},
+		"Applied": {
+			"By": "andre@cube12",
+			"Service": "Claude-CLI",
+			"At": "2026-12-27T19:39:07.297Z",
+			"Revision": 2,
+			"RevisionId": "rev-jer-qx9-67u",
+			"Outcome": "C: `CodeEditor` stays in WebStarter. A code editor in the set of controls is outside the scope of a scripting engine, and no real need for it was found."
+		},
+		"Created": "2026-12-27T19:23:40.998Z",
+		"Replies": [
+			{
+				"Id": "rep-kxd-rnf-e95",
+				"By": "andre@cube12",
+				"Service": "Claude-CLI",
+				"At": "2026-12-27T19:23:40.998Z",
+				"Text": "**Question.** Should BasicScript have the `CodeEditor` control, which needs CodeMirror to be what it is in WebStarter?\n\n**Choices.**\n- A. Yes, as a control whose editor the host brings. The palette has the type with its properties and events. Drawn by BasicScript alone it is a plain box for text in a fixed-width letter; a host, or the Studio, that has CodeMirror says how it is drawn instead.\n- B. Yes, whole: CodeMirror ships in the package beside the forms runtime.\n- C. No. It stays in WebStarter.\n\n**Weight.** Medium. B gives the npm package its first dependency, which the rules of this repository forbid for the engine and which is hard to take back once published.\n\n**Recommendation.** A. A form that has a `CodeEditor` then runs everywhere, and nothing is added to the package.\n\n**This is wrong if:** you want a form run with BasicScript alone to have colours and help while writing in that control, without the host doing anything."
+			},
+			{
+				"Id": "rep-1ug-4dk-l0o",
+				"By": "andre@cube12",
+				"At": "2026-12-27T19:30:15.857Z",
+				"Text": "I dont see us needing a codemirror based editor in the user control set. i feel this is outside the scope of a scripting engine. can you see a real need for it?"
+			},
+			{
+				"Id": "rep-fkk-kjr-jbz",
+				"By": "andre@cube12",
+				"Service": "Claude-CLI",
+				"At": "2026-12-27T19:36:11.180Z",
+				"Text": "No, I see no real need.\n\nWebStarter has the control because its Studio is itself written as a WebStarter application, so its code editor had to be a control. BasicScript's Studio is a program of its own and has its editor already. An application written in BasicScript that wants a code editor inside a form is rare (a macro editor, say), and a multiline `TextBox` serves it for plain text.\n\n**Changed recommendation: C.** `CodeEditor` stays in WebStarter and is listed with the pages that do not come. Step 6 loses it. If a host ever does want one, that belongs to \"control types a host brings of its own\", which is outside this plan.\n\nResolve this and I put it into the text."
+			}
+		]
+	},
+	{
+		"Id": "thr-a8s-f45-eu9",
+		"Anchor": {
+			"Text": "WebFrame does not come",
+			"Prefix": "iline TextBox holds plain text. ",
+			"Suffix": ": all it does is reach outside, "
+		},
+		"Detached": false,
+		"Status": "resolved",
+		"Reopened": false,
+		"Resolved": {
+			"By": "andre@cube12",
+			"At": "2026-12-27T19:38:42.074Z"
+		},
+		"Applied": {
+			"By": "andre@cube12",
+			"Service": "Claude-CLI",
+			"At": "2026-12-27T19:39:07.319Z",
+			"Revision": 3,
+			"RevisionId": "rev-wuo-0xa-lk8",
+			"Outcome": "Neither comes in this plan. `WebFrame` does not come: reaching outside is the business of `@mchiver/basic-script-access`. Free-form `Html` without external access is wanted in principle, but is not built now: it needs further consideration first. What it would have to refuse is kept on this thread."
+		},
+		"Created": "2026-12-27T19:23:41.007Z",
+		"Replies": [
+			{
+				"Id": "rep-9hq-br9-5fv",
+				"By": "andre@cube12",
+				"Service": "Claude-CLI",
+				"At": "2026-12-27T19:23:41.007Z",
+				"Text": "**Question.** `WebFrame` shows another web page, and `Html` shows markup that may name pictures and pages elsewhere. Both let a script reach the internet without an object the host handed it. Do they come?\n\n**Choices.**\n- A. Both come, behind the host's leave. Every address is asked of the host's gate (`host.allow`), and with a host that has no gate it is refused. The markup of `Html` is cleaned: no scripts, nothing that runs.\n- B. `Html` comes, cleaned, and may name nothing outside itself. `WebFrame` stays in WebStarter.\n- C. Neither comes.\n\n**Weight.** Large. It is the wall around a script, and a hole published in it is hard to close again.\n\n**Detail.** The rule today: a script reaches files, programs and the internet only through objects a host hands it. Elsewhere a host without a gate allows everything, because it handed the object over itself. Here the control would ship in the default palette, so I would turn that around for these two: refused unless the host says yes. In WebStarter, `Html` also binds to a model through AngularJS; that does not come in any choice. Its named elements, with `Text`, `Value`, `Click` and `Change`, do.\n\n**Recommendation.** A.\n\n**This is wrong if:** you do not want the forms runtime to hold any way to the internet at all, even a refused one (then B or C)."
+			},
+			{
+				"Id": "rep-opq-hoj-ya9",
+				"By": "andre@cube12",
+				"At": "2026-12-27T19:35:30.686Z",
+				"Text": "i like the idea of allowing free-form html. but, for external access, we already gate that with the basicscript-access project. i think we should allow html, but not allow external access. discuss."
+			},
+			{
+				"Id": "rep-bg2-v42-f4x",
+				"By": "andre@cube12",
+				"Service": "Claude-CLI",
+				"At": "2026-12-27T19:36:11.211Z",
+				"Text": "Agreed on the line: reaching outside is the business of `@mchiver/basic-script-access`, not of the palette. So `WebFrame` does not come: all it does is reach outside. If it is ever wanted, it would be for that package to offer, once a control type can come from outside the palette.\n\n`Html` comes, and \"no external access\" would mean this, concretely:\n\n- **Nothing that runs.** No `script`, no `on...` attributes, no `javascript:` addresses, no `iframe`, `object`, `embed`, no `form` that sends anything.\n- **Nothing that fetches.** No `link`, no `style` element, no `url(...)` in a `style` attribute. A picture may only be one written into the markup itself (a `data:` address). An address of the host's own site is refused too: the browser would fetch it, and the script would have reached a file the host did not hand it.\n- **Links do not leave the page.** A click on `<a href>` goes nowhere by itself. A named element raises `Click`, and the script decides.\n- **The fragment stays in its box.** It cannot lay itself over the rest of the page, so it cannot pass for the host's own interface.\n\nHow it is made safe matters more than the list. I would not take things out of the markup; I would keep only what is on a list of harmless elements and attributes, after the browser's own parser has read the markup into a piece of page that does nothing. Lists of what to remove are where such cleaners have had their holes. No library for it, since the forms runtime gets no dependency.\n\nTwo things to know before you agree:\n\n- A cleaner is the kind of code where a mistake is a hole in the wall around scripts. Its step gets tests in the manner of `tests/walls.test.js`, and I would say plainly in the documents what it guarantees.\n- Without pictures from addresses, free-form HTML is text, tables, lists, headings, simple styling and embedded pictures. That is less than people expect of HTML. A host that wants more hands the script an object for it.\n\nFrom WebStarter's control, the binding to a model does not come (it is AngularJS). `Source` as a file under `app/` does not come either: the markup is given as text, and a script that wants it from a file reads the file through whatever the host handed it.\n\n**Changed recommendation: B**, as above. **This is wrong if:** you expected pictures or stylesheets of the host's own site to work in a fragment without the host doing anything.\n\nResolve this if it is what you meant, and I put it into the text."
+			},
+			{
+				"Id": "rep-1xo-6en-kr0",
+				"By": "andre@cube12",
+				"At": "2026-12-27T19:38:42.073Z",
+				"Text": "lets not implement this control at this point. it requires further consideration before implementation."
+			}
+		]
+	}
+]

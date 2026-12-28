@@ -1,0 +1,77 @@
+[
+	{
+		"Id": "thr-u3n-jtp-ek9",
+		"Anchor": {
+			"Text": "Each form appears in a small window inside the page, in front of the Studio",
+			"Prefix": "form, as in the desktop Studio. ",
+			"Suffix": ": a title bar with the form's ti"
+		},
+		"Detached": false,
+		"Status": "resolved",
+		"Reopened": false,
+		"Resolved": {
+			"By": "andre@cube12",
+			"At": "2026-12-27T18:05:43.626Z"
+		},
+		"Applied": {
+			"By": "andre@cube12",
+			"Service": "Claude-CLI",
+			"At": "2026-12-27T18:06:02.904Z",
+			"Revision": 2,
+			"RevisionId": "rev-q7r-rzo-6fo",
+			"Outcome": "A, as answered: a small window inside the page, in front of the Studio. The other two ways are named as a later step, to be offered as an option."
+		},
+		"Created": "2026-12-27T17:45:30.996Z",
+		"Replies": [
+			{
+				"Id": "rep-bh5-68u-kee",
+				"By": "andre@cube12",
+				"Service": "Claude-CLI",
+				"At": "2026-12-27T17:45:30.996Z",
+				"Text": "**Question.** In the Studio in a web page, where does a running form appear?\n\n**Choices.**\n- A. In a small window inside the page, in front of the Studio: a title bar, a close button, and it can be dragged aside. A modal form dims the others.\n- B. In a panel of the Studio beside the code, where the designer is. One form is seen at a time; the others are tabs of the panel.\n- C. In a browser window of its own, as on the desktop. A browser only opens a window upon a click, so a second form, or one shown after the program has waited, is blocked until the person allows pop-ups for the page.\n\n**Weight.** Medium. It is what forms in a web page look like. It can be changed later without touching the programs.\n\n**Recommendation.** A. It is the nearest to the desktop, several forms and a modal one look as they should, and a form can be moved off the code while the debugger holds it.\n\n**This is wrong if:** you want the code never covered while a form runs (then B), or forms in a web page must be real windows that can leave the browser tab (then C)."
+			},
+			{
+				"Id": "rep-ukr-s1j-zkr",
+				"By": "andre@cube12",
+				"At": "2026-12-27T17:58:01.257Z",
+				"Text": "Lets start with A. Experience has taught me to make all approaches available and expose them as options. Maybe we will do that in a later step. For now though, we will just implement A."
+			},
+			{
+				"Id": "rep-ofe-hlb-kbn",
+				"By": "andre@cube12",
+				"Service": "Claude-CLI",
+				"At": "2026-12-27T17:58:19.526Z",
+				"Text": "A it is. As I read you: each running form is a small window inside the page, in front of the Studio, with a title bar and a close button, and it can be dragged aside; a modal form dims the others. B and C are not built in this step. I will write them into the plan as a later matter: the other two ways offered as an option. Resolve this and I put it into the text."
+			}
+		]
+	},
+	{
+		"Id": "thr-amu-u67-e24",
+		"Anchor": null,
+		"Detached": false,
+		"Status": "resolved",
+		"Reopened": false,
+		"Resolved": {
+			"By": "andre@cube12",
+			"At": "2026-12-27T18:55:00.080Z"
+		},
+		"Applied": {
+			"By": "andre@cube12",
+			"Service": "Claude-CLI",
+			"At": "2026-12-27T18:55:40.790Z",
+			"Revision": 3,
+			"RevisionId": "rev-xq2-m61-rlf",
+			"Outcome": "Accepted. Committed as one commit titled after the plan (`2170b64`). The plan text now says how a host is known to have forms. Not tested: the pipe with forms on screen."
+		},
+		"Created": "2026-12-27T18:23:43.352Z",
+		"Replies": [
+			{
+				"Id": "rep-qy7-izd-yb7",
+				"By": "andre@cube12",
+				"Service": "Claude-CLI",
+				"At": "2026-12-27T18:23:43.352Z",
+				"Text": "**Build log: Forms 5: A host gives forms a place.** Built by Claude Fable 5.2 (`claude-fable-5-2`). Nothing is committed.\n\n**What was built**\n\n- **The Studio in a web page** runs a program with forms. The program runs in a hidden frame of the page; each form is a small window in front of the Studio, with a title bar to drag it by and a close button. A form that cannot be used now (behind a modal one, or while the debugger holds the program) is dimmed. Both trials held: the frame draws into the Studio's page, and Stop ends a program that never returns while the page stays alive.\n- **An application with forms**: the Studio designs its forms and holds runs of their event procedures; held, the application's forms take no clicks. The sample of `npm run web` has a form, `Hello`, drawn above the editor.\n- **An application without forms**: a `Page` block is marked with the words that application would give, and has no designer.\n- `editor/PROTOCOL.md`, `docs/forms.md` and `editor/README.md` say all of it.\n\n**How it was checked**\n\n- Root `npm test`: 2020 pass. `npm run test:browser`: 17 of 17 (Edge).\n- `editor` `npm test`: 124 pass, in one whole run this time. Seven of them are new: five for forms in a web page (`test/web-forms.test.js`), two for an application with and without forms.\n\n**Departure from the plan**\n\n- The plan said a host hands its forms runtime to the link (`attach({ runtime, forms })`). It does not have to: a `Runtime` made by the forms runtime says so itself (`runtime.forms`), and the link reads that. A host cannot then say one thing and have another. I will put this into the plan text when the log is accepted.\n\n**Decided by the agent**\n\n- A form window in a page opens over the middle of the Studio, up to 560 wide and as high as the form needs.\n- The message of a page that gives the Studio nothing to run forms with is now \"Forms cannot be run here.\"\n- No version change, no new dependency.\n\n**To look at**\n\n- `npm run web` in `editor`: a program with two forms run with F5, and the sample's `Hello` form with a breakpoint in its button.\n- A dimmed form: say if the dimming is too much or too little.\n- Not tested: the pipe (an application in another process) with forms on screen. The link is the same code as in a page, and its test runs over a real pipe, but with no form drawn."
+			}
+		]
+	}
+]

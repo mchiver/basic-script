@@ -1,0 +1,31 @@
+[
+	{
+		"Id": "thr-b2y-4n7-l0e",
+		"Anchor": null,
+		"Detached": false,
+		"Status": "resolved",
+		"Reopened": false,
+		"Resolved": {
+			"By": "andre@cube12",
+			"At": "2026-12-27T20:10:36.120Z"
+		},
+		"Applied": {
+			"By": "andre@cube12",
+			"Service": "Claude-CLI",
+			"At": "2026-12-27T20:11:05.763Z",
+			"Revision": 1,
+			"RevisionId": "rev-13b-uop-fuw",
+			"Outcome": "Accepted. Committed as one commit titled after the plan (`96ddb8b`), not pushed. No version change."
+		},
+		"Created": "2026-12-27T20:04:35.529Z",
+		"Replies": [
+			{
+				"Id": "rep-mlc-7lq-9fb",
+				"By": "andre@cube12",
+				"Service": "Claude-CLI",
+				"At": "2026-12-27T20:04:35.529Z",
+				"Text": "**Build log: Controls 1: Tabs and split panes.** Built by Claude Fable 5.2 (`claude-fable-5-2`). Nothing is committed.\n\n**What was built**\n\n- **`Tabs`, `Tab` and `SplitPane`** are in the default palette, with WebStarter's names, properties and events. `Tabs` takes only tabs, a `Tab` goes only into `Tabs`, a `SplitPane` takes two controls; each refusal says what to do instead.\n- **Drawn**: captions chosen by click and by the arrows, Home and End; a dot for `Marked`; a close button and Delete for `CanClose`; a tab behind keeps what was typed in it. The divider is dragged or moved with the arrow keys, and `Position` comes back in the unit it was written in.\n- **In the Studio**: all three are in the toolbox. A click on a caption in the designer shows that tab, and so does choosing a control in a tab behind; the text is not changed by it. A new control goes into the tab in front.\n- `docs/forms.md`, `editor/README.md` and the gallery have them.\n\n**How it was checked**\n\n- Root `npm test`: 2026 pass (five new). `npm run test:browser`: 19 of 19 (Edge; two new scenarios).\n- `editor` `npm test`: 127 pass in one whole run. Three are new (`test/designer-tabs.test.js`): the designer with tabs, what goes where, and a program with both run by F5.\n- The gallery's cards for the three were looked at in Chrome.\n\n**Decided by the agent**\n\n- A new `Tab` from the toolbox has no `Caption` line; it shows its name until one is written.\n- In the designer a split pane has a dashed outline, since it has no line of its own.\n- Which tab is in front in the designer is remembered while the file is open, not after.\n- No new dependency. No version change yet: say at acceptance if you want one.\n\n**To look at**\n\n- `forms/gallery.html`: the three cards, light and dark.\n- In the Studio: a form with `Tabs` and a `SplitPane`, designed and run."
+			}
+		]
+	}
+]

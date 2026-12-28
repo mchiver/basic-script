@@ -1,0 +1,13 @@
+{
+	"Id": "pln-esh-nk1-t4i",
+	"Title": "Controls 3: The grid",
+	"Kind": "plan",
+	"State": "Finished",
+	"Created": "2026-12-27T20:49:00.901Z",
+	"Updated": "2026-12-27T22:53:08.484Z",
+	"Revision": 1,
+	"Head": "rev-vpv-ptl-zxe",
+	"Personality": {
+		"Discretion": "autonomous"
+	}
+}

@@ -1,0 +1,77 @@
+[
+	{
+		"Id": "thr-3p3-qwy-pyw",
+		"Anchor": {
+			"Text": "if the file on screen has a",
+			"Prefix": "Ctrl+F5, Run Current File Only: ",
+			"Suffix": " Page block, that form is shown "
+		},
+		"Detached": false,
+		"Status": "resolved",
+		"Reopened": false,
+		"Resolved": {
+			"By": "andre@cube12",
+			"At": "2026-12-27T10:00:32.819Z"
+		},
+		"Applied": {
+			"By": "andre@cube12",
+			"Service": "Claude-CLI",
+			"At": "2026-12-27T10:01:08.212Z",
+			"Revision": 2,
+			"RevisionId": "rev-4sa-xmi-w6o",
+			"Outcome": "F5 calls Main and nothing else. Ctrl+F5 shows the form of the file on screen, with the whole program loaded and no Main called; a file without a Page block runs alone as today."
+		},
+		"Created": "2026-12-27T09:48:45.262Z",
+		"Replies": [
+			{
+				"Id": "rep-9wk-qoy-8m3",
+				"By": "andre@cube12",
+				"Service": "Claude-CLI",
+				"At": "2026-12-27T09:48:45.262Z",
+				"Text": "**Question.** What does F5 show for a program with forms that has no `Main`?\n\n**Choices.**\n- A. Nothing: a program needs a `Main` that shows a form. F5 says so.\n- B. The form of the file on screen, if that file has a `Page` block; otherwise the first `Page` of the program. So F5 on the form you are designing shows that form.\n- C. A form you name once as the start of the program, kept with the folder (Visual Basic's \"startup object\").\n\n**Weight.** Medium. It is what happens on the key you press most, and it is easy to change later.\n\n**Recommendation.** B. It needs no setting and no file beside the scripts, and it does what you expect while you lay a form out. A program meant to be given to others writes a `Main`.\n\n**This is wrong if:** you want F5 to start the same form whichever file is on screen."
+			},
+			{
+				"Id": "rep-x9i-lg8-msx",
+				"By": "andre@cube12",
+				"At": "2026-12-27T09:55:07.397Z",
+				"Text": "we have \"Run Program (F5)\" which should run the ever present \"Main\". \nWe have \"Run current file only (Ctrl+F5)\" which should show the form or run Main"
+			},
+			{
+				"Id": "rep-gtt-2zc-54e",
+				"By": "andre@cube12",
+				"Service": "Claude-CLI",
+				"At": "2026-12-27T09:56:02.658Z",
+				"Text": "As I understand you, and as the plan would then say:\n\n- **F5, Run Program**: the whole program, and `Main` is called. Nothing else starts. `Main` shows the forms it wants.\n- **Ctrl+F5, Run Current File Only**: if the file on screen has a `Page` block, that form is shown (the one the cursor is in, where the file has several); otherwise the file is run and its `Main` called, as today.\n\nOne thing to settle in that: today Ctrl+F5 loads the one file and nothing else. A form often uses a `Control` block or a procedure of another file, and would then fail to link. So for a file with a `Page` block I would load the whole program, call no `Main`, and show that form. A file without one keeps running alone.\n\n**This is wrong if:** \"current file only\" must mean one file also for a form, and a form that needs another file is simply not run this way.\n\nResolve if this is right and I put it into the plan."
+			}
+		]
+	},
+	{
+		"Id": "thr-u7z-r5r-wmz",
+		"Anchor": null,
+		"Detached": false,
+		"Status": "resolved",
+		"Reopened": false,
+		"Resolved": {
+			"By": "andre@cube12",
+			"At": "2026-12-27T10:39:27.374Z"
+		},
+		"Applied": {
+			"By": "andre@cube12",
+			"Service": "Claude-CLI",
+			"At": "2026-12-27T10:40:02.138Z",
+			"Revision": 3,
+			"RevisionId": "rev-tgw-ke1-yof",
+			"Outcome": "Accepted. Committed as one commit titled after the plan (`ca73dce`). Open: `Show` in `Sub New`, and the editor suite's timing failures."
+		},
+		"Created": "2026-12-27T10:30:39.394Z",
+		"Replies": [
+			{
+				"Id": "rep-jiu-n6f-tf4",
+				"By": "andre@cube12",
+				"Service": "Claude-CLI",
+				"At": "2026-12-27T10:30:39.394Z",
+				"Text": "**Build log: Forms 4: Forms run in the Studio and the Runner.** Built by Claude Fable 5.2 (`claude-fable-5-2`). Nothing is committed.\n\n**What was built**\n\n- A program with a `Page` or `Control` block runs in a hidden window of its own (`editor/renderer/run.html`, `src/run-forms.js`, `run-preload.js`, and `main.js`), with the same messages the worker has. Each form it shows gets a window. The trial came first and held: a sandboxed page may open such windows and draw in them.\n- F5 calls `Main`; Ctrl+F5 on a file with a `Page` block shows that form with the whole program loaded and no `Main` called. Stop closes every form. Breakpoints in event procedures hold; held, the forms take no clicks. An event procedure that fails is shown with its line and the form goes on.\n- The Runner does the same. In a web page, F5 on a program with forms says it is not there yet.\n- Forms runtime: `Show vbModal` (the other forms are held, the script goes on at the close), and `shown` and `closed` notices beside `place`. A place may say light or dark with `data-theme`; the designer and the form windows follow the Studio's theme through it.\n- Engine: the constants `vbModal` and `vbModeless`, with a conformance program and their place in `docs/language.md`. No version change, no new dependency.\n\n**How it was checked**\n\n- Root `npm test`: 2019 pass. `npm run test:browser`: 17 of 17 (Edge).\n- `editor`: six new window tests (`test/run-forms.test.js`) cover every check the plan lists, and one more covers the message in a web page. They pass.\n- The whole `editor` suite did **not** pass in one run. In three runs, different tests failed each time (4, then 1, then 2 of 117): web attach, hover, an error hold. Each of those files passes when run alone, twice. I take it for the known timing trouble of that suite, worse today with another Studio open on the machine, but I have not proved that.\n\n**Departures from the plan**\n\n- `Show` in a form's own `Sub New` is **not** mended. The cause is in the order the engine joins event procedures, and I did not want to change the engine for it inside this step. `docs/forms.md` still says to show a form from outside its `New`.\n- `vbModeless` was added beside `vbModal`.\n\n**Decided by the agent**\n\n- A form window opens 640 wide and as high as the form needs, and has no menu.\n- A modal form holds the other forms; its window is not forced to stay on top of them.\n- With \"pause on error\" on, an error in an event procedure holds the program as any error does, and F5 then starts the program again, as today.\n- The Runner follows the computer's light or dark; it has no theme setting.\n\n**Structure**: the engine gained two constants and nothing else. `worker.js` runs the program in both places; in a window it is given a seat (`self.runSeat`) that carries its messages and makes the Runtime. The hidden window may open only empty pages, and they may open nothing.\n\n**To look at**\n\n- Run a program with two forms in the Studio, one shown modal, and debug an event procedure.\n- Where form windows open on the screen is left to the system; say if that is poor.\n- The step and time limits of Settings count for a program with forms as for any other; I did not test a time limit against a form that stays open."
+			}
+		]
+	}
+]

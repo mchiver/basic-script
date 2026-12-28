@@ -1,0 +1,13 @@
+{
+	"Id": "pln-04x-x9u-jc5",
+	"Title": "Controls 4: The table",
+	"Kind": "plan",
+	"State": "Finished",
+	"Created": "2026-12-27T22:56:41.116Z",
+	"Updated": "2026-12-27T23:37:20.864Z",
+	"Revision": 1,
+	"Head": "rev-o4k-j2b-6bs",
+	"Personality": {
+		"Discretion": "autonomous"
+	}
+}

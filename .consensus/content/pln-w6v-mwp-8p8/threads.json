@@ -1,0 +1,325 @@
+[
+	{
+		"Id": "thr-w0s-f4b-yzm",
+		"Anchor": {
+			"Text": "This plan covers both: the design view first, then running.",
+			"Prefix": "he form, and its buttons work). ",
+			"Suffix": " The steps Each step leaves the "
+		},
+		"Detached": false,
+		"Status": "resolved",
+		"Reopened": false,
+		"Resolved": {
+			"By": "andre@cube12",
+			"At": "2026-12-27T06:00:14.756Z"
+		},
+		"Applied": {
+			"By": "andre@cube12",
+			"Service": "Claude-CLI",
+			"At": "2026-12-27T06:10:16.080Z",
+			"Revision": 3,
+			"RevisionId": "rev-dpb-z2z-hss",
+			"Outcome": "B, as answered: both, the design view first and running after it. The passage says so, and steps 2 and 3 changed places."
+		},
+		"Created": "2026-12-27T04:02:55.139Z",
+		"Replies": [
+			{
+				"Id": "rep-5gc-pp6-dkw",
+				"By": "andre@cube12",
+				"Service": "Claude-CLI",
+				"At": "2026-12-27T04:02:55.139Z",
+				"Text": "**Question.** When you say the Studio should support forms, do you mean laying a form out, seeing it run, or both?\n\n**Choices.**\n- A. Both: forms run first, then the design view.\n- B. Both: the design view first, then running.\n- C. The design view only. A form is always run by a host.\n- D. Running only. Forms stay written as text.\n\n**Weight.** Large. It sets the size of the whole work. Easy to change before step 2 is built, hard after.\n\n**Detail.** The plan is written for A. A design view that shows the form drawn needs something that draws a Button, and so does running a form; that piece is built once and used by both. Running first gives you something to look at early, and the design view then has real controls to show. C is much smaller if every form you care about lives in a host that draws it.\n\n**Recommendation.** A: the piece that draws controls is needed either way, and running proves it before the design view is built on it.\n\n**This is wrong if:** the forms you have in mind are always drawn by a host of their own (as in WebStarter), so that the Studio never needs to show a working form itself."
+			},
+			{
+				"Id": "rep-dj9-x4z-hav",
+				"By": "andre@cube12",
+				"Service": "Claude-CLI",
+				"At": "2026-12-27T05:55:54.719Z",
+				"Text": "From WebStarter's designer (the plan now says how it works, under \"What is there today\").\n\nIt answers part of this. WebStarter has the design view and nothing else: the form is drawn by the host without its code running, and a form runs only in the application. So there, \"forms in the Studio\" meant laying a form out.\n\nIt also changes the cost. The half of the design view that reads and changes the text exists and can be brought over as it is. Running a form in the Studio with no host exists nowhere, and needs a set of controls written new (next thread).\n\n**Recommendation, changed from A to B:** the design view first, since much of it is there; running in the Studio alone after it, and only if the next thread gives BasicScript controls of its own.\n\n**This is wrong if:** seeing a form work in the Studio with no host matters more to you than laying one out."
+			},
+			{
+				"Id": "rep-s1i-0jn-tkf",
+				"By": "andre@cube12",
+				"At": "2026-12-27T06:00:14.756Z",
+				"Text": "B"
+			}
+		]
+	},
+	{
+		"Id": "thr-x5b-sk4-j9i",
+		"Anchor": {
+			"Text": "So BasicScript has controls of its own: WebStarter's, brought over.",
+			"Prefix": " with no application behind it. ",
+			"Suffix": " Their model comes nearly as it "
+		},
+		"Detached": false,
+		"Status": "resolved",
+		"Reopened": false,
+		"Resolved": {
+			"By": "andre@cube12",
+			"At": "2026-12-27T06:18:53.225Z"
+		},
+		"Applied": {
+			"By": "andre@cube12",
+			"Service": "Claude-CLI",
+			"At": "2026-12-27T06:22:50.096Z",
+			"Revision": 6,
+			"RevisionId": "rev-94q-p99-djy",
+			"Outcome": "As answered (\"the studio usable as a standalone IDE ... the controls in WebStarter should be migrated to BasicScript\", then \"let's follow your recommendation\"): BasicScript has controls of its own, WebStarter's brought over, as a piece of their own beside the engine. The fourteen basic ones first; the grid, tabs, panes, tree, HTML fragment and code editor later. The steps are now four, the controls first."
+		},
+		"Created": "2026-12-27T04:02:55.173Z",
+		"Replies": [
+			{
+				"Id": "rep-wzy-es5-6fr",
+				"By": "andre@cube12",
+				"Service": "Claude-CLI",
+				"At": "2026-12-27T04:02:55.173Z",
+				"Text": "**Question.** With no host connected, who draws a Button? Should BasicScript come with a set of controls of its own?\n\n**Choices.**\n- A. Yes, as a package apart, beside the engine. The Studio and the Runner use it; any host with a web page may use it too.\n- B. Yes, but inside the Studio only. No host can use it.\n- C. No. Only a host draws forms. Alone, the Studio can lay a form out as a tree and cannot show or run it.\n\n**Weight.** Large, and hard to undo: A is a new component with an interface other programs will come to depend on.\n\n**Detail.** The engine has no controls and by the rule above the others gets none. A follows the pattern of the access package: the engine stays bare, and what reaches the screen is a thing a host chooses to hand its scripts. It also means a script with a form runs the same in the Studio, in the Runner and in a host that takes the package. B is less to keep stable but makes forms that work in the Studio and nowhere else. C is the least work, and leaves the Runner's empty place empty. Which controls the set has, and what they are called, is a question for step 2 and not this thread.\n\n**Recommendation.** A: a form that runs in the Studio should run in a host without being rewritten.\n\n**This is wrong if:** you do not want to own and keep stable a set of controls, or every host you expect has controls of its own already."
+			},
+			{
+				"Id": "rep-s16-6w5-rcl",
+				"By": "andre@cube12",
+				"Service": "Claude-CLI",
+				"At": "2026-12-27T05:55:54.730Z",
+				"Text": "From WebStarter's designer.\n\nWebStarter's answer is that the host draws, always. Its controls (Panel, Row, Column, Layout, Label, TextBox, NumberBox, DateBox, Button, CheckBox, ComboBox, ListBox, Alert) are drawn with AngularJS and Bootstrap inside WebStarter, so they cannot be lifted out. A set for BasicScript would be written new; WebStarter's could give it its names and properties.\n\nIt also shows that the design view does not need such a set: with a host that draws, the designer works without one. The set is needed for one thing only, a form in the Studio or the Runner with no host.\n\nThat gives a choice the thread did not have:\n- D. Not now. Build the design view with a host that draws. Decide on a set of controls afterwards, as a plan of its own.\n\n**Recommendation, changed from A to D:** it is the smaller step, and the design view will show what a set would have to be.\n\n**This is wrong if:** you want a person to open the Studio alone, with no application, and make a form. Without a set of controls that person sees a tree and no form."
+			},
+			{
+				"Id": "rep-7lw-ml4-ctp",
+				"By": "andre@cube12",
+				"At": "2026-12-27T06:02:59.121Z",
+				"Text": "i always want the studio be usable as a standalone IDE and should come with at least the basic controls (e.g. input, list, etc.). The controls in WebStarter should be migrated to BasicScript."
+			},
+			{
+				"Id": "rep-ec8-05m-lk7",
+				"By": "andre@cube12",
+				"Service": "Claude-CLI",
+				"At": "2026-12-27T06:10:16.090Z",
+				"Text": "Understood, in my words: the Studio is always usable alone, as an IDE with no application behind it, and it comes with at least the basic controls. Those are WebStarter's controls, brought over to BasicScript. So my choice D (not now) is out, and the controls are part of this plan.\n\nWhat can come over, from reading WebStarter:\n- **The model comes as it is, nearly.** What a control, a container and an input are, how types are declared, names unique on a page: one file with no drawing in it, and nothing of AngularJS.\n- **The types come with their names, properties and events:** Panel, Row, Column, Composite, Layout, Label, TextBox, NumberBox, DateBox, Button, CheckBox, ComboBox, ListBox, Alert.\n- **The drawing does not come as it is.** Each type is drawn by an AngularJS template, and looks as it does through Bootstrap. What they are drawn with here is a question of its own; I have opened a thread for it at \"drawn with HTML\".\n\nThe wording I will apply, in place of the two paragraphs under \"The controls\":\n\n> The Studio is usable alone, as an IDE with no application behind it. So BasicScript has controls of its own: WebStarter's, brought over. Their model comes nearly as it is; their types keep their names, properties and events (Panel, Row, Column, Composite, Layout, Label, TextBox, NumberBox, DateBox, Button, CheckBox, ComboBox, ListBox, Alert).\n>\n> The controls are a piece of their own in this repository, beside the engine and not part of it: the engine still has no controls and still runs where there is no screen. The Studio and the Runner draw forms with them, and so does a host that gives forms a place.\n\nAnd the steps would become four, the controls first:\n\n> 1. **The controls.** BasicScript's own, brought over from WebStarter, and known to the Studio: a form written as text is no longer a mistake, and completion knows the controls.\n> 2. **Forms are designed.** The design view.\n> 3. **Forms run in the Studio and the Runner.**\n> 4. **A host gives forms a place.**\n\nOne follow-up. **Which controls come first?** WebStarter also has a grid, tabs and panes, a tree, an HTML fragment and a code editor, in files of their own. **Recommendation:** the fourteen above now, the others later and one at a time, since each of them is as large as all the basic ones together. Resolve with no reply if that is right."
+			},
+			{
+				"Id": "rep-a6n-4bs-5zg",
+				"By": "andre@cube12",
+				"At": "2026-12-27T06:12:06.992Z",
+				"Text": "lets follow your reccomendation"
+			},
+			{
+				"Id": "rep-pom-es8-kfe",
+				"By": "andre@cube12",
+				"Service": "Claude-CLI",
+				"At": "2026-12-27T06:18:20.695Z",
+				"Text": "Then the fourteen basic controls first, and the grid, tabs, panes, tree, HTML fragment and code editor later, one at a time.\n\nThe wording in my reply above stands as given: the two paragraphs under \"The controls\", and the four steps. This thread is still open; resolve it and I put them in."
+			}
+		]
+	},
+	{
+		"Id": "thr-v4j-wa8-jh0",
+		"Anchor": {
+			"Text": "BasicScript owns the forms it shows",
+			"Prefix": " a place. Where forms are drawn ",
+			"Suffix": ": it draws them, with its own co"
+		},
+		"Detached": false,
+		"Status": "resolved",
+		"Reopened": false,
+		"Resolved": {
+			"By": "andre@cube12",
+			"At": "2026-12-27T06:22:02.647Z"
+		},
+		"Applied": {
+			"By": "andre@cube12",
+			"Service": "Claude-CLI",
+			"At": "2026-12-27T06:22:50.120Z",
+			"Revision": 7,
+			"RevisionId": "rev-8ak-bus-ew8",
+			"Outcome": "As answered (\"BasicScript owns the displayed forms\"), resolved after the reply on what Electron can do: BasicScript draws its own forms everywhere. In the desktop Studio and the Runner each form is a window of its own and can be modal; in a web page forms are drawn in a place in the page, a host's or the Studio's. The section is renamed \"Where forms are drawn\". A host brings no control types of its own in this plan. How a program with forms is run and stopped is listed under Decided by the agent, to be tried first in step 3."
+		},
+		"Created": "2026-12-27T04:02:55.185Z",
+		"Replies": [
+			{
+				"Id": "rep-2e0-xys-ob4",
+				"By": "andre@cube12",
+				"Service": "Claude-CLI",
+				"At": "2026-12-27T04:02:55.185Z",
+				"Text": "**Question.** A host may draw its own controls in its own window, where the Studio cannot reach. What should the design view show for a form of such a host?\n\n**Choices.**\n- A. A tree of the controls and a list of properties, made from what the host declared. The form itself is looked at in the host.\n- B. The same tree, and beside it a rough picture: one plain box for each control, with its name and caption.\n- C. The host sends the Studio a picture of the form after each change.\n- D. Nothing. The design view is only for the controls BasicScript brings.\n\n**Weight.** Medium. A and B are easy to change between; C adds messages between the host and the Studio that are hard to take back.\n\n**Detail.** The tree works for every host, because it needs only the definitions. B looks more like a form but can mislead: the Studio does not know how the host lays things out, so the boxes would not match the real form. C shows the truth but makes every host answer new messages, and a picture cannot be clicked into. D would leave Consensus and WebStarter, the two hosts there are, without a design view of their own controls.\n\n**Recommendation.** A: it is true for every host and promises nothing the Studio cannot keep.\n\n**This is wrong if:** a design view without the form drawn is of no use to you, in which case C is the honest way to get one."
+			},
+			{
+				"Id": "rep-gr7-m8e-r9w",
+				"By": "andre@cube12",
+				"Service": "Claude-CLI",
+				"At": "2026-12-27T05:55:54.739Z",
+				"Text": "From WebStarter's designer. It answers this one, with a choice the thread did not list:\n\n- E. The host draws the form in a page of its own, with its real controls and without running the form's code, and tells the Studio where each control is. The Studio lays a clear pane over that page and takes the mouse and the keys. The tree is there as well, as the outline.\n\nThis is how WebStarter does it. The form seen is the real one, and it can be clicked and dragged, which C (pictures) could not give. What the host and the Studio say to each other is small: \"draw this form\" one way, \"drawn, and here is where everything is\" the other.\n\nWhat it asks of a host: a page the Studio can show, which draws a form on request. A host that has no such page gets A, the tree and the properties, which need only the definitions.\n\n**Recommendation, changed from A to E,** with A for a host that cannot draw for the Studio.\n\n**This is wrong if:** you do not want the Studio to show a page that belongs to a host. For a host in another program (Consensus), the Studio would load that host's page inside its own window; how that is kept safe is a question for the step that builds it."
+			},
+			{
+				"Id": "rep-trt-xjw-hwz",
+				"By": "andre@cube12",
+				"At": "2026-12-27T06:07:11.596Z",
+				"Text": "again, I do want BasicScript to be usable as a standalone IDE. my thinking was to build a full IDE out and then have each host provide a mountpoint where forms could be drawn. Ideally, I would like BasicScript to draw its own forms in new popup pages, like modal forms. depending on the complexity, i would also like to draw forms in a host-provided mountpoint."
+			},
+			{
+				"Id": "rep-1iy-wko-eb9",
+				"By": "andre@cube12",
+				"Service": "Claude-CLI",
+				"At": "2026-12-27T06:10:16.101Z",
+				"Text": "Understood, in my words. This turns my question around: I asked how the Studio shows a form that a host draws, and your answer is that **BasicScript draws its own forms everywhere**:\n\n- Alone, a form opens in a window of its own, in front of the Studio, as a Visual Basic form does.\n- A host gives a place in its page (a mount point), and BasicScript draws forms there. This comes after the first, and how far it goes depends on how hard it turns out to be.\n\nSo a host does not draw forms with controls of its own, and the thing I took from WebStarter (the host draws, the Studio lies over it) is not needed: the design view draws the form itself, with BasicScript's controls, in the Studio.\n\nThe wording I will apply, in place of the paragraph under \"A host's own controls\", which is renamed \"Where forms are drawn\":\n\n> BasicScript draws its own forms, with its own controls, wherever they are.\n>\n> - **In the design view**, the form is drawn in the Studio, without its code running.\n> - **Run from the Studio alone, or in the Runner**, each form opens in a window of its own. A form can be shown modal: the script waits until it is closed.\n> - **In a host**, the host gives a place in its page, and forms are drawn there. This is the last step, and its reach is decided when its turn comes.\n>\n> A host does not bring control types of its own in this plan.\n\nTwo things I read into your words; say if either is wrong:\n- **\"Popup pages\"** I take as real windows: a window of the desktop Studio, and a browser window where the Studio is in a web page. Not a box floating inside the Studio's own window.\n- **A host's own control types** (a control only Consensus has, say) are left out for now. The way in would be the one the controls already have: a type is declared, with how it is drawn.\n\nFor the step that builds running: today the Studio alone runs a program apart from any window, so that Stop can always end it. A form lives in a window. How the two meet is mine to work out in that step, and I will bring it to you if it changes what Stop can promise."
+			},
+			{
+				"Id": "rep-3tn-ghd-uhv",
+				"By": "andre@cube12",
+				"At": "2026-12-27T06:16:31.577Z",
+				"Text": "yes, BasicScript owns the displayed forms. let me know if that is overly complex or something that electron cannot do easily."
+			},
+			{
+				"Id": "rep-8c6-xyt-py8",
+				"By": "andre@cube12",
+				"Service": "Claude-CLI",
+				"At": "2026-12-27T06:18:20.706Z",
+				"Text": "Not overly complex, and Electron does the windows easily. The answer in three parts.\n\n**Windows in the desktop Studio: easy.** Opening a window is Electron's ordinary work, and it has modal windows as the system has them: a window that stays in front of another and keeps it from being used until closed. A form shown modal makes the script wait for it; the engine already lets a script wait on something outside.\n\n**The one part with real work in it: where the program runs.** Today the Studio alone runs a program apart from any window, which is why Stop can always end it. A script reads and sets a control as it stands (`txtNote.Text`), so the program has to run where its forms are. What I would build: F5 starts the program in a hidden window of its own, the form windows belong to that one, and Stop closes it, forms and all. So Stop keeps its promise. I know Electron allows one window to open others and draw into them directly; that this holds with the Studio's safety settings (version 45, sandboxed windows) I have not tried. It is the first thing the running step tries, before anything is built on it, and I bring you the result if it fails.\n\n**Where it is not easy: the Studio in a web page.** A browser lets a page open a window only on a click of the person, and has no modal windows. So there a form cannot honestly be a window of its own. It would be drawn in a place inside the page, in front of the rest, which is the same thing a host's mount point is. I got this wrong in my last reply (\"a browser window where the Studio is in a web page\").\n\nThe wording, corrected for that, in place of the paragraph under \"A host's own controls\", renamed \"Where forms are drawn\":\n\n> BasicScript owns the forms it shows: it draws them, with its own controls, wherever they are.\n>\n> - **In the design view**, the form is drawn in the Studio, without its code running.\n> - **Run from the desktop Studio alone, or in the Runner**, each form opens in a window of its own. A form can be shown modal: the script waits until it is closed.\n> - **In a web page**, forms are drawn in a place in the page: the place a host gives, or one the Studio makes in front of itself. A browser does not let a program open windows freely. This is the last step, and its reach is decided when its turn comes.\n>\n> A host does not bring control types of its own in this plan.\n\nResolve and I put it in."
+			}
+		]
+	},
+	{
+		"Id": "thr-5g8-8fr-1xr",
+		"Anchor": {
+			"Text": "In a Layout they fill cells of columns and rows, or sit at an exact place with X, Y, Width and Height.",
+			"Prefix": "n order and carry no positions. ",
+			"Suffix": " The text is the form A form is "
+		},
+		"Detached": false,
+		"Status": "resolved",
+		"Reopened": false,
+		"Resolved": {
+			"By": "andre@cube12",
+			"At": "2026-12-27T06:17:17.057Z"
+		},
+		"Applied": {
+			"By": "andre@cube12",
+			"Service": "Claude-CLI",
+			"At": "2026-12-27T06:18:20.685Z",
+			"Revision": 4,
+			"RevisionId": "rev-n33-tth-xw7",
+			"Outcome": "Resolved with no reply: the recommendation went in, C, as the controls brought over from WebStarter have it. The holder decides: order in a Panel, Row or Column; cells or an exact place in a Layout. No second look asked for: the last reply invited a resolve with no reply, and the answer follows from the decision to bring WebStarter's controls over."
+		},
+		"Created": "2026-12-27T04:02:55.196Z",
+		"Replies": [
+			{
+				"Id": "rep-e3y-6rm-2v2",
+				"By": "andre@cube12",
+				"Service": "Claude-CLI",
+				"At": "2026-12-27T04:02:55.196Z",
+				"Text": "**Question.** How does a person place a control on a form: by dragging it to a spot, as in Visual Basic 5, or by putting it inside a holder, in order, as on a web page?\n\n**Choices.**\n- A. Holders and order. A control sits in a panel, after the one before it. No positions.\n- B. Positions. Each control has Left, Top, Width and Height, and is dragged and sized on a grid.\n- C. Both: a panel says which of the two it uses for what is in it.\n\n**Weight.** Large, and hard to undo: it decides what the design view is, and every form written depends on it.\n\n**Detail.** This is about the controls BasicScript would bring; a host with its own controls decides for itself. A is how the sample in the designer's specification is written. The form fits any window size, the text of a form stays short and readable, and the design view is mostly a tree with drag to reorder. B is the Visual Basic 5 feel: exact, familiar, and what \"form designer\" means to most people who used it; but a form made for one window size does not fit another, every control carries four numbers in the text, and the design view is the larger piece of work (grid, handles, snapping, alignment). C costs both.\n\n**Recommendation.** A: forms that fit any window, and text a person can still write by hand.\n\n**This is wrong if:** the feel of dragging a control to a spot is what you want from forms, more than forms that resize."
+			},
+			{
+				"Id": "rep-ssq-7pj-qjz",
+				"By": "andre@cube12",
+				"Service": "Claude-CLI",
+				"At": "2026-12-27T05:55:54.751Z",
+				"Text": "From WebStarter's designer.\n\nWebStarter's answer is C, both, chosen by the holder: in a Panel, Row or Column the controls follow each other in order; in a Layout they fill cells of columns and rows (Cell = \"A1:A2\") or sit at an exact place (X, Y, Width, Height). Its designer drags controls between holders, into cells, and moves the lines between columns and rows.\n\nBut this is a matter of the controls, and so of whoever brings them. With a host that draws, the host decides how its controls are placed and the design view learns from the drawing where things are. The question comes back only if BasicScript gets controls of its own (the thread on the controls).\n\nOne thing remains either way: the part of WebStarter's designer that can be brought over knows the names Cell, X, Y, Width and Height. That is a host showing, to be made something a host declares.\n\n**Recommendation, changed:** if the thread on the controls is answered D (not now), drop this question, and remove \"How controls are placed\" from the plan. If BasicScript gets controls, C as WebStarter has it.\n\n**This is wrong if:** you want the design view to place controls by its own rule whatever the host does."
+			},
+			{
+				"Id": "rep-18u-rvz-sej",
+				"By": "andre@cube12",
+				"At": "2026-12-27T06:08:47.440Z",
+				"Text": "im not really sure. i feel like resolving the other threads here might narrow this question."
+			},
+			{
+				"Id": "rep-7w1-x3x-fc3",
+				"By": "andre@cube12",
+				"Service": "Claude-CLI",
+				"At": "2026-12-27T06:10:16.113Z",
+				"Text": "It has narrowed. On the thread about the controls you said WebStarter's controls are brought over, and they bring their answer with them, which is C:\n\n- In a Panel, a Row or a Column, controls follow each other in order.\n- In a Layout, controls fill cells of columns and rows, or sit at an exact place with X, Y, Width and Height.\n\nSo a person gets both, and chooses by the holder they put controls in. WebStarter's design view already handles both: dragging between holders and into cells, and moving the lines between columns and rows.\n\nThe wording I will apply, in place of the paragraph under \"How controls are placed\":\n\n> As in WebStarter, the holder decides. In a Panel, a Row or a Column the controls follow each other in order and carry no positions. In a Layout they fill cells of columns and rows, or sit at an exact place with X, Y, Width and Height.\n\n**Recommendation.** C, as the controls bring it. Resolve with no reply if that is right.\n\n**This is wrong if:** you would rather start with the holders that go by order alone and leave Layout for later; that is a smaller first step, and Layout is the larger part of the design view."
+			}
+		]
+	},
+	{
+		"Id": "thr-z5a-9lh-3h5",
+		"Anchor": {
+			"Text": "drawn with plain HTML and a stylesheet of their own, with no library",
+			"Prefix": "ngine as the access package is, ",
+			"Suffix": ". The Studio and the Runner use "
+		},
+		"Detached": false,
+		"Status": "resolved",
+		"Reopened": false,
+		"Resolved": {
+			"By": "andre@cube12",
+			"At": "2026-12-27T06:19:11.328Z"
+		},
+		"Applied": {
+			"By": "andre@cube12",
+			"Service": "Claude-CLI",
+			"At": "2026-12-27T06:22:50.074Z",
+			"Revision": 5,
+			"RevisionId": "rev-0rt-741-xfj",
+			"Outcome": "Resolved with no reply after \"say what would suit you best\": the recommendation went in, A. The controls are drawn with plain HTML and a stylesheet of their own, with no library: no AngularJS and no Bootstrap."
+		},
+		"Created": "2026-12-27T06:10:16.128Z",
+		"Replies": [
+			{
+				"Id": "rep-lxe-blw-8p0",
+				"By": "andre@cube12",
+				"Service": "Claude-CLI",
+				"At": "2026-12-27T06:10:16.128Z",
+				"Text": "**Question.** WebStarter draws its controls with AngularJS and gives them their look with Bootstrap. What should BasicScript's controls be drawn with?\n\n**Choices.**\n- A. Plain HTML, and a small stylesheet of BasicScript's own. No library.\n- B. Plain HTML, with Bootstrap for the look. No AngularJS.\n- C. AngularJS and Bootstrap, as in WebStarter.\n\n**Weight.** Large, and hard to undo: every control is written against it, and a host that draws forms in its page gets whatever this brings.\n\n**Detail.** With C the controls come over almost untouched, and look as they do today. But AngularJS has not been maintained since 2022, and every host that gives forms a place would have it loaded into its page; so would the Studio. With A or B each control's drawing is written again (about fifteen short templates for the basic ones), and BasicScript depends on nothing, as the engine does. B keeps the familiar look for little work, but a host's page then carries Bootstrap's styles, which can change how the host's own page looks unless they are kept apart. A is the most work on looks, and the look is then yours to shape. In the Studio the forms can be kept apart from the workbench's styles either way.\n\n**Recommendation.** A: the controls then go into any host's page without bringing a library along, which is what the rule above the others asks.\n\n**This is wrong if:** the Bootstrap look is something you want to keep, or the work of writing a look is more than you want to spend now; then B."
+			},
+			{
+				"Id": "rep-0sz-m8v-429",
+				"By": "andre@cube12",
+				"At": "2026-12-27T06:14:04.536Z",
+				"Text": "i am not very concerned about this. my interest would be something that is easy for you to work with, debug, and maintain. Say what would suit you best."
+			},
+			{
+				"Id": "rep-ecf-rn0-g9l",
+				"By": "andre@cube12",
+				"Service": "Claude-CLI",
+				"At": "2026-12-27T06:18:20.718Z",
+				"Text": "Then A suits me best: plain HTML and a small stylesheet of BasicScript's own, no library.\n\nWhy it is the easiest for me to work with, debug and keep:\n- When a control looks wrong, what is on screen is what the control's own few lines made. With AngularJS there is a layer between the two that decides when things are redrawn, and most hard bugs live in it.\n- It is how the rest of the Studio is written already, so there is one way of doing things and not two.\n- Nothing to keep up to date, and nothing a host's page has to load or can clash with.\n\nWhat it costs: each of the fourteen controls gets its drawing written again, and one small common piece that redraws a control when a property of it changes. The look starts plain; it is easy to change later because it is one stylesheet.\n\nThe wording I will apply: in \"The controls\", the controls are \"drawn with plain HTML and a stylesheet of their own, with no library\". Resolve and I put it in."
+			}
+		]
+	},
+	{
+		"Id": "thr-9wd-l36-aej",
+		"Anchor": {
+			"Text": "For that it has a forms runtime beside the engine",
+			"Prefix": "ny BasicScript, forms included. ",
+			"Suffix": ": these controls as its default "
+		},
+		"Detached": false,
+		"Status": "resolved",
+		"Reopened": false,
+		"Resolved": {
+			"By": "andre@cube12",
+			"At": "2026-12-27T06:38:56.002Z"
+		},
+		"Applied": {
+			"By": "andre@cube12",
+			"Service": "Claude-CLI",
+			"At": "2026-12-27T06:39:21.063Z",
+			"Revision": 8,
+			"RevisionId": "rev-qei-l5a-xwq",
+			"Outcome": "As answered, resolved after the wording was given: BasicScript runs any BasicScript, forms included, through a forms runtime beside the engine (the default palette, and what puts a form on screen), shipped inside the package. It is given a place for each form: by a host in its page, by the desktop Studio and the Runner as a window. The form designer is part of the editor: the code is always shown, and the designer as well where a file has a Page or Control block. How the two are arranged is left to the step that builds the designer."
+		},
+		"Created": "2026-12-27T06:29:29.764Z",
+		"Replies": [
+			{
+				"Id": "rep-ron-xet-98k",
+				"By": "andre@cube12",
+				"Service": "Claude-CLI",
+				"At": "2026-12-27T06:29:29.764Z",
+				"Text": "Your words in the chat, 2026-12-27: \"i want basicscript to *ship* with a default palette of controls which could be used when standalone or hosted.\"\n\nIn my words: the controls are not something of the Studio. They come with BasicScript itself, so that a host which takes BasicScript has them without taking anything else, and they are the same ones the Studio uses alone. \"Default\" I read as: this is the palette there is unless something says otherwise; a host adding to it or replacing it is not in this plan.\n\nThe plan agrees except on one point it left open: where the controls are published. It says only \"a piece of their own in this repository\".\n\n**Question.** Does \"ship with\" mean the controls are inside the package a host installs (`@mchiver/basic-script`), or a second package beside it?\n\n**Choices.**\n- A. Inside the package, in a folder of their own beside the engine. A host that has a screen loads them when it wants forms; one that has none never loads them.\n- B. A second package, as the access package is. The Studio brings it; a host installs it when it wants forms.\n\n**Weight.** Medium. Moving a folder into or out of a package is easy before it is published, and a nuisance for hosts after.\n\n**Detail.** With A the engine's nine files stay exactly as they are and still have no controls and no need of a screen; the palette is more files in the same package, as the link and the adapter are. The package grows by the fourteen controls and their stylesheet. B keeps the package as small as today, but then BasicScript does not ship with a palette: a host has to know to fetch one.\n\n**Recommendation.** A: it is what your words say, and it costs a host without a screen nothing but some files it does not load.\n\n**This is wrong if:** you want the package to stay the bare runtime, as it was decided for the Studio (which is in the repository and not in the package).\n\nThe wording I will apply for A, in place of the first sentence of the passage:\n\n> BasicScript ships with these controls as its default palette: they are in the package `@mchiver/basic-script` itself, in a folder of their own beside the engine and not part of it. The same palette is used by the Studio alone, by the Runner, and by a host that gives forms a place. The engine's own files are unchanged: the engine still has no controls and still runs where there is no screen."
+			},
+			{
+				"Id": "rep-604-tx7-ejv",
+				"By": "andre@cube12",
+				"At": "2026-12-27T06:36:45.996Z",
+				"Text": "The BasicScript engine should have the ability to run any BasicScript, forms included. So there should be a Forms runtime that may need a mountpoint or an existing electron window or something (i leave to you).\n\nThe second part is the form designer, which is a part of the Editor, already a sub-project. CodeMirrow always shows the code. Where a `Page` or `Control` block exists, it will also show the form designer for that file."
+			},
+			{
+				"Id": "rep-k5z-8s2-ksg",
+				"By": "andre@cube12",
+				"Service": "Claude-CLI",
+				"At": "2026-12-27T06:37:25.122Z",
+				"Text": "Understood, in my words. Two things, and the first is more than my question asked.\n\n**1. Running forms belongs to BasicScript, not to the Studio.** BasicScript can run any BasicScript, forms included. So beside the engine there is a **forms runtime**: the palette of controls, and what puts a form on screen. It needs to be given somewhere to draw, and how is left to me.\n\nWhat I settle on, since you leave it to me: the forms runtime asks one thing of whoever runs the program, **a place for each form**, and draws there. A host gives a place in its page. The desktop Studio and the Runner open a window for each form and give that. So there is one forms runtime and it never knows whether it is in a host or alone. It is in the package a host installs (my choice A), in a folder of its own; the engine's own files are unchanged and still run where there is no screen. A program with forms that is run with no forms runtime (under Node, say) is refused with a message that says so, as it is refused today.\n\n**2. The form designer is part of the editor.** The code is always shown. Where a file has a `Page` or `Control` block, the designer for that file is shown as well.\n\nI read \"as well\" as: both on screen at once, the designer beside the code, and each showing what the other changes. How they are arranged (side by side or one above the other, how the designer is closed and brought back) is a question for the step that builds it. Say if you meant something else, such as switching between the two.\n\nThe wording I will apply.\n\nIn \"The controls\", in place of its second paragraph:\n\n> BasicScript runs any BasicScript, forms included. For that it has a **forms runtime** beside the engine: these controls as its default palette, and what puts a form on screen. It ships in the package `@mchiver/basic-script` itself, in a folder of its own. The engine's own files are unchanged: they have no controls and still run where there is no screen. The controls are drawn with plain HTML and a stylesheet of their own, with no library.\n>\n> The forms runtime asks one thing of whoever runs the program: a place for each form. A host gives a place in its page. The desktop Studio and the Runner open a window for each form. A program with forms that is run with no forms runtime is refused, with a message that says why.\n\nIn \"The text is the form\", added at its end:\n\n> The form designer is part of the editor. The code is always shown. Where a file has a `Page` or `Control` block, the designer for that file is shown as well.\n\nAnd under \"Decided by the agent\", one line: the forms runtime knows only the place it is given, never whether a host or the Studio gave it.\n\nResolve and I put it in."
+			}
+		]
+	}
+]

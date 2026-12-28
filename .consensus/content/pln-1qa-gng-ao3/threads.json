@@ -1,0 +1,31 @@
+[
+	{
+		"Id": "thr-owv-b1h-zop",
+		"Anchor": null,
+		"Detached": false,
+		"Status": "resolved",
+		"Reopened": false,
+		"Resolved": {
+			"By": "andre@cube12",
+			"At": "2026-12-27T20:29:41.158Z"
+		},
+		"Applied": {
+			"By": "andre@cube12",
+			"Service": "Claude-CLI",
+			"At": "2026-12-27T20:30:09.081Z",
+			"Revision": 1,
+			"RevisionId": "rev-3a3-xen-5th",
+			"Outcome": "Accepted. The arrows of the branches were made larger on the owner's word, drawn instead of written. Committed as one commit titled after the plan (`8550348`), not pushed. No version change."
+		},
+		"Created": "2026-12-27T20:24:19.173Z",
+		"Replies": [
+			{
+				"Id": "rep-079-8ty-a69",
+				"By": "andre@cube12",
+				"Service": "Claude-CLI",
+				"At": "2026-12-27T20:24:19.173Z",
+				"Text": "**Build log: Controls 2: The tree.** Built by Claude Fable 5.2 (`claude-fable-5-2`). Nothing is committed.\n\n**What was built**\n\n- **`Tree`** is in the default palette, with WebStarter's properties, methods and events: `Items`, `Selected`, `Expand`, `Collapse`, `IsBranch`, `ItemSelected(path)`, `ItemOpened(path)`.\n- **Drawn**: one line for each item, indented by its depth. A click selects; a branch opens and closes by its arrow, a double click, Enter and the right and left arrow keys; up, down, Home and End go to another item. The tree is one stop of the Tab key.\n- **In the Studio**: it is in the toolbox, a new one is `tre1`, and `Items` is typed in the property list with commas between the paths.\n- `docs/forms.md` and the gallery have it.\n\n**How it was checked**\n\n- Root `npm test`: 2029 pass (three new). `npm run test:browser`: 20 of 20 (Edge; one new scenario).\n- `editor` `npm test`: 128 pass in one whole run. One is new, and the program run by F5 there now has a tree whose item is clicked.\n- The gallery's card was looked at in Chrome, light and dark.\n\n**Decided by the agent**\n\n- A tree that is not enabled takes no focus, not from a click either.\n- No new dependency. No version change: say at acceptance if you want one.\n\n**To look at**\n\n- `forms/gallery.html`, the card of `Tree`. The arrows of the branches are small; say if they should be larger."
+			}
+		]
+	}
+]

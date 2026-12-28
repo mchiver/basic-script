@@ -1,0 +1,76 @@
+[
+	{
+		"Id": "thr-g3z-q56-uke",
+		"Anchor": {
+			"Text": "Its columns are the TableColumns written inside it",
+			"Prefix": "able has everything a Grid has. ",
+			"Suffix": ", so ColumnCount and Headings ar"
+		},
+		"Detached": false,
+		"Status": "resolved",
+		"Reopened": false,
+		"Resolved": {
+			"By": "andre@cube12",
+			"At": "2026-12-27T23:02:47.613Z"
+		},
+		"Applied": {
+			"By": "andre@cube12",
+			"Service": "Claude-CLI",
+			"At": "2026-12-27T23:02:59.476Z",
+			"Revision": 1,
+			"RevisionId": "rev-o4k-j2b-6bs",
+			"Outcome": "Answered: a Table has TableColumns only. The plan is unchanged."
+		},
+		"Created": "2026-12-27T23:00:03.705Z",
+		"Replies": [
+			{
+				"Id": "rep-jbc-9on-k1b",
+				"By": "andre@cube12",
+				"At": "2026-12-27T23:00:03.705Z",
+				"Text": "is a table's columns restricted to `TableColumn` only, or can there be a mix of `TableColumn` and regular grid columns?"
+			},
+			{
+				"Id": "rep-913-387-e5g",
+				"By": "andre@cube12",
+				"Service": "Claude-CLI",
+				"At": "2026-12-27T23:01:40.049Z",
+				"Text": "`TableColumn` only. A `Table` has no columns but the `TableColumn`s written inside it, and it holds nothing else; there are no \"regular grid columns\" to mix in.\n\n- A `Grid` has columns by number only: `ColumnCount` says how many, and every one holds whatever is put in it.\n- A `Table` has columns by name: each is a `TableColumn` with its kind, checks and formula. `ColumnCount` and `Headings` are read only there, because they follow from the columns written.\n- A column that should behave as a grid's does is a `TableColumn` of the kind Text with nothing else set.\n\nThis is as WebStarter has it. If you want a table to take numbered columns too, say so and I change the plan; otherwise I build it as written once this is resolved."
+			},
+			{
+				"Id": "rep-wpg-p4i-lul",
+				"By": "andre@cube12",
+				"At": "2026-12-27T23:02:47.613Z",
+				"Text": "dont change anything, this is fine."
+			}
+		]
+	},
+	{
+		"Id": "thr-5c7-juw-lqy",
+		"Anchor": null,
+		"Detached": false,
+		"Status": "resolved",
+		"Reopened": false,
+		"Resolved": {
+			"By": "andre@cube12",
+			"At": "2026-12-27T23:36:51.962Z"
+		},
+		"Applied": {
+			"By": "andre@cube12",
+			"Service": "Claude-CLI",
+			"At": "2026-12-27T23:37:20.814Z",
+			"Revision": 1,
+			"RevisionId": "rev-o4k-j2b-6bs",
+			"Outcome": "Accepted. Committed as one commit titled after the plan (`6ecb3a7`), not pushed. No version change."
+		},
+		"Created": "2026-12-27T23:28:53.024Z",
+		"Replies": [
+			{
+				"Id": "rep-9k0-b06-xjm",
+				"By": "andre@cube12",
+				"Service": "Claude-CLI",
+				"At": "2026-12-27T23:28:53.024Z",
+				"Text": "**Build log: Controls 4: The table.** Built by Claude Fable 5.2 (`claude-fable-5-2`). Nothing is committed.\n\n**What was built**\n\n- **`Table` and `TableColumn`** are in the default palette, with WebStarter's properties, methods and events. What a table holds is in `forms/grid.js`, beside the grid's.\n- **Formulas** are compiled into a small function of the program's own `Runtime` and run for many rows in one call (`forms/forms.js`). The engine is not changed.\n- **Drawn** by the grid's code: the line of totals, the mark of the sorted column, tick boxes, the list of choices, the calendar, alignment and widths; the empty row for new records; Ctrl+Delete.\n- **In the Studio**: both are in the toolbox under Tables; a new table is `tbl1` and says \"No columns\"; a column is `col1`; a click on a heading selects its column; a column let go on a heading goes in front of it.\n- `docs/forms.md` and the gallery have both.\n\n**How it was checked**\n\n- Root `npm test`: 2048 pass (eleven new, `tests/forms-table.test.js`). `npm run test:browser`: 24 of 24 (Edge; one new scenario).\n- `editor` `npm test`: 131 pass in one whole run (one new, and the program run by F5 there now has a table that is typed into).\n- The gallery's cards were looked at in Chrome, light and dark.\n\n**Departures from the plan**\n\n- A formula that cannot be used is reported when the table is first worked out (shown or read), not when the form is made; its cells show `#Error`. Columns are written one after another, so a formula cannot be judged before the columns it names exist.\n\n**Departures from WebStarter**\n\n- A column's width is the `Width` every control has, not a second property of the column.\n- `Modified` of a table looks at its records, not at which columns it has.\n\n**Decided by the agent**\n\n- The forms runtime gives its controls two things to ask of the language, `formula` and `format`; a table made with no `Runtime` behind it says that it cannot work a formula out.\n- A new column in the designer gets its name as its caption, as a button does.\n- No new dependency. No version change: say at acceptance if you want one.\n\n**To look at**\n\n- `forms/gallery.html`, the card of `Table`: type, tick, pick a size and a date, sort by a heading, add a row at the end, Ctrl+Delete, undo.\n- Not tested: the calendar and the list opened by the browser itself. The scenarios type the date and choose from the list without them."
+			}
+		]
+	}
+]

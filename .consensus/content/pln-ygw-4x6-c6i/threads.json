@@ -1,0 +1,205 @@
+[
+	{
+		"Id": "thr-u3t-q26-fxu",
+		"Anchor": {
+			"Text": "It is the next step, \"Forms 2: The controls are drawn\", a Subplan of its own.",
+			"Prefix": "r half of the work on controls. ",
+			"Suffix": " Decided by the agent The type a"
+		},
+		"Detached": false,
+		"Status": "resolved",
+		"Reopened": false,
+		"Resolved": {
+			"By": "andre@cube12",
+			"At": "2026-12-27T06:52:34.593Z",
+			"NoPreference": true
+		},
+		"Applied": {
+			"By": "andre@cube12",
+			"Service": "Claude-CLI",
+			"At": "2026-12-27T06:53:08.423Z",
+			"Revision": 2,
+			"RevisionId": "rev-80b-19n-5yt",
+			"Outcome": "No preference: the recommendation went in, A. Drawing is a step of its own, next: \"Forms 2: The controls are drawn\". The parent plan's steps are five now; its list was changed with this."
+		},
+		"Created": "2026-12-27T06:43:06.237Z",
+		"Replies": [
+			{
+				"Id": "rep-9uc-uo4-73y",
+				"By": "andre@cube12",
+				"Service": "Claude-CLI",
+				"At": "2026-12-27T06:43:06.237Z",
+				"Text": "**Question.** Should drawing the controls be built in this step, or in a step of its own right after it?\n\n**Choices.**\n- A. A step of its own, next: \"Forms 2: The controls are drawn\". The parent plan then has five steps.\n- B. In this step. One larger build, accepted once.\n\n**Weight.** Small. It changes how the work is cut, not what is built. Easy to undo.\n\n**Detail.** This step brings over about 2,000 lines and their tests, and what you can look at when it is done is the Studio no longer underlining a form, and completion. Drawing is new writing: each of the fourteen controls, the piece that redraws on a change, the stylesheet, and a page to look at them on. With A you accept each on what it shows: first the text, then the look. With B there is one acceptance, and a fault in the look holds back the part that is only text.\n\n**Recommendation.** A: two things to judge that are judged differently, one by tests and one by eye.\n\n**This is wrong if:** you would rather not accept a step in which there is no form to look at."
+			},
+			{
+				"Id": "rep-yy9-8si-mkf",
+				"By": "andre@cube12",
+				"At": "2026-12-27T06:46:31.223Z",
+				"Text": "A"
+			},
+			{
+				"Id": "rep-12s-voq-qb7",
+				"By": "andre@cube12",
+				"Service": "Claude-CLI",
+				"At": "2026-12-27T06:46:54.469Z",
+				"Text": "A: drawing is a step of its own, next.\n\nThe wording I will apply here, in place of the two sentences under \"Not in this step: drawing\":\n\n> Drawing the controls with plain HTML is the larger half of the work on controls. It is the next step, \"Forms 2: The controls are drawn\", a Subplan of its own.\n\nAnd in the parent plan the steps become five: 1 the controls, 2 the controls are drawn, 3 forms are designed, 4 forms run in the Studio and the Runner, 5 a host gives forms a place. I change the parent's list in the same go and say so in the Outcome.\n\nThis thread is still open; resolve it and I put it in."
+			}
+		]
+	},
+	{
+		"Id": "thr-pjn-69d-nr7",
+		"Anchor": {
+			"Text": "So the controls keep their names, properties and events exactly as WebStarter has them",
+			"Prefix": "wn controls for these some day. ",
+			"Suffix": ", and a form written for one rea"
+		},
+		"Detached": false,
+		"Status": "resolved",
+		"Reopened": false,
+		"Resolved": {
+			"By": "andre@cube12",
+			"At": "2026-12-27T06:49:03.219Z",
+			"NoPreference": true
+		},
+		"Applied": {
+			"By": "andre@cube12",
+			"Service": "Claude-CLI",
+			"At": "2026-12-27T06:53:08.444Z",
+			"Revision": 3,
+			"RevisionId": "rev-jay-fnv-mx1",
+			"Outcome": "No preference: the recommendation went in, A. WebStarter is meant to use these controls some day; they keep their names, properties and events exactly, and every difference is listed in the build log."
+		},
+		"Created": "2026-12-27T06:43:06.248Z",
+		"Replies": [
+			{
+				"Id": "rep-8ig-6ps-xpl",
+				"By": "andre@cube12",
+				"Service": "Claude-CLI",
+				"At": "2026-12-27T06:43:06.248Z",
+				"Text": "**Question.** You said WebStarter's controls should be migrated to BasicScript. When this is done, is WebStarter meant to drop its own controls and use BasicScript's?\n\n**Choices.**\n- A. Yes, some day. So the controls stay exactly as WebStarter's scripts expect them, and every difference is listed.\n- B. No. WebStarter keeps its own. BasicScript's start as a copy and may change freely.\n\n**Weight.** Medium. It does not change this step much; it decides how free the later ones are. Hard to undo once the two have drifted.\n\n**Detail.** The plan is written for A: names, properties and events are kept. Three things of WebStarter's shell are still left out, because they belong to one host: a page listed in the menu, the error page, and pages reached as `Page.Home`. With A, WebStarter would later need a way to add those back on its side, which is the \"control types a host brings of its own\" that the parent plan leaves out for now. With B none of that matters, and names could be changed to suit Visual Basic 5 more closely (a form called a Form).\n\n**Recommendation.** A: it costs nothing now, and keeps the door open.\n\n**This is wrong if:** WebStarter is to stay as it is, or you want BasicScript's forms to follow Visual Basic 5's names more than WebStarter's."
+			},
+			{
+				"Id": "rep-w7n-pu3-4f1",
+				"By": "andre@cube12",
+				"At": "2026-12-27T06:44:15.611Z",
+				"Text": "A"
+			},
+			{
+				"Id": "rep-omu-m23-pfq",
+				"By": "andre@cube12",
+				"Service": "Claude-CLI",
+				"At": "2026-12-27T06:46:54.500Z",
+				"Text": "A: WebStarter is meant to use these controls some day.\n\nThe wording I will apply, in place of the sentence the thread is on:\n\n> WebStarter is meant to drop its own controls for these some day. So the controls keep their names, properties and events exactly as WebStarter has them, and a form written for one reads the same in the other. Every difference is listed in the build log.\n\nThis thread is still open; resolve it and I put it in."
+			}
+		]
+	},
+	{
+		"Id": "thr-c6c-ntn-8j7",
+		"Anchor": {
+			"Text": "A program that wants forms makes a forms runtime, and the forms runtime makes its Runtime. The options are those of a Runtime.",
+			"Prefix": "ities. How a program gets forms ",
+			"Suffix": " The engine's files are not chan"
+		},
+		"Detached": false,
+		"Status": "resolved",
+		"Reopened": false,
+		"Resolved": {
+			"By": "andre@cube12",
+			"At": "2026-12-27T06:49:38.012Z",
+			"NoPreference": true
+		},
+		"Applied": {
+			"By": "andre@cube12",
+			"Service": "Claude-CLI",
+			"At": "2026-12-27T06:53:08.459Z",
+			"Revision": 3,
+			"RevisionId": "rev-jay-fnv-mx1",
+			"Outcome": "No preference: the recommendation stands, A. A program makes a forms runtime and hands its Runtime what that gives it; the engine is not changed. The plan said so already; no change to the text."
+		},
+		"Created": "2026-12-27T06:43:06.259Z",
+		"Replies": [
+			{
+				"Id": "rep-5zp-fr1-hmk",
+				"By": "andre@cube12",
+				"Service": "Claude-CLI",
+				"At": "2026-12-27T06:43:06.259Z",
+				"Text": "**Question.** How does a program say that it wants forms? This is what every host will write, so it is hard to change once published.\n\n**Choices.**\n- A. It makes a forms runtime and hands its `Runtime` what the forms runtime gives it. Two lines in the host; the engine is not changed.\n- B. The `Runtime` gets a new setting, \"forms\". One line in the host; the engine learns that forms exist.\n\n**Weight.** Medium. Easy to change until it is published, a break for hosts after.\n\n**Detail.** The engine already has everything forms need: a host can tell it which type a `Page` block stands on and how to make a control. A uses exactly that, as WebStarter does today, so the forms runtime is an ordinary guest of the engine and any host could write another. With B the host's code is a little shorter, and the engine gains a setting that only one guest uses. The parent plan says the engine's own files are unchanged; B would change that sentence.\n\n**Recommendation.** A: the engine stays without knowledge of forms, as the plan says.\n\n**This is wrong if:** forms should feel like part of the engine to someone writing a host, more than like something added beside it."
+			},
+			{
+				"Id": "rep-68d-zdy-e07",
+				"By": "andre@cube12",
+				"At": "2026-12-27T06:46:06.453Z",
+				"Text": "A"
+			},
+			{
+				"Id": "rep-j9a-dte-j9e",
+				"By": "andre@cube12",
+				"Service": "Claude-CLI",
+				"At": "2026-12-27T06:46:54.510Z",
+				"Text": "A: a program makes a forms runtime and hands its Runtime what that gives it; the engine is not changed.\n\nThe plan says this already, so the text stays as it is and the Outcome records the choice.\n\nThis thread is still open; resolve it and I close it."
+			}
+		]
+	},
+	{
+		"Id": "thr-k7r-0dp-laq",
+		"Anchor": null,
+		"Detached": false,
+		"Status": "resolved",
+		"Reopened": false,
+		"Resolved": {
+			"By": "andre@cube12",
+			"At": "2026-12-27T07:52:06.833Z"
+		},
+		"Applied": {
+			"By": "andre@cube12",
+			"Service": "Claude-CLI",
+			"At": "2026-12-27T08:00:32.183Z",
+			"Revision": 4,
+			"RevisionId": "rev-qjv-djh-me1",
+			"Outcome": "Accepted. The build is committed as one commit titled after the plan."
+		},
+		"Created": "2026-12-27T07:49:24.638Z",
+		"Replies": [
+			{
+				"Id": "rep-r7p-5an-d9h",
+				"By": "andre@cube12",
+				"Service": "Claude-CLI",
+				"At": "2026-12-27T07:49:24.638Z",
+				"Text": "**Build log: Forms 1: The controls.** Built by Claude Fable 5.2 (`claude-fable-5-2`). Nothing is committed.\n\n**What was built, and where**\n\n- `forms/model.js`: what a control is. Controls, containers, inputs; how a type declares properties, methods and events; the interfaces; names unique on a form; a Composite as a scope of its own; Cell, X, Y, Width, Height.\n- `forms/palette.js`: the `Page` interface, `FormPage` and the fourteen controls, with what each says for a designer.\n- `forms/forms.js`: the forms runtime. It makes the `Runtime`, stands `Page` blocks on `FormPage` and `Control` blocks on `Composite`, and describes the palette for the Studio (`known()`).\n- `forms.js` at the root: the way in under Node, `require('@mchiver/basic-script/forms')`.\n- `package.json`: `forms.js`, `forms` and `docs/forms.md` are in `files`. No version change. The engine's nine files are untouched.\n- Studio: `editor/src/program.js` always knows the palette, puts it beside a host's definitions (where both name a type, the host's stands), and links with a forms runtime when it checks a program. `editor/tools/build.js` builds `dist/forms.js`; the Studio's page and the web sample load it after the engine.\n- `editor/lang/assist.js`: the rule that listed a program's pages under a host's `Page` name is gone. New: a property line of a `Page` or `Control` block itself is checked as those of its controls were, and a text that is none of a property's choices is a mistake.\n- Documents: `docs/forms.md` (new); three lines of `docs/language.md`; the folder table and one sentence of the root `README.md`; the script tags in `editor/README.md`.\n\n**How it was checked**\n\n- Root `npm test`: 2015 tests, all pass. 51 are new: `tests/forms-model.test.js` and `tests/forms-palette.test.js` (WebStarter's tests brought over), `tests/forms.test.js` (a `Page` block through the engine with property lines, nested controls and event procedures; a `Control` block on a form; a form refused with no forms runtime; the program's own options still counting).\n- `editor` `npm test`, after `npm run build`: 81 tests. 7 are new (`editor/test/forms.test.js`): no problems for a file with a `Page` and a `Control` block, completion inside a block and after a control's name, a wrong property and a wrong choice as problems, the palette beside a host's definitions. All 81 passed, but not all in one run: see To look at.\n- One existing test was changed: `editor/test/app.test.js` expected the Studio to know nothing with no host connected; it now expects the palette and nothing else.\n- `npm run test:browser` was not run: the engine did not change.\n\n**Departures**\n\n- \"A program that wants forms makes a forms runtime\" (How a program gets forms).\n\n**Differences from WebStarter's controls**\n\nNames, properties, methods and events of the fourteen controls and of `FormPage` are WebStarter's. What differs:\n\n- `FormPage` has no `InMenu`. There is no `ErrorPage` type.\n- Forms are not registered as `Page.Home` and there is no one-page-at-a-time history. `Show` and `Close` go to the list of controls (`show`, `close`, `isOpen`); `Load` is raised when a form opens, not when it is shown again.\n- A form is not made when the program loads. It is made with `New`, or by the host.\n- A type's definition has no `template`, `templateUrl`, `hostClass` or `prepare`: those are drawing.\n- The Layout gives its column and row sizes as data (`tracks`: pixels, percent, share, auto) where WebStarter gave CSS. Its `place.style` is left for the drawing step.\n- New: a type says its measures (`measures`; the Layout says Cell, X, Y, Width, Height), and `describe()` and `known()` carry them.\n- Errors of event handlers go to an `error` event of the list of controls, or the console, where WebStarter had `WS.report`.\n- The owner of a type is `palette`, `script` or what the definer says, where WebStarter had plugin names.\n- Not brought over, waiting for the drawing step: HTML pages and `fieldsModel`, `kernel.track`, how `NumberFormat` shows a number.\n- A few messages say \"form\" where WebStarter says \"page\", and \"Known:\" where it says \"Loaded:\".\n- `editor/lang/assist.js` was byte for byte WebStarter's `lang/basic/assist.js`. It no longer is.\n\n**Structure**\n\n- Grew most: `forms/model.js`, new, 1,615 lines; `forms/palette.js`, new, 515; `forms/forms.js`, new, 236. `editor/lang/assist.js` went from 786 to 800 lines, `editor/src/program.js` from 124 to 141.\n- Written more than once: the list of the forms runtime's files (`forms.js` at the root and `forms/forms.js`); the way plain script files are loaded under Node (`index.js`, `forms.js`, `editor/test/helpers.js`); the `code()` helper in two test files; a sample form in the root tests, the editor tests and `docs/forms.md`.\n- Could be cut out: `forms/model.js` holds four things that do not need each other's insides: the interfaces, reading values (numbers, dates), cells and places, and the controls. The interfaces and the value reading could each be a file. In `assist.js`, what is wrong on a property line could stand apart from members after a dot.\n\n**To look at**\n\n- **`Show` inside `Sub New` loses `Load`.** The engine joins event procedures to a form after `New` has run, so `Page_Load` does not hear a `Show` written in `Sub New`. From outside `New` it works as in Visual Basic. The engine is not changed in this step; `docs/forms.md` says it. It wants a decision in the step that runs forms.\n- **The Studio's window tests are not steady in a full run.** Over four full runs, between zero and four window tests failed, different ones each time (`web.test.js`, `app.test.js`, `runner.test.js`); each file passes when run alone, and the four of `web.test.js` failed the same way with my changes put aside. I take it as timing, not as this build, but I have not found the cause.\n- **A control type that does not exist** (`Whatever w`) is not a mistake in the Studio; it is error 440 when the form is made. The plan did not ask for it.\n- **Left stale:** the head of `editor/lang/assist.js` still names `facility` among what a type says, and still says where WebStarter's world comes from. Two lines of comment.\n- A property line of a `Page` block that names nothing the form has (`Colour = 3`) is now a mistake in the Studio. Before, only lines of controls inside it were checked.\n- `docs/forms.md` is in the package's `files`; the plan named only the folder."
+			}
+		]
+	},
+	{
+		"Id": "thr-rns-rw0-476",
+		"Anchor": {
+			"Text": "A program that wants forms makes a forms runtime, and the forms runtime makes its Runtime.",
+			"Prefix": "ities. How a program gets forms ",
+			"Suffix": " The options are those of a Runt"
+		},
+		"Detached": false,
+		"Status": "resolved",
+		"Reopened": false,
+		"Resolved": {
+			"By": "andre@cube12",
+			"At": "2026-12-27T07:51:55.546Z"
+		},
+		"Applied": {
+			"By": "andre@cube12",
+			"Service": "Claude-CLI",
+			"At": "2026-12-27T08:00:32.168Z",
+			"Revision": 4,
+			"RevisionId": "rev-qjv-djh-me1",
+			"Outcome": "The passage and its sample now say what was built: the forms runtime makes the Runtime. Three small decisions of the build are listed under Decided by the agent."
+		},
+		"Created": "2026-12-27T07:49:24.671Z",
+		"Replies": [
+			{
+				"Id": "rep-hx8-mim-vhs",
+				"By": "andre@cube12",
+				"Service": "Claude-CLI",
+				"At": "2026-12-27T07:49:24.671Z",
+				"Text": "**Departure.**\n\n**The plan says:** a program makes a forms runtime \"and takes from it what its `Runtime` needs to know\", with the sample `new BasicScript.Runtime(forms.options({ maxSteps: 1000000 }))`.\n\n**What was built:** the forms runtime makes the `Runtime`: `const runtime = forms.runtime({ maxSteps: 1000000 });`. The options are those of a `Runtime`, and the program's own still count. One forms runtime serves one `Runtime`.\n\n**Why:** a `Control` block becomes a control type only with the `Runtime` in hand: the forms runtime asks it which blocks the program has, and joins each control made from one to its script object. Options alone cannot carry that, because the `Runtime` does not exist yet when they are made. The other way, handing the `Runtime` back afterwards (`forms.attach(runtime)`), is two steps a program can forget one of. The engine's files are unchanged either way.\n\n**The passage should read:**\n\nA program that wants forms makes a forms runtime, and the forms runtime makes its `Runtime`. The options are those of a `Runtime`. The engine's files are not changed.\n\n```js\nconst BasicScript = require('@mchiver/basic-script');\nconst forms = require('@mchiver/basic-script/forms').create();\nconst runtime = forms.runtime({ maxSteps: 1000000 });\n```"
+			}
+		]
+	}
+]

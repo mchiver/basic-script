@@ -1,0 +1,83 @@
+[
+	{
+		"Id": "thr-vrq-3e1-hqo",
+		"Anchor": {
+			"Text": "the object whose properties are shown and changed",
+			"Prefix": " Page What a script has Target: ",
+			"Suffix": ". What the user changes in the l"
+		},
+		"Detached": false,
+		"Status": "resolved",
+		"Reopened": false,
+		"Resolved": {
+			"By": "andre@cube12",
+			"At": "2026-12-27T23:53:53.433Z"
+		},
+		"Applied": {
+			"By": "andre@cube12",
+			"Service": "Claude-CLI",
+			"At": "2026-12-27T23:54:08.482Z",
+			"Revision": 2,
+			"RevisionId": "rev-qag-y32-qkn",
+			"Outcome": "The plan is changed: `Target` is any object (a control, an object of a class of the script, an object a host hands over), which adds one method to the engine, and the build is in two parts. Methods with a `...` button and events with their procedures are noted under \"Not in this step\" as a matter for the Studio's own list."
+		},
+		"Created": "2026-12-27T23:46:05.565Z",
+		"Replies": [
+			{
+				"Id": "rep-9qi-fbn-nr2",
+				"By": "andre@cube12",
+				"At": "2026-12-27T23:46:05.565Z",
+				"Text": "Target should be any object. The property grid should also display any function that take no arguments and be able to invoke them with a `...` button. Property grid should also list any events the object/control has, list the attached source code function if any,"
+			},
+			{
+				"Id": "rep-4fz-luu-ert",
+				"By": "andre@cube12",
+				"Service": "Claude-CLI",
+				"At": "2026-12-27T23:46:49.337Z",
+				"Text": "Understood, and I will change the plan to it. Your comment ends in a comma, so first: **was there more after \"list the attached source code function if any,\"?**\n\nAs I read it, the list gets three parts:\n\n- **Properties** of the target, as drafted.\n- **Methods** that take no arguments, each with a `...` button that calls it. What it returns is shown at the bottom of the list, and an event `MethodInvoked(name, result)` tells the program.\n- **Events** of the target, each with the name of the procedure that handles it, such as `btnSave_Click`, or nothing.\n\nTwo things are yours to settle.\n\n**1. How far does \"any object\" go in this step?**\n\n- **A (I recommend): controls, objects a host hands the script, and objects of the script's own classes.** The third needs a small addition to the engine: a `Runtime` can today read and call a member of a script's object by name, but cannot list its members. That is a new method on `Runtime`, usable by any host, with its tests and its place in the docs.\n- **B: controls and objects a host hands over only.** No engine change. `Target` refuses an object of a script's class with a message that says so.\n\nA is wrong if you want the engine left alone until the palette is done.\n\n**2. What does a click on an event do?**\n\n- **A (I recommend): it raises `PropertyOpened(name)`, as a click on a fixed value does, and nothing else.** A running program has no source to show; a host such as the Studio can go to the procedure.\n- **B: nothing; the event lines are only read.**\n\nFor a control, the procedure is found by its name in the form's script (`name_Event`). A handler joined another way, by `WithEvents` elsewhere, is not found and shows as none; I would say so in the docs."
+			},
+			{
+				"Id": "rep-eci-0t3-r4r",
+				"By": "andre@cube12",
+				"At": "2026-12-27T23:50:03.313Z",
+				"Text": "on second thought, these features apply more to the Studio's property grid as it exists within the designer. the actual `PropertyGrid` control exposed via a form should still display any object: \"controls, objects a host hands the script, and objects of the script's own classes\""
+			},
+			{
+				"Id": "rep-sdn-ucc-igz",
+				"By": "andre@cube12",
+				"Service": "Claude-CLI",
+				"At": "2026-12-27T23:51:18.959Z",
+				"Text": "Agreed. When you resolve this thread I change the plan as follows, and then build it.\n\n- **`Target` is any object**: a control, an object of a class of the script, or an object a host hands the script.\n  - A control shows the properties its type declares, as drafted.\n  - An object of the script shows its public variables and its properties that take no arguments, with their declared types. One with only `Property Get` is shown and not changed.\n  - An object from a host shows what it holds that is text, a number, a date, True or False, or a list of those.\n- **The engine gains one method**: a `Runtime` lists the public members of an object of a script. Any host can use it. Published, that would be 0.1.3; I ask at acceptance.\n- **`Refresh`** reads the values again. A control says when it changes; other objects do not, so their list is as of when `Target` was set, the user's last change, or the last `Refresh`.\n- **Two parts** instead of one, with a note between: first the engine and what the list holds, then the drawing and the Studio.\n- **Methods with a `...` button and events with their procedures** are not built here. The plan notes them under \"Not in this step\" as a matter for the Studio's own list in the designer, for a plan of its own."
+			}
+		]
+	},
+	{
+		"Id": "thr-i3j-f76-82r",
+		"Anchor": null,
+		"Detached": false,
+		"Status": "resolved",
+		"Reopened": false,
+		"Resolved": {
+			"By": "andre@cube12",
+			"At": "2026-12-28T01:30:23.191Z"
+		},
+		"Applied": {
+			"By": "andre@cube12",
+			"Service": "Claude-CLI",
+			"At": "2026-12-28T01:30:49.887Z",
+			"Revision": 2,
+			"RevisionId": "rev-qag-y32-qkn",
+			"Outcome": "Accepted. Committed as one commit titled after the plan (`5179404`), not pushed. No version change."
+		},
+		"Created": "2026-12-28T00:18:02.326Z",
+		"Replies": [
+			{
+				"Id": "rep-dnr-31c-c7v",
+				"By": "andre@cube12",
+				"Service": "Claude-CLI",
+				"At": "2026-12-28T00:18:02.326Z",
+				"Text": "**Build log: Controls 5: The property grid.** Built by Claude Fable 5.2 (`claude-fable-5-2`). Nothing is committed.\n\n**What was built**\n\n- **The engine** has one new method: `runtime.members(object)` lists the public members of an object of a script, each with its kind, declared type, number of arguments, and whether it is read and written. No script code runs. It is in `docs/basic-spec-objects.md`.\n- **`PropertyGrid`** is in the default palette. `Target` is a control, an object of a class of the script, or an object the program hands over; `Properties` is the list when there is no target.\n- **Drawn**: lines under the headings of their groups; a tick box, a list of choices, a box of several lines or of one line; a wrong value said under its line; a button to set a property of a control back; what the chosen property is for at the bottom. `Refresh` reads the values again.\n- **In the Studio**: it is in the toolbox, a new one is `prg1`, and the drawn form shows it with \"No properties\".\n- `docs/forms.md` and the gallery have it; the gallery's card shows the properties of a text box beside it.\n\n**How it was checked**\n\n- Root `npm test`: 2056 pass (eight new, `tests/forms-properties.test.js`). `npm run test:browser`: 25 of 25 (Edge; one new scenario).\n- `editor` `npm test`: 132 pass in one whole run (one new, and the program run by F5 there changes a text box through a property grid).\n- The gallery's card was looked at in Chrome, light and dark.\n\n**Found in the build**\n\n- `Properties` takes objects of a class of the script, by their public variables. `Type` is a reserved word of the language, so a script cannot give it; the type is then that of the value.\n\n**Departures from WebStarter**\n\n- `PropertyChanged` and `PropertyReset` are raised only when the target took the value. WebStarter raised them also when it refused.\n- A date typed for an object of the host is read as a date.\n\n**Decided by the agent**\n\n- The Studio's own list of properties leaves out a property that is an object, such as `Target`: it is given by a script that runs, and is no value to write in a block. That is one line in `editor/lang/design.js`, for any type of any host.\n- Outside a `Layout` the list is as high as its lines, or as `Height` says.\n- No new dependency. The engine has a new method, so this would be 0.1.3 when published: say at acceptance if you want the version stepped.\n\n**To look at**\n\n- `forms/gallery.html`, the card of `PropertyGrid`: change the label, tick Password, type a wrong width, set a property back.\n- Not tested: an object of the host other than a plain one, such as one with a `hostGet` hook; its members are not listed."
+			}
+		]
+	}
+]

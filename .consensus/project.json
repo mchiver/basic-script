@@ -1,0 +1,103 @@
+{
+	"Id": "prj-kub-f89-hc6",
+	"Name": "basic-script.git",
+	"Context": "doc-dh1-zgv-q14",
+	"ContextFolder": "fld-3lu-mn7-swk",
+	"Created": "2026-12-27T03:57:05.536Z",
+	"Updated": "2026-12-28T01:31:51.171Z",
+	"Version": 26,
+	"Items": [
+		{
+			"Kind": "folder",
+			"Id": "fld-3lu-mn7-swk",
+			"Name": "Context",
+			"Items": [
+				{
+					"Kind": "document",
+					"Id": "doc-dh1-zgv-q14"
+				},
+				{
+					"Kind": "document",
+					"Id": "doc-7g2-6kn-f24"
+				}
+			]
+		},
+		{
+			"Kind": "folder",
+			"Id": "fld-p42-os3-zgf",
+			"Name": "Finished",
+			"Items": [
+				{
+					"Kind": "plan",
+					"Id": "pln-w6v-mwp-8p8",
+					"Items": [
+						{
+							"Kind": "plan",
+							"Id": "pln-ygw-4x6-c6i"
+						},
+						{
+							"Kind": "plan",
+							"Id": "pln-xdz-j69-g4t"
+						},
+						{
+							"Kind": "plan",
+							"Id": "pln-6we-k1q-5kf"
+						},
+						{
+							"Kind": "plan",
+							"Id": "pln-kux-681-20q"
+						},
+						{
+							"Kind": "plan",
+							"Id": "pln-xfq-ub4-i7h"
+						}
+					]
+				},
+				{
+					"Kind": "plan",
+					"Id": "pln-hly-nli-967",
+					"Items": [
+						{
+							"Kind": "plan",
+							"Id": "pln-nzt-ywi-7w2"
+						},
+						{
+							"Kind": "plan",
+							"Id": "pln-1qa-gng-ao3"
+						},
+						{
+							"Kind": "plan",
+							"Id": "pln-esh-nk1-t4i"
+						},
+						{
+							"Kind": "plan",
+							"Id": "pln-04x-x9u-jc5"
+						},
+						{
+							"Kind": "plan",
+							"Id": "pln-hgp-bak-20k"
+						}
+					]
+				}
+			]
+		}
+	],
+	"Archive": [],
+	"States": [
+		"Draft",
+		"Plan",
+		"Working",
+		"Finished"
+	],
+	"Include": [],
+	"Exclude": [
+		"~*/**",
+		"node_modules/**",
+		".git/**"
+	],
+	"Commands": [],
+	"View": {
+		"SidebarWidth": 432,
+		"ThreadsWidth": 529
+	}
+}

@@ -1,0 +1,70 @@
+[
+	{
+		"Id": "thr-8il-edl-tpe",
+		"Anchor": {
+			"Text": "a plain look of today, of BasicScript's own: light or dark as the computer is set.",
+			"Prefix": "rs of the stylesheet. The look: ",
+			"Suffix": " It is one stylesheet, and a for"
+		},
+		"Detached": false,
+		"Status": "resolved",
+		"Reopened": false,
+		"Resolved": {
+			"By": "andre@cube12",
+			"At": "2026-12-27T08:15:00.019Z"
+		},
+		"Applied": {
+			"By": "andre@cube12",
+			"Service": "Claude-CLI",
+			"At": "2026-12-27T08:15:17.932Z",
+			"Revision": 2,
+			"RevisionId": "rev-ash-f0w-g1a",
+			"Outcome": "A: a plain look of its own, light or dark as the computer is set, with the style names as its colours."
+		},
+		"Created": "2026-12-27T08:06:54.359Z",
+		"Replies": [
+			{
+				"Id": "rep-1mk-o7t-5hh",
+				"By": "andre@cube12",
+				"Service": "Claude-CLI",
+				"At": "2026-12-27T08:06:54.359Z",
+				"Text": "**Question.** What should BasicScript's controls look like?\n\n**Choices.**\n- A. A plain look of today, of its own: light or dark as the computer is set, the style names (`primary`, `danger`, ...) as its colours.\n- B. As near to WebStarter's look as can be made without Bootstrap, so that a form looks the same in both.\n- C. The Visual Basic 5 look: grey, raised buttons, sunken boxes.\n\n**Weight.** Medium. It is one stylesheet, so it can be changed later without touching a form.\n\n**Recommendation.** A: it is the least to write and keep, and it sits well in the Studio, which is light or dark too.\n\n**This is wrong if:** forms moving between WebStarter and BasicScript must look the same, not only read the same."
+			},
+			{
+				"Id": "rep-80r-zdo-49n",
+				"By": "andre@cube12",
+				"At": "2026-12-27T08:15:00.019Z",
+				"Text": "A"
+			}
+		]
+	},
+	{
+		"Id": "thr-ki1-wj3-lfk",
+		"Anchor": null,
+		"Detached": false,
+		"Status": "resolved",
+		"Reopened": false,
+		"Resolved": {
+			"By": "andre@cube12",
+			"At": "2026-12-27T08:44:43.108Z"
+		},
+		"Applied": {
+			"By": "andre@cube12",
+			"Service": "Claude-CLI",
+			"At": "2026-12-27T08:45:24.997Z",
+			"Revision": 2,
+			"RevisionId": "rev-ash-f0w-g1a",
+			"Outcome": "Accepted. The build is committed as one commit titled after the plan (`6ae1237`)."
+		},
+		"Created": "2026-12-27T08:42:36.146Z",
+		"Replies": [
+			{
+				"Id": "rep-8h3-rv7-wje",
+				"By": "andre@cube12",
+				"Service": "Claude-CLI",
+				"At": "2026-12-27T08:42:36.146Z",
+				"Text": "**Build log: Forms 2: The controls are drawn.** Built by Claude Fable 5.2 (`claude-fable-5-2`). Nothing is committed.\n\n**What was built**\n\n- `forms/view.js` draws the form and the fourteen controls with plain HTML and keeps them in step both ways. `forms/forms.css` is the look, light or dark as the computer is set.\n- `BasicScript.forms.create({ place })`: `Show` draws a form in its place, `Close` takes it away. With no place a form works as before. A form can be drawn for a designer: nothing on it can be used, and it says where each control is.\n- `forms/gallery.html`: every control with its properties to change and its events listed, and a `Page` block with a `Control` block to edit and run. Opened straight from the folder.\n- `docs/forms.md` has a section \"Forms on screen\"; the root `README.md` is corrected. No version change.\n\n**How it was checked**\n\n- `npm run test:browser`: 17 of 17 scenarios pass, 15 of them new (`tests/browser/forms.scenarios.js`). Run in Edge; Playwright's own Chromium is not installed on this machine.\n- Root `npm test`: 2017 pass. `editor`: build, then `npm test`, 81 pass in one run.\n- The gallery looked at in light and in dark.\n\n**Departures from the plan**\n\n- WebStarter's layout and input browser tests were not brought over file by file. The scenarios cover the same ground and were written against this drawing.\n\n**Decided by the agent**\n\n- The drawing is one file with a small registry of drawers (`forms.drawers.define`), so a new control type can say how it is drawn. A type that says nothing is drawn as the type it is based on.\n- A ComboBox has one blank first item, for \"nothing chosen\". A ListBox shows six lines.\n- A NumberBox shows what was typed while the person is in it and the formatted number when not; the arrow keys step by `Increment`.\n- A click on an input's caption raises `Click` once. A date left half typed is said to be wrong when the person leaves the box.\n- Below 520 pixels a Row's columns and a Layout's cells go one below the other (a Layout with `Stack = False` does not).\n- The place is asked for when a form opens. Where it gives nothing, the form is open and not drawn.\n\n**Structure**: nothing in the engine, the link, the adapter or the Studio changed. The Studio's build takes `view.js` into `dist/forms.js` by itself, and does not use it yet.\n\n**To look at**\n\n- Open `forms/gallery.html` and judge the look, in light and in dark. That is the one thing here only you can check.\n- When the focus enters a NumberBox its text changes to what was typed, and the browser's select-all is lost. Say if you want the text selected on entry."
+			}
+		]
+	}
+]

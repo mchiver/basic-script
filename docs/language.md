@@ -201,7 +201,7 @@ ONE STATEMENT
 
 These cannot be used as names of variables, procedures, classes or members:
 
-`AddressOf` `And` `As` `Boolean` `ByRef` `Byte` `ByVal` `Call` `Case` `Class` `Const` `Currency` `Date` `Declare` `Dim` `Do` `Double` `Each` `Else` `ElseIf` `Empty` `End` `Enum` `Eqv` `Erase` `Event` `Exit` `False` `For` `Friend` `Function` `Global` `GoSub` `GoTo` `If` `Imp` `Implements` `In` `Inherits` `Integer` `Interface` `Is` `Let` `Like` `Long` `Loop` `LSet` `Me` `Mod` `MustInherit` `MustOverride` `MyBase` `New` `Next` `Not` `Nothing` `Null` `Object` `On` `Option` `Optional` `Or` `Overridable` `Overrides` `ParamArray` `Preserve` `Private` `Property` `Protected` `Public` `RaiseEvent` `ReDim` `Rem` `Resume` `Return` `RSet` `Select` `Set` `Single` `Static` `Step` `Stop` `String` `Sub` `Then` `To` `True` `Type` `TypeOf` `Until` `Variant` `Wend` `While` `With` `WithEvents` `Xor`
+`AddressOf` `And` `As` `Automatable` `Boolean` `ByRef` `Byte` `ByVal` `Call` `Case` `Class` `Const` `Currency` `Date` `Declare` `Dim` `Do` `Double` `Each` `Else` `ElseIf` `Empty` `End` `Enum` `Eqv` `Erase` `Event` `Exit` `False` `For` `Friend` `Function` `Global` `GoSub` `GoTo` `If` `Imp` `Implements` `In` `Inherits` `Integer` `Interface` `Is` `Let` `Like` `Long` `Loop` `LSet` `Me` `Mod` `MustInherit` `MustOverride` `MyBase` `New` `Next` `Not` `Nothing` `Null` `Object` `On` `Option` `Optional` `Or` `Overridable` `Overrides` `ParamArray` `Preserve` `Private` `Property` `Protected` `Public` `RaiseEvent` `ReDim` `Rem` `Resume` `Return` `RSet` `Select` `Set` `Single` `Static` `Step` `Stop` `String` `Sub` `Then` `To` `True` `Type` `TypeOf` `Until` `Variant` `Wend` `While` `With` `WithEvents` `Xor`
 
 `Page` and `Control` are not reserved. They start a block only in the form `Page Name` or `Control Name` alone on a line outside procedures.
 
@@ -1349,11 +1349,12 @@ End Class
 |---|---|---|
 | Field | `Public`, `Private`, `Protected` or `Dim`, then `name [As Type]`; arrays and `As New` allowed | `Dim` means `Private` |
 | Constant | `[Public] Const name = value` | private |
-| Method | `Sub` or `Function` | public |
+| Method | `Sub` or `Function` | public; a `Sub` without parameters can also be `Automatable` |
 | Property | `Property Get`, `Property Let`, `Property Set` | public |
 | Event | `[Public] Event Name[(parameters)]` | always public |
 
 - `Private` members can be used only by code of the same class; `Protected` members also by classes derived from it. `Friend` is accepted and means `Public`.
+- `Automatable` marks a `Sub` that takes no parameters as one meant to be called from outside the script, as a step of automation: by a person, by the host, by an agent that has the object before it. It is written beside `Public`, `Private`, `Protected` or `Friend`, before or after, or alone: `Automatable Sub AddInterest()`, `Private Automatable Sub Recount()`. The two say different things: the access word says which code of the script may call the `Sub`, and to code `Automatable` changes nothing. From outside, a host lists such a `Sub` and calls it whatever its access (`runtime.members`, `runtime.invoke`), and a `PropertyGrid` offers it with a button; so a `Private Automatable Sub` is reached by automation and by its own class alone. A `Sub` that overrides an `Automatable` one is `Automatable` too. On anything else the word is a compile error: a `Function`, a property, a field, a `Sub` with parameters, an interface, a procedure outside a class.
 - Privacy is per class, not per object: a method may use the private members of another object of its own class.
 - Inside the class, members are used by their bare name or through `Me.`. A parameter or local variable of the same name hides the member; `Me.name` still reaches it.
 - One name is one member: there is no overloading, and `Shared` members do not exist. Put shared values in a module-level variable.

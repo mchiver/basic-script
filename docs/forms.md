@@ -157,7 +157,7 @@ Twenty-two controls and the form. Their names, properties, methods and events ar
 | `ListBox` | An input. A list to choose one item from. | `List`, `ListIndex`, `ListCount`, `Text`, `AddItem`, `RemoveItem`, `Clear` |
 | `Tree` | Items in branches that open and close. | `Items`, `Selected`, `Expand`, `Collapse`, `IsBranch`; events `ItemSelected(path)`, `ItemOpened(path)` |
 | `Alert` | A message in a coloured box. | `Text`, `Style` |
-| `PropertyGrid` | Names and values in a list, each with the editor that fits it. | `Target`, `Properties`; events `PropertyChanged(name, value)`, `PropertyReset(name)`, `PropertyOpened(name)` |
+| `PropertyGrid` | Names and values in a list, each with the editor that fits it. | `Target`, `Properties`; events `PropertyChanged(name, value)`, `PropertyReset(name)`, `PropertyOpened(name)`, `MethodCalled(name)` |
 | `Grid` | An input. Cells by row and column number, as in a spreadsheet. | `Cells(row, column)`, `CellErrors(row, column)`, `Value`, `RowCount`, `ColumnCount`, `Headings`, `CurrentRow`, `CurrentColumn`, `VisibleRows`, `FrozenColumns`, `Clear`, `SelectCell`, `Undo`, `Redo`; events `CellChanged`, `CellValidating`, `CurrentCellChanged`, each with `(row, column)` |
 | `Table` | A `Grid` of records in named columns. Holds `TableColumn`s only. | all of `Grid`, with `ColumnCount` and `Headings` read only; `AllowAddRows`, `AllowDeleteRows`, `AddRow`, `RemoveRow`, `SortBy`, `TotalOf` |
 | `TableColumn` | A column of a `Table`, written inside it. | `Caption`, `Kind`, `Choices`, `NumberFormat`, `Align`, `Locked`, `Required`, `Min`, `Max`, `Formula`, `Total` |
@@ -250,6 +250,30 @@ End Page
 - A control says when it changes, so its list follows by itself. Any other object does not: the list shows it as it was when `Target` was set or the user last changed something, and `prgBox.Refresh` reads it again.
 - A property of a script's object is read and assigned by running its `Property Get` and `Property Let`, so those values come a moment after the rest.
 - With `Target` Nothing the list shows what `Properties` holds, for a program that keeps the values elsewhere: a list of objects, each with a `Name` and, as far as wanted, `Value`, `Type`, `Group`, `Choices`, `Editor` (`"multiline"` or `"list"`), `Description`, `IsSet`, `IsMixed`, `Text` and `IsFixed` (the text is shown and cannot be changed; a click raises `PropertyOpened`), `Error` and `CanReset`. The grid then changes nothing itself: it raises `PropertyChanged` and `PropertyReset`, and waits for a new list. A script gives objects of a class of its own with public variables of these names; `Type` is a reserved word, so there the type is that of the value.
+
+**Methods in a property grid.** Under the properties the list has a heading **Methods**, with one line for each method of the target that is meant to be called from outside: its name, and a button `...` that calls it. So a person can set the values of an object, call its methods, and see its properties change.
+
+```basic
+Class Account
+    Public Balance As Currency
+
+    Automatable Sub AddInterest()
+        Balance = Balance * 1.02
+    End Sub
+
+    Private Automatable Sub Recount()       ' in the list, and out of reach of other code
+    End Sub
+
+    Sub Audit()                             ' public, and not in the list
+    End Sub
+End Class
+```
+
+- **An object of a class of the script** lists its `Sub`s declared `Automatable`, whatever their access, those of its base classes first. The word is in `docs/language.md`.
+- **A control** lists the methods its type marks: a control type says `automatable: true` on a method that takes no parameters and gives nothing back, one of its own or one every control has. No control of the palette marks one.
+- **An object the program hands the script** lists none, and neither does a list given in `Properties`.
+- While a method runs its button cannot be clicked again. When it has finished the list reads the properties again, and `MethodCalled(name)` is raised. One that ends in an error says so under its line, and `MethodCalled` is not raised.
+- A `Sub` of a `Page` or `Control` block is not listed: a form as `Target` is a control, and shows what its type declares.
 
 **How high they are.** In a cell of a `Layout`, `Tabs`, a `SplitPane`, a `Tree` and a `PropertyGrid` fill the cell. A `PropertyGrid` is otherwise as high as its lines need, or as its `Height` says, and then its list scrolls. Where the others follow each other, `Tabs` is as high as its highest sheet needs, a `SplitPane` as high as its `Height` says, or 240 pixels, and a `Tree` as high as its `Height` says, or 200 pixels; items that do not fit are scrolled to. A `Grid` and a `Table` fill a cell of a `Layout` too; elsewhere they are as high as their rows, up to `VisibleRows` of them.
 

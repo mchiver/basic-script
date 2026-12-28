@@ -28,7 +28,7 @@
 
   var B = root.BasicScript;
 
-  var MODIFIERS = new Set(['public', 'private', 'friend', 'protected', 'global', 'static', 'overridable', 'overrides', 'mustoverride', 'mustinherit', 'default', 'withevents']);
+  var MODIFIERS = new Set(['public', 'private', 'friend', 'protected', 'global', 'static', 'automatable', 'overridable', 'overrides', 'mustoverride', 'mustinherit', 'default', 'withevents']);
   var PROCEDURES = new Set(['sub', 'function', 'property']);
   var TYPES = new Set(['class', 'interface', 'enum', 'type', 'module']);
   /** Which word closes a block that does not end with "End" and its own name. */

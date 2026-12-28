@@ -23,6 +23,8 @@
  *                   Style:   { type: 'String', default: 'primary', choices: ['primary', 'secondary'] },
  *                   Count:   { type: 'Long', readOnly: true, get: function (control) { ... } } },
  *     methods:    { Press: { params: [], call: function () { this.fire('Click'); } } },
+ *                 // automatable: true on a method with no parameters and no result says that it is
+ *                 // meant to be called from outside, as the word Automatable says of a Sub of a script
  *     events:     { Click: [] },
  *     init:       function (control) { ... },          // after creation, before properties are applied
  *     scope:      true,                                // a container whose inner controls are its own members
@@ -463,10 +465,12 @@
         var at = where + ', method "' + name + '"';
         if (Array.isArray(spec) || spec === null || spec === undefined) spec = { params: spec || [] };
         if (!isPlainObject(spec)) fail('E_INTERFACE', at + ': describe a method as a parameter list or { params, returns, async }.');
-        checkKeys(at, spec, ['params', 'returns', 'async', 'description']);
+        checkKeys(at, spec, ['params', 'returns', 'async', 'description', 'automatable']);
+        var params = parseParameters(spec.params, at);
+        if (spec.automatable && (params.length || spec.returns)) fail('E_INTERFACE', at + ': a method marked automatable takes no parameters and gives nothing back.');
         return Object.freeze({
-          kind: 'method', name: name, params: parseParameters(spec.params, at),
-          returns: spec.returns || null, async: !!spec.async, description: spec.description || ''
+          kind: 'method', name: name, params: params,
+          returns: spec.returns || null, async: !!spec.async, description: spec.description || '', automatable: !!spec.automatable
         });
       });
 
@@ -1368,15 +1372,24 @@
         defineAccessor(Class.prototype, property);
       });
 
+      // The methods the type marks as meant to be called from outside, with those its base type marks.
+      var marked = baseType ? baseType.automatable.slice() : [];
       Object.keys(def.methods || {}).forEach(function (name) {
         var spec = def.methods[name];
         if (typeof spec === 'function') spec = { call: spec };
         if (!isPlainObject(spec) || typeof spec.call !== 'function') {
           fail('E_DEFINITION', where + ', method "' + name + '": give a function, or { params, returns, call: function }.');
         }
-        checkKeys(where + ', method "' + name + '"', spec, ['params', 'returns', 'async', 'description', 'call']);
+        checkKeys(where + ', method "' + name + '"', spec, ['params', 'returns', 'async', 'description', 'automatable', 'call']);
         var declaredName = inherited.nameOf(name) || name;
-        if (declares(name, 'method')) ownInterface.methods[name] = { params: spec.params || [], returns: spec.returns, async: spec.async, description: spec.description };
+        if (declares(name, 'method')) {
+          ownInterface.methods[name] = { params: spec.params || [], returns: spec.returns, async: spec.async, description: spec.description, automatable: spec.automatable };
+        } else if (spec.automatable) {
+          // A method the base interface declares is marked for this type alone.
+          var known = inherited.get(name);
+          if (known.params.length || known.returns) fail('E_DEFINITION', where + ', method "' + name + '": a method marked automatable takes no parameters and gives nothing back.');
+          if (marked.indexOf(declaredName) < 0) marked.push(declaredName);
+        }
         var implementation = spec.call;
         Class.prototype[declaredName] = function () { return implementation.apply(this, arguments); };
       });
@@ -1423,6 +1436,8 @@
         events: events,
         /** The events every control has that this type raises itself, so that what draws it must not. */
         raises: Object.freeze(raises),
+        /** The methods of an interface it is built on that the type, or its base type, marks as meant to be called from outside. */
+        automatable: Object.freeze(marked),
         /** For a container that uses the place of what it holds: { measures, check, ... }. */
         place: def.place || (baseType ? baseType.place : null),
         designer: designer,
@@ -1472,7 +1487,7 @@
      *   places               whether it uses the place of what it holds
      *   measures             the properties of what it holds that say that place, such as Cell and X
      *   properties           [{ name, type, default, choices, readOnly, description, group, editor }], in the order declared
-     *   methods, events      as in the type's interface
+     *   methods, events      as in the type's interface; a method has automatable where it is meant to be called from outside
      */
     describe(typeName) {
       var type = this._types.get(String(typeName));
@@ -1500,7 +1515,10 @@
             description: p.description, group: p.group || 'Other', editor: p.editor
           };
         }),
-        methods: members.filter(function (m) { return m.kind === 'method'; }),
+        methods: members.filter(function (m) { return m.kind === 'method'; }).map(function (m) {
+          var isMarkedHere = !m.automatable && type.automatable.indexOf(m.name) >= 0;
+          return isMarkedHere ? Object.freeze(Object.assign({}, m, { automatable: true })) : m;
+        }),
         events: members.filter(function (m) { return m.kind === 'event'; })
       };
     }

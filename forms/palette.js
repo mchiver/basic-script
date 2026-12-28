@@ -834,6 +834,8 @@
    *   change(name, value)   the user gave a property another value; a promise
    *   reset(name)           the user set a property back to its usual value; a promise
    *   read()                reads again what only the script can say; a promise
+   *   methods()             the methods of the target that are meant to be called from outside
+   *   call(name)            the user called one of them; a promise
    *
    * A property of an object of the script is read and assigned by running the script, which
    * takes a moment: read() keeps what it found, and entries() shows that.
@@ -844,12 +846,16 @@
       this.errors = new Map();      // name -> why the last value was refused
       this.found = new Map();       // name -> what Property Get of the script gave
       this.reading = 0;             // counts the readings, so that an old one does not overwrite a new one
+      this.failed = new Map();      // name of a method -> why its last call ended in an error
+      this.running = new Set();     // the names of the methods that are being called now
     }
 
     /** Another target: nothing said of the last one counts. */
     begin() {
       this.errors = new Map();
       this.found = new Map();
+      this.failed = new Map();
+      this.running = new Set();
       this.reading++;
     }
 
@@ -998,6 +1004,65 @@
       });
     }
 
+    /**
+     * The methods of the target that are meant to be called from outside: objects with Name,
+     * Description, Error and IsRunning. A control has those its type marks; an object of the
+     * script its Automatable Subs, whatever their access. An object of a host has none: it
+     * cannot say which of its functions takes no arguments and gives nothing back.
+     */
+    methods() {
+      var self = this;
+      var target = this.grid._values.Target;
+      var found = [];
+      if (target instanceof F.Control) {
+        target._registry.describe(target.Type).methods.forEach(function (method) {
+          if (method.automatable) found.push({ Name: method.name, Description: method.description });
+        });
+      } else if (isScriptObject(target)) {
+        runtimeOf(this.grid).members(target).forEach(function (member) {
+          if (member.kind === 'method' && member.isAutomatable) found.push({ Name: member.name, Description: '' });
+        });
+      }
+      found.forEach(function (entry) {
+        entry.Error = self.failed.get(entry.Name) || '';
+        entry.IsRunning = self.running.has(entry.Name);
+      });
+      return found;
+    }
+
+    /** Calls a method of the list. Resolves to whether it ended well; why not is the entry's Error. */
+    call(name) {
+      var self = this;
+      var grid = this.grid;
+      var target = grid._values.Target;
+      var entry = this.methods().find(function (method) { return method.Name === name; });
+      if (!entry || entry.IsRunning) return Promise.resolve(false);
+      this.failed.delete(name);
+      this.running.add(name);
+      grid._registry.emit('change', grid, 'Target');
+      var done;
+      try {
+        done = Promise.resolve(isScriptObject(target) ? runtimeOf(grid).invoke(target, name, []) : target[name]());
+      } catch (error) {
+        done = Promise.reject(error);
+      }
+      return done.then(function () {
+        return true;
+      }, function (error) {
+        if (grid._values.Target === target) self.failed.set(name, error.message);
+        return false;
+      }).then(function (isDone) {
+        self.running.delete(name);
+        // What the method changed is read again, and seen.
+        return self.read().then(function () {
+          grid._registry.emit('change', grid, 'Target');
+          if (isDone) return grid.fire('MethodCalled', name);
+        }).then(function () {
+          return isDone;
+        });
+      });
+    }
+
     change(name, value) {
       var grid = this.grid;
       if (!grid._values.Target) return grid.fire('PropertyChanged', name, value);
@@ -1052,7 +1117,8 @@
     events: {
       PropertyChanged: { params: ['name As String', 'value'], description: 'The user gave a property another value. The Target, if there is one, already has it.' },
       PropertyReset: { params: ['name As String'], description: 'The user set a property back to its usual value.' },
-      PropertyOpened: { params: ['name As String'], description: 'The user clicked a value that cannot be changed here.' }
+      PropertyOpened: { params: ['name As String'], description: 'The user clicked a value that cannot be changed here.' },
+      MethodCalled: { params: ['name As String'], description: 'A method the user called from the list has finished without an error.' }
     },
     designer: { group: 'Standard', icon: 'propertygrid', prefix: 'prg', defaultEvent: 'PropertyChanged' },
     init: function (grid) {

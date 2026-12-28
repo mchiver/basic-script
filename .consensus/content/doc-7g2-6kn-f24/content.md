@@ -1,5 +1,12 @@
 # Changes
 
+## 2026-12-28: Event procedures in the designer, methods in the property grid (accepted; one commit titled after the plan)
+
+- **What:** the designer's list names the procedure beside each event (`editor/src/designer.js`, `workbench.css`). The language has the word `Automatable`, on a `Sub` of a class with no parameters, beside the access word (`engine/lexer.js`, `parser.js`, `classes.js`); a host lists and calls such a `Sub` whatever its access (`engine/vm.js`: `members`, `invoke`, `hasMember`). A control type can mark a method (`forms/model.js`); `PropertyGrid` lists and calls them and raises `MethodCalled` (`forms/palette.js`, `view.js`, `forms.css`). The Studio's outline knows the word (`editor/lang/outline.js`). In the docs, the gallery's form and ten conformance programs.
+- **Why:** the plan "Event procedures in the designer, methods in the property grid".
+- **How checked:** root `npm test` 2070 pass; `npm run test:browser` 26 of 26 (Edge); `editor` `npm test` 133 pass in one run. See the plan's build log.
+- **Model:** Claude Fable 5.2 (`claude-fable-5-2`).
+
 ## 2026-12-27: Controls 5: The property grid (accepted, committed as `5179404`)
 
 - **What:** `PropertyGrid` in the default palette, for a control, an object of the script or an object of the host: what it lists in `forms/palette.js`, drawn in `forms/view.js` and `forms.css`; in the docs and the gallery. The engine gains `runtime.members(object)` (`engine/vm.js`). The Studio's list of properties leaves out properties that are objects (`editor/lang/design.js`).

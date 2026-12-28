@@ -310,3 +310,153 @@ test('a Page block with a property grid: a script sets Target to a control and t
   assert.equal(runtime.peek(who, 'Credit'), 9);
   assert.deepEqual(printed, ['Label is now Full name', 'Credit is now 9']);
 });
+
+/* ---- Methods that are meant to be called from outside -------------------------------- */
+
+const ACCOUNT = [
+  'Option Explicit',
+  'Class Account',
+  '  Public Balance As Double',
+  '  Private mCount As Long',
+  '  Public Property Get Count() As Long',
+  '    Count = mCount',
+  '  End Property',
+  '  Automatable Sub AddInterest()',
+  '    Balance = Balance * 2',
+  '  End Sub',
+  '  Private Automatable Sub Recount()',
+  '    mCount = mCount + 1',
+  '  End Sub',
+  '  Protected Automatable Overridable Sub Settle()',
+  '    Balance = Balance + 1',
+  '  End Sub',
+  '  Automatable Sub Fail()',
+  '    Err.Raise 5, , "Nothing to do."',
+  '  End Sub',
+  '  Public Sub Audit()',
+  '  End Sub',
+  '  Private Sub Hidden()',
+  '  End Sub',
+  'End Class',
+  'Class Savings',
+  '  Inherits Account',
+  '  Protected Overrides Sub Settle()',
+  '    Balance = Balance + 100',
+  '  End Sub',
+  'End Class'
+].join('\n');
+
+/** A control type of a host: one method it declares and marks, one of every control that it marks, and one it leaves alone. */
+const METER = {
+  name: 'Meter',
+  properties: { Reading: { type: 'Long', default: 0 } },
+  methods: {
+    Zero: { automatable: true, description: 'Sets the reading to nothing.', call: function () { this.Reading = 0; } },
+    Refresh: { automatable: true, call: function () { this.Reading = this.Reading + 1; } },
+    Add: { params: ['amount As Long'], call: function (amount) { this.Reading = this.Reading + amount; } }
+  }
+};
+
+test('Runtime.members says which Subs are Automatable, whatever their access, and invoke calls those', async function () {
+  const t = await setup(ACCOUNT);
+  const account = await t.runtime.create('Savings', []);
+  const methods = t.runtime.members(account).filter(function (m) { return m.kind === 'method'; });
+  assert.deepEqual(methods.map(function (m) { return m.name + ' ' + m.access + (m.isAutomatable ? ' automatable' : ''); }), [
+    'AddInterest Public automatable',
+    'Recount Private automatable',
+    'Settle Protected automatable',
+    'Fail Public automatable',
+    'Audit Public'
+  ], 'a Sub that overrides an Automatable one is Automatable too; a private Sub that is not marked is not listed');
+
+  await t.runtime.invoke(account, 'Recount', []);
+  await t.runtime.invoke(account, 'Settle', []);
+  assert.deepEqual([await t.runtime.get(account, 'Count'), t.runtime.peek(account, 'Balance')], [1, 100]);
+  assert.deepEqual([t.runtime.hasMember(account, 'Recount'), t.runtime.hasMember(account, 'Hidden')], [true, false]);
+  /* Every other private member stays out of reach. */
+  await assert.rejects(t.runtime.invoke(account, 'Hidden', []), function (error) { return error instanceof BasicScript.RuntimeError && error.number === 438; });
+});
+
+test('a control type marks a method as automatable, its own or one of every control, and only one that takes and gives nothing', function () {
+  const controls = F.create().controls;
+  controls.define(METER, 'test');
+  const marked = controls.describe('Meter').methods.filter(function (m) { return m.automatable; }).map(function (m) { return m.name; });
+  assert.deepEqual(marked.sort(), ['Refresh', 'Zero']);
+  /* A type built on it has the same ones marked, and the controls of the palette have none. */
+  controls.define({ name: 'FineMeter', extends: 'Meter' }, 'test');
+  assert.deepEqual(controls.describe('FineMeter').methods.filter(function (m) { return m.automatable; }).map(function (m) { return m.name; }).sort(), ['Refresh', 'Zero']);
+  assert.deepEqual(controls.describe('TextBox').methods.filter(function (m) { return m.automatable; }), []);
+
+  assert.throws(function () {
+    controls.define({ name: 'Wrong1', methods: { Grow: { automatable: true, params: ['by As Long'], call: function () {} } } }, 'test');
+  }, /takes no parameters and gives nothing back/);
+  assert.throws(function () {
+    controls.define({ name: 'Wrong2', methods: { Count: { automatable: true, returns: 'Long', call: function () { return 1; } } } }, 'test');
+  }, /takes no parameters and gives nothing back/);
+  assert.throws(function () {
+    controls.define({ name: 'Wrong3', extends: 'Panel', methods: { Find: { automatable: true, call: function () {} } } }, 'test');
+  }, /takes no parameters and gives nothing back/);
+});
+
+test('the list has the Automatable Subs of an object of the script; a call changes what the list shows and is told', async function () {
+  const t = await setup(ACCOUNT);
+  const called = [];
+  t.grid.on('MethodCalled', function (name) { called.push(name); });
+  const account = await t.runtime.create('Account', []);
+  t.runtime.poke(account, 'Balance', 10);
+  t.grid.Target = account;
+  await t.listing.read();
+  assert.deepEqual(t.listing.methods().map(function (m) { return m.Name; }), ['AddInterest', 'Recount', 'Settle', 'Fail']);
+
+  assert.equal(await t.listing.call('AddInterest'), true);
+  assert.equal(entry(t.listing, 'Balance').Value, 20);
+  /* A private one is called too, and a property that follows from it is read again. */
+  assert.equal(await t.listing.call('Recount'), true);
+  assert.equal(entry(t.listing, 'Count').Value, 1);
+  assert.deepEqual(called, ['AddInterest', 'Recount']);
+
+  /* One that ends in an error says so on its line, and is not told as called. The next call that ends well takes the error away. */
+  assert.equal(await t.listing.call('Fail'), false);
+  assert.match(t.listing.methods().find(function (m) { return m.Name === 'Fail'; }).Error, /Nothing to do/);
+  assert.deepEqual(called, ['AddInterest', 'Recount']);
+
+  /* What is not in the list is not called through it. */
+  assert.equal(await t.listing.call('Audit'), false);
+  assert.equal(await t.listing.call('Hidden'), false);
+
+  /* While a Sub runs it is marked so, and is not called a second time. */
+  const first = t.listing.call('AddInterest');
+  assert.equal(t.listing.methods()[0].IsRunning, true);
+  assert.equal(await t.listing.call('AddInterest'), false);
+  assert.equal(await first, true);
+  assert.equal(t.listing.methods()[0].IsRunning, false);
+  assert.equal(entry(t.listing, 'Balance').Value, 40);
+});
+
+test('the list has the methods a control type marks, and none for an object of a host or with no target', async function () {
+  const forms = F.create();
+  forms.controls.define(METER, 'test');
+  const page = forms.controls.create('FormPage', 'Lab');
+  const meter = page.Add('Meter', 'mtr', { Reading: 7 });
+  const grid = page.Add('PropertyGrid', 'prg');
+  const called = [];
+  grid.on('MethodCalled', function (name) { called.push(name); });
+
+  grid.Target = meter;
+  assert.deepEqual(grid._listing.methods().map(function (m) { return m.Name + ': ' + m.Description; }).sort(), ['Refresh: Redraws the control.', 'Zero: Sets the reading to nothing.']);
+  assert.equal(await grid._listing.call('Zero'), true);
+  assert.equal(meter.Reading, 0);
+  assert.equal(entry(grid._listing, 'Reading').Value, 0);
+  assert.equal(await grid._listing.call('Add'), false, 'a method that is not marked');
+  assert.deepEqual(called, ['Zero']);
+
+  /* The controls of the palette mark none. */
+  grid.Target = page.Add('TextBox', 'txt');
+  assert.deepEqual(grid._listing.methods(), []);
+  /* An object of a host cannot say which of its functions takes no arguments and gives nothing back. */
+  grid.Target = { Name: 'Plain', Clear: function () {} };
+  assert.deepEqual(grid._listing.methods(), []);
+  grid.Target = null;
+  grid.Properties = [{ Name: 'Size', Value: 3 }];
+  assert.deepEqual(grid._listing.methods(), []);
+});

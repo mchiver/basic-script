@@ -16,7 +16,7 @@
 
   /** Words that can never be used as names. */
   var KEYWORDS = [
-    'AddressOf', 'And', 'As', 'Boolean', 'ByRef', 'Byte', 'ByVal', 'Call', 'Case', 'Class', 'Const', 'Currency',
+    'AddressOf', 'And', 'As', 'Automatable', 'Boolean', 'ByRef', 'Byte', 'ByVal', 'Call', 'Case', 'Class', 'Const', 'Currency',
     'Date', 'Declare', 'Dim', 'Do', 'Double', 'Each', 'Else', 'ElseIf', 'Empty', 'End', 'Enum', 'Eqv', 'Erase',
     'Event', 'Exit', 'False', 'For', 'Friend', 'Function', 'Global', 'GoSub', 'GoTo', 'If', 'Imp', 'Implements',
     'In', 'Inherits', 'Integer', 'Interface', 'Is', 'Let', 'Like', 'Long', 'Loop', 'LSet', 'Me', 'Mod',

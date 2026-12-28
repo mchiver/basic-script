@@ -1933,12 +1933,46 @@
     }
   }
 
-  /** The list of a property grid on screen: its lines under the headings of their groups, and what the chosen one is for. */
+  /** One line of the list for a method that is meant to be called from outside: its name, and the button that calls it. */
+  class MethodLine {
+    constructor(list) {
+      var self = this;
+      var view = list.view;
+      this.list = list;
+      this.entry = null;
+      this.node = view.make('div', 'bs-property bs-method');
+      this.label = this.node.appendChild(view.make('span', 'bs-property-name'));
+      var cell = this.node.appendChild(view.make('div', 'bs-property-value'));
+      this.button = cell.appendChild(view.make('button', 'bs-method-call'));
+      this.button.type = 'button';
+      this.button.textContent = '...';
+      this.button.addEventListener('click', function () { list.act(function (listing) { return listing.call(self.entry.Name); }); });
+      this.error = cell.appendChild(view.make('div', 'bs-property-error'));
+      this.node.addEventListener('focusin', function () { list.choose(self.entry.Name); });
+      this.node.addEventListener('pointerdown', function () { list.choose(self.entry.Name); });
+    }
+
+    show(entry) {
+      this.entry = entry;
+      this.label.textContent = entry.Name;
+      this.label.title = entry.Description || '';
+      this.node.setAttribute('data-method', entry.Name);
+      // While it runs it cannot be called again.
+      this.button.disabled = !this.list.isUsable() || !!entry.IsRunning;
+      this.button.title = 'Call ' + entry.Name;
+      this.button.setAttribute('aria-label', this.button.title);
+      this.error.textContent = entry.Error || '';
+      this.node.classList.toggle('bs-property-wrong', !!entry.Error);
+    }
+  }
+
+  /** The list of a property grid on screen: its lines under the headings of their groups, its methods under theirs, and what the chosen one is for. */
   class PropertyList {
     constructor(control, view, element) {
       this.control = control;
       this.view = view;
       this.lines = new Map();       // name -> PropertyLine
+      this.methods = new Map();     // name -> MethodLine
       this.order = '';
       this.chosen = '';
       this.body = element.appendChild(view.make('div', 'bs-properties-list'));
@@ -1967,10 +2001,11 @@
     }
 
     tell() {
-      var line = this.lines.get(this.chosen);
+      var line = this.lines.get(this.chosen) || this.methods.get(this.chosen);
       var view = this.view;
       this.about.replaceChildren();
       this.lines.forEach(function (other) { other.node.classList.toggle('bs-property-chosen', other === line); });
+      this.methods.forEach(function (other) { other.node.classList.toggle('bs-property-chosen', other === line); });
       if (!line) return;
       var name = this.about.appendChild(view.make('strong'));
       name.textContent = line.entry.Name;
@@ -1981,6 +2016,15 @@
     entries() {
       try {
         return this.control._listing.entries();
+      } catch (error) {
+        this.view.registry.report(error, 'in ' + this.control.Name);
+        return [];
+      }
+    }
+
+    methodEntries() {
+      try {
+        return this.control._listing.methods();
       } catch (error) {
         this.view.registry.report(error, 'in ' + this.control.Name);
         return [];
@@ -2016,6 +2060,23 @@
           order.push(entry.Name + ' ' + kind);
         });
       });
+      // Under the properties, the methods that are meant to be called from outside.
+      var methods = new Map();
+      var callable = this.methodEntries();
+      if (callable.length) {
+        var title = view.make('div', 'bs-properties-group');
+        title.textContent = 'Methods';
+        nodes.push(title);
+        order.push('#Methods');
+      }
+      callable.forEach(function (entry) {
+        var line = self.methods.get(entry.Name) || new MethodLine(self);
+        methods.set(entry.Name, line);
+        line.show(entry);
+        nodes.push(line.node);
+        order.push(entry.Name + ' method');
+      });
+      this.methods = methods;
       if (!nodes.length) {
         var none = view.make('div', 'bs-properties-none');
         none.textContent = 'No properties';

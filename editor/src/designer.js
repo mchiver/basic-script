@@ -996,7 +996,12 @@ export function createDesigner(app, hooks, options = {}) {
       rows.push(el('div', { class: 'ds-group-name', text: 'Events' }));
       about.events.forEach((event) => {
         const item = object && object.items.find((i) => i.event && same(i.name, event.name));
-        rows.push(el('button', { class: 'ds-event' + (item && item.line ? ' set' : ''), title: event.description, dataset: { event: event.name }, onClick: () => toCode(first.name, event.name), text: event.name }));
+        const isHandled = !!(item && item.line);
+        // Beside the event, the procedure that handles it. A click anywhere on the line goes to it.
+        const handler = isHandled ? object.prefix + '_' + event.name : '';
+        rows.push(el('div', { class: 'ds-event-line', title: event.description, onClick: () => toCode(first.name, event.name) },
+          el('button', { class: 'ds-event' + (isHandled ? ' set' : ''), dataset: { event: event.name }, text: event.name }),
+          el('span', { class: 'ds-handler', dataset: { handler: event.name }, text: handler })));
       });
     }
     sheet.replaceChildren(...rows);

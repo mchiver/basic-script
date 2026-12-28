@@ -1721,3 +1721,108 @@ scenario('forms: a property grid shows the properties of a control and of an obj
   }), true);
   assert.deepEqual(page.problems, []);
 });
+
+scenario('forms: a property grid lists the Automatable Subs of an object under Methods, and a click calls one', async function (context, t) {
+  const assert = t.assert;
+  for (const dark of [false, true]) {
+    const page = await openForms(context, t, { dark: dark });
+    await page.evaluate(function () {
+      return lab.run([
+        'Class Account',
+        '    Public Balance As Double',
+        '    Private mCount As Long',
+        '    Public Property Get Count() As Long',
+        '        Count = mCount',
+        '    End Property',
+        '    Automatable Sub AddInterest()',
+        '        Balance = Balance * 2',
+        '    End Sub',
+        '    Private Automatable Sub Recount()',
+        '        mCount = mCount + 1',
+        '    End Sub',
+        '    Automatable Sub Fail()',
+        '        Err.Raise 5, , "Nothing to do."',
+        '    End Sub',
+        '    Sub Audit()',
+        '    End Sub',
+        'End Class',
+        '',
+        'Page Home',
+        '    Public Who As Account',
+        '    TextBox txtName',
+        '        Label = "Name"',
+        '    End TextBox',
+        '    PropertyGrid prg',
+        '    End PropertyGrid',
+        '',
+        '    Sub Page_Load()',
+        '        Set Who = New Account',
+        '        Who.Balance = 10',
+        '        Set prg.Target = Who',
+        '    End Sub',
+        '    Sub ShowBox()',
+        '        Set prg.Target = txtName',
+        '    End Sub',
+        '    Sub prg_MethodCalled(name As String)',
+        '        Debug.Print name & " was called"',
+        '    End Sub',
+        'End Page'
+      ].join('\n'));
+    });
+    const method = function (name, inner) { return '[data-name=prg] [data-method="' + name + '"]' + (inner ? ' ' + inner : ''); };
+    const prints = async function () {
+      await page.waitForTimeout(80);
+      return page.evaluate(function () { return lab.happened().filter(function (entry) { return /^print /.test(entry); }).map(function (entry) { return entry.slice(6); }); });
+    };
+    await page.waitForSelector(method('AddInterest'));
+
+    // Under the properties, the heading and one line for each Automatable Sub, a private one too, each with its button.
+    const drawn = await page.evaluate(function () {
+      var grid = lab.el('prg');
+      var list = Array.from(grid.querySelector('.bs-properties-list').children);
+      return [
+        list.map(function (node) { return node.getAttribute('data-property') || node.getAttribute('data-method') || '#' + node.textContent; }),
+        Array.from(grid.querySelectorAll('.bs-method .bs-method-call')).map(function (button) { return button.textContent + ' ' + button.getAttribute('aria-label'); })
+      ];
+    });
+    assert.deepEqual(drawn, [
+      ['Balance', 'Count', '#Methods', 'AddInterest', 'Recount', 'Fail'],
+      ['... Call AddInterest', '... Call Recount', '... Call Fail']
+    ]);
+    // The button is seen, at the end of its line, in light and in dark.
+    const look = await page.evaluate(function () {
+      var button = lab.el('prg', '[data-method="AddInterest"] .bs-method-call').getBoundingClientRect();
+      var line = lab.el('prg', '[data-method="AddInterest"]').getBoundingClientRect();
+      var style = getComputedStyle(lab.el('prg', '[data-method="AddInterest"] .bs-method-call'));
+      return [button.width > 10 && button.height > 10, line.right - button.right < 12, style.color !== style.backgroundColor];
+    });
+    assert.deepEqual(look, [true, true, true], dark ? 'dark' : 'light');
+
+    // A click calls the Sub, and what it changed is seen in the list.
+    await page.click(method('AddInterest', 'button'));
+    await page.waitForFunction(function () { return lab.el('prg', '[data-property="Balance"] input').value === '20'; });
+    await page.click(method('Recount', 'button'));
+    await page.waitForFunction(function () { return lab.el('prg', '[data-property="Count"] button').textContent === '1'; });
+    assert.deepEqual(await prints(), ['AddInterest was called', 'Recount was called']);
+    assert.match(await page.evaluate(function () { return lab.el('prg', '.bs-properties-about').textContent; }), /^Recount/);
+
+    // One that ends in an error says so under its line, and is not told as called.
+    await page.click(method('Fail', 'button'));
+    await page.waitForFunction(function () { return /Nothing to do/.test(lab.el('prg', '[data-method="Fail"] .bs-property-error').textContent); });
+    assert.deepEqual(await prints(), []);
+
+    // A grid that is not enabled calls nothing.
+    await page.evaluate(function () { lab.form.Find('prg').Enabled = false; });
+    assert.equal(await page.evaluate(function () {
+      return Array.from(lab.el('prg').querySelectorAll('.bs-method-call')).every(function (button) { return button.disabled; });
+    }), true);
+    await page.evaluate(function () { lab.form.Find('prg').Enabled = true; });
+
+    // A control of the palette has no methods to offer, and no heading.
+    await page.evaluate(function () { return lab.runtime.invoke(lab.form, 'ShowBox', []); });
+    await page.waitForSelector('[data-name=prg] [data-property="Label"]');
+    assert.equal(await page.evaluate(function () { return lab.el('prg').querySelectorAll('.bs-method').length; }), 0);
+    assert.deepEqual(page.problems, []);
+    await page.close();
+  }
+});

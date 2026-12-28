@@ -80,3 +80,27 @@ test('every built-in function the editor describes is one the engine has', () =>
   B.help.functions.forEach((f, key) => { if (!known.has(key)) missing.push(f.name); });
   assert.deepStrictEqual(missing, []);
 });
+
+test('the word Automatable is laid out, its mistakes are marked, and it changes nothing of who sees a Sub', () => {
+  const program = new Program(B);
+  const text = 'class account\nautomatable sub clear()\nend sub\nprivate automatable sub recount()\nend sub\nend class\n';
+  program.set('a.bas', text);
+  const changes = B.writing.format(program.project, 'a.bas', 1, 6, { capitals: true, trailing: true, spacing: false });
+  const result = EditorState.create({ doc: text }).update({ changes }).state.doc.toString();
+  assert.strictEqual(result, 'Class account\n    Automatable Sub clear()\n    End Sub\n    Private Automatable Sub recount()\n    End Sub\nEnd Class\n');
+  assert.deepStrictEqual(program.mistakes('a.bas'), []);
+
+  // To code the access word decides: the private one is not offered from outside the class.
+  const use = 'Sub Main()\n  Dim a As New Account\n  a.\nEnd Sub\n';
+  program.set('b.bas', use);
+  const offered = program.project.complete('b.bas', use.indexOf('a.\n') + 2).items.map((item) => item.label.toLowerCase());
+  assert.ok(offered.includes('clear'), 'an Automatable Sub is a member like any other');
+  assert.ok(!offered.includes('recount'), 'a Private Automatable Sub is private to code');
+
+  // Where the word does not belong, the editor says what the compiler says.
+  program.set('c.bas', 'Class Wrong\n  Automatable Function Total() As Long\n  End Function\nEnd Class\n');
+  const list = program.mistakes('c.bas');
+  assert.strictEqual(list.length, 1);
+  assert.strictEqual(list[0].line, 2);
+  assert.match(list[0].message, /Automatable is only allowed on a Sub of a class that takes no parameters/);
+});

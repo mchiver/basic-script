@@ -1,0 +1,228 @@
+[
+	{
+		"Id": "thr-67l-hhj-3kh",
+		"Anchor": {
+			"Text": "The word is Automatable.",
+			"Prefix": "d to a person End Sub End Class ",
+			"Suffix": " It stands where Public stands, "
+		},
+		"Detached": false,
+		"Status": "resolved",
+		"Reopened": false,
+		"Resolved": {
+			"By": "andre@cube12",
+			"At": "2026-12-28T04:35:46.454Z"
+		},
+		"Applied": {
+			"By": "andre@cube12",
+			"Service": "Claude-CLI",
+			"At": "2026-12-28T04:39:41.162Z",
+			"Revision": 2,
+			"RevisionId": "rev-zne-pjy-w2k",
+			"Outcome": "A: the word is `Automatable`. The plan now says what it means beyond visibility: a `Sub` meant to be called from outside as a step of automation, by a person, a host or an agent; the list of properties is its first use. The limits stay as written: a `Sub` of a class, with no parameters. My recommendation was `Published`; your answer is the case I named under \"This is wrong if\", so I hold no objection."
+		},
+		"Created": "2026-12-28T04:31:33.138Z",
+		"Replies": [
+			{
+				"Id": "rep-keg-nzg-dkg",
+				"By": "andre@cube12",
+				"Service": "Claude-CLI",
+				"At": "2026-12-28T04:31:33.138Z",
+				"Text": "**Question.** What is the word a script author writes to offer a `Sub` to a person in a list of properties?\n\n**Choices.**\n- A. `Automatable`, your word.\n- B. `Published`.\n- C. Another word of yours.\n\n**Weight.** Medium, and hard to undo: once scripts are written with it, the word stays.\n\n**Detail.**\n- `Published` is what Delphi calls exactly this: the level above `public` that makes a member appear in its Object Inspector. Someone who has used Delphi reads it at once.\n- `Automatable` will remind a Visual Basic programmer of OLE Automation, where it means \"another program can call this\". Here it means \"a person is offered this in a list\". The two are close, and not the same.\n- For `Automatable`: it is your word, it is unlikely to be a name in anybody's script, and it says that the `Sub` can be driven from outside.\n- Either way the word becomes reserved, and the plan's text and the description of a control type use the same one.\n\n**Recommendation.** B: it has a known meaning that is this meaning.\n\n**This is wrong if:** you mean the mark to grow later into \"callable from outside by a host or another program\", not only shown to a person. Then `Automatable` says it better."
+			},
+			{
+				"Id": "rep-qx5-mxc-51d",
+				"By": "andre@cube12",
+				"At": "2026-12-28T04:35:46.454Z",
+				"Text": "A. i want the word to mean more than just visibility. it is a hint to developers and consumers that this method is intended to be invoked as an automation step. For example, an agent can have access to the full surface of an object and still intuit which subs are intended to be called by it."
+			}
+		]
+	},
+	{
+		"Id": "thr-j0z-saj-ejm",
+		"Anchor": {
+			"Text": "It is written beside the word that says who sees the Sub",
+			"Prefix": "perties is the first to use it. ",
+			"Suffix": ", before it or after it: Automat"
+		},
+		"Detached": false,
+		"Status": "resolved",
+		"Reopened": false,
+		"Resolved": {
+			"By": "andre@cube12",
+			"At": "2026-12-28T04:39:58.925Z"
+		},
+		"Applied": {
+			"By": "andre@cube12",
+			"Service": "Claude-CLI",
+			"At": "2026-12-28T04:40:12.955Z",
+			"Revision": 2,
+			"RevisionId": "rev-zne-pjy-w2k",
+			"Outcome": "A: the word replaces Public in front of Sub. The plan already said so; no change to the text."
+		},
+		"Created": "2026-12-28T04:31:33.149Z",
+		"Replies": [
+			{
+				"Id": "rep-aec-e67-g75",
+				"By": "andre@cube12",
+				"Service": "Claude-CLI",
+				"At": "2026-12-28T04:31:33.149Z",
+				"Text": "**Question.** Does the word replace `Public` in front of a `Sub`, or is it written beside it?\n\n**Choices.**\n- A. It replaces it: `Automatable Sub Clear()`. It means public, and offered.\n- B. It is written beside it: `Public Automatable Sub Clear()`, and `Automatable Sub Clear()` alone is also taken.\n\n**Weight.** Small. B can be added later without breaking a script written for A; going from B to A would break some.\n\n**Detail.**\n- A makes it one more of the words that say who sees a member: `Private`, `Protected`, `Public`, and this one above them. One word, one place, and the existing rule \"only one of them may be given\" covers it.\n- B would let someone write `Private Automatable Sub`, which has to be refused, since a private `Sub` cannot be offered.\n\n**Recommendation.** A: it is the smaller rule, and it leaves B open.\n\n**This is wrong if:** you want the mark to be combined one day with something other than public."
+			},
+			{
+				"Id": "rep-hyi-cd0-2am",
+				"By": "andre@cube12",
+				"At": "2026-12-28T04:37:01.275Z",
+				"Text": "A."
+			},
+			{
+				"Id": "rep-7x4-jea-yxg",
+				"By": "andre@cube12",
+				"Service": "Claude-CLI",
+				"At": "2026-12-28T04:39:41.172Z",
+				"Text": "Understood: A, the word replaces `Public`. The plan already says so (\"It stands where Public stands, in front of `Sub`\"), so nothing in the text changes. You replied and did not resolve: when you resolve this thread I apply it with that outcome and no change of text."
+			}
+		]
+	},
+	{
+		"Id": "thr-dcl-kyc-ha5",
+		"Anchor": {
+			"Text": "It is written beside the word that says who sees the Sub",
+			"Prefix": "perties is the first to use it. ",
+			"Suffix": ", before it or after it: Automat"
+		},
+		"Detached": false,
+		"Status": "resolved",
+		"Reopened": false,
+		"Resolved": {
+			"By": "andre@cube12",
+			"At": "2026-12-28T04:52:34.845Z"
+		},
+		"Applied": {
+			"By": "andre@cube12",
+			"Service": "Claude-CLI",
+			"At": "2026-12-28T04:53:06.232Z",
+			"Revision": 3,
+			"RevisionId": "rev-4yu-g99-kiq",
+			"Outcome": "The word no longer replaces `Public`: it is written beside the access word, in either order, and says something else. Access says which code of the script may call the `Sub`; `Automatable` says it is meant to be called from outside. A `Private Automatable Sub` is reached by automation and its own class alone. The engine lets a host list and call a marked `Sub` whatever its access; every other private member stays out of reach. This takes back the outcome of the thread \"Does the word replace Public\", whose \"This is wrong if\" was this case."
+		},
+		"Created": "2026-12-28T04:50:26.990Z",
+		"Replies": [
+			{
+				"Id": "rep-e3a-ggl-eat",
+				"By": "andre@cube12",
+				"Service": "Claude-CLI",
+				"At": "2026-12-28T04:50:26.990Z",
+				"Text": "**Departure, from your words in the chat during the build.** The plan says the word replaces `Public`. You said: it must not, because an automatable `Sub` can also be `Friend` or `Protected`, and with `Private` it is a `Sub` that is reached **only** by automation.\n\n**What I understood.** The two words say different things and are written side by side:\n- `Public`, `Private`, `Protected`, `Friend` say which **code of the script** may call the `Sub`, as they always did.\n- `Automatable` says that it may be called **from outside the script**, as a step of automation, whatever code may do.\n\n**The wording the passage would have:**\n\n> - It is written beside the word that says who sees the `Sub`, before it or after it: `Automatable Sub Clear()`, `Private Automatable Sub Clear()`, `Automatable Protected Sub Clear()`. With no such word the `Sub` is public, as any `Sub` is.\n> - The two say different things. `Public`, `Private`, `Protected` and `Friend` say which code of the script may call the `Sub`. `Automatable` says that it is meant to be called from outside the script, whatever code may do. A `Private Automatable Sub` is reached by automation, and by the code of its own class, and by nothing else.\n> - It is allowed on a `Sub` of a class that takes no parameters. (as before)\n> - To code, the word changes nothing.\n\n**What follows from it, which I would write into the plan with it:**\n- **The engine opens one door.** Today a host cannot reach a private member of a script's object at all. With this, a host can list an `Automatable` `Sub` and call it by name whatever its access; the list says which access it has. Every other private or protected member stays out of reach as today.\n- **The property grid** lists every `Automatable` `Sub` of its target, private ones too.\n- **A control type**, described as data, has no private methods, so nothing changes there.\n- `Public Automatable Sub` is no longer a mistake. The other mistakes stay: a `Function`, a property, a variable, a `Sub` with parameters, outside a class, in an interface.\n\n**Cost.** Small. What is built so far on the old rule is a few lines of the parser and one conformance program; the designer part is untouched by it.\n\nResolve this and I change the plan to it and go on building. Reply if I have the meaning wrong."
+			},
+			{
+				"Id": "rep-d68-rrq-twd",
+				"By": "andre@cube12",
+				"At": "2026-12-28T04:52:04.353Z",
+				"Text": "sounds good."
+			},
+			{
+				"Id": "rep-96n-vvj-635",
+				"By": "andre@cube12",
+				"Service": "Claude-CLI",
+				"At": "2026-12-28T04:52:21.221Z",
+				"Text": "Good. The wording stands as quoted above, with what follows from it. You replied and did not resolve, so the plan is unchanged and the build waits: resolve this thread and I apply it and go on."
+			}
+		]
+	},
+	{
+		"Id": "thr-5vg-r9o-fcu",
+		"Anchor": null,
+		"Detached": false,
+		"Status": "resolved",
+		"Reopened": false,
+		"Resolved": {
+			"By": "andre@cube12",
+			"At": "2026-12-28T05:08:58.350Z"
+		},
+		"Applied": {
+			"By": "andre@cube12",
+			"Service": "Claude-CLI",
+			"At": "2026-12-28T05:09:34.094Z",
+			"Revision": 5,
+			"RevisionId": "rev-tew-grf-pwh",
+			"Outcome": "Accepted. Committed as one commit titled after the plan, not pushed. No version change: the engine still says 0.1.3."
+		},
+		"Created": "2026-12-28T05:04:08.397Z",
+		"Replies": [
+			{
+				"Id": "rep-nue-9py-mrc",
+				"By": "andre@cube12",
+				"Service": "Claude-CLI",
+				"At": "2026-12-28T05:04:08.397Z",
+				"Text": "**Build log: Event procedures in the designer, methods in the property grid.** Built by Claude Fable 5.2 (`claude-fable-5-2`). Nothing is committed.\n\n**What was built**\n\n- **Part 1, the designer.** Each line of the group Events has the event on the left and the name of its procedure on the right (`btnAdd_Click`), empty where there is none. A click anywhere on the line goes to the procedure, and writes it first when there is none. (`editor/src/designer.js`, `editor/src/workbench.css`)\n- **The word.** `Automatable` is a reserved word. It is taken on a `Sub` of a class with no parameters, alone or beside `Public`, `Private`, `Protected` or `Friend`, before or after. To code it changes nothing. Anywhere else it is one compile error with one message. (`engine/lexer.js`, `engine/parser.js`, `engine/classes.js`)\n- **The one door.** `runtime.members` lists a marked `Sub` whatever its access and says `isAutomatable` and `access`; `runtime.invoke` calls it; `runtime.hasMember` says yes to it. A private `Sub` that is not marked is refused as before. (`engine/vm.js`)\n- **Control types.** A method in a type's description can say `automatable: true`, if it takes no parameters and gives nothing back; a type can also mark a method that every control has. No control of the palette marks one. (`forms/model.js`)\n- **The property grid.** Under the properties, the heading Methods and one line for each such method with a `...` button. A click calls it; while it runs the button is off; then the properties are read again and `MethodCalled(name)` is raised. An error is said under the line, and the event is not raised. (`forms/palette.js`, `forms/view.js`, `forms/forms.css`)\n- **The Studio's language service** knows the word: laid out, coloured and completed as a keyword, and its mistakes are the compiler's. (`editor/lang/outline.js`)\n- **Documents:** `docs/language.md`, `docs/basic-spec-objects.md`, `docs/forms.md`. Ten conformance programs in `tests/conformance/objects/classes/`.\n\n**How it was checked**\n\n- Root `npm test`: 2070 pass (the conformance programs, and four new tests in `tests/forms-properties.test.js`).\n- `npm run test:browser`: 26 of 26 (Edge; one new scenario, run in light and in dark).\n- `editor` `npm test`: 133 pass in one whole run (one new, and the designer's test of events extended).\n- I looked at pictures of the gallery's form in light and in dark: the heading, the two lines and their buttons are there, and Count goes up when Increase is clicked.\n- Not tested by itself: the colour of the word in the editor. It comes from the engine's list of reserved words, as every keyword's does.\n\n**Departures** (each a thread of its own)\n\n- At \"It is allowed on a Sub of a class that takes no parameters\": a `Sub` that overrides a marked one.\n- At \"the gallery's card of PropertyGrid shows an object with a method\": where the gallery shows it.\n\n**Decided by the agent**\n\n- The word is taken in a `Page` or `Control` block too, since those are classes, and a host can list and call such a `Sub`. The property grid does not list it, as the plan says: a form as `Target` is a control.\n- `Automatable` on an event, a constant, `Sub New` or `Class_Initialize` is the same mistake as on a `Function`.\n- A line of a method can be chosen like a property, and its name and description are then told at the bottom.\n- The procedure's name in the designer is put together from the control's name and the event's, in the event's own spelling.\n- A language change and a new reserved word: published, this would be 0.1.4. Say at acceptance if you want the version stepped.\n\n**Structure**\n\n- **Grew most:** `tests/forms-properties.test.js` by 150 lines to 462; `tests/browser/forms.scenarios.js` by 105 to 1828; `forms/palette.js` by 68 to 1132; `forms/view.js` by 65 to 2153. `engine/parser.js` is 2111 lines and `engine/vm.js` 2353, each grown by about 30.\n- **Written more than once:** the sentence that refuses a wrong `automatable` stands twice in `forms/model.js`, for an interface and for a type. The line of a method in `forms/view.js` repeats parts of the line of a property (name, value cell, error, being chosen). Calling a method in `forms/palette.js` has the shape of assigning a property (try, read again, say that it changed).\n- **Could be cut out:** what draws the property grid (the two kinds of line and the list, about 330 lines) from `forms/view.js`; what the grid lists (about 250 lines) from `forms/palette.js`.\n\n**To look at**\n\n- The designer, on any form: select a control and look at the group Events. Is the name of the procedure readable beside the event, and does the line feel like one thing to click?\n- `forms/gallery.html`, the form at the bottom: the list under the Remove button. Change Amount, click the `...` of Increase and of Clear. Is the button where you expect it, and is `...` the right sign for \"call this\"?\n- A `Private Automatable Sub` in a class of your own, shown in a property grid: it is in the list, and code outside the class cannot call it."
+			}
+		]
+	},
+	{
+		"Id": "thr-4el-tsl-wel",
+		"Anchor": {
+			"Text": "It is allowed on a Sub of a class that takes no parameters",
+			"Prefix": "own class, and by nothing else. ",
+			"Suffix": ". Anywhere else it is a mistake,"
+		},
+		"Detached": false,
+		"Status": "resolved",
+		"Reopened": false,
+		"Resolved": {
+			"By": "andre@cube12",
+			"At": "2026-12-28T05:08:07.320Z"
+		},
+		"Applied": {
+			"By": "andre@cube12",
+			"Service": "Claude-CLI",
+			"At": "2026-12-28T05:09:34.037Z",
+			"Revision": 4,
+			"RevisionId": "rev-4n6-grd-q6d",
+			"Outcome": "Accepted as built: a `Sub` that overrides an `Automatable` one is `Automatable` too. The plan says so now."
+		},
+		"Created": "2026-12-28T05:04:08.430Z",
+		"Replies": [
+			{
+				"Id": "rep-vci-cc8-8io",
+				"By": "andre@cube12",
+				"Service": "Claude-CLI",
+				"At": "2026-12-28T05:04:08.430Z",
+				"Text": "**Departure.** The plan is silent on a `Sub` that overrides a marked one.\n\n**What was built.** A `Sub` that overrides an `Automatable` one is `Automatable` too, whether or not it says the word again. `Default` is carried to an override in the same way.\n\n**Why.** An override is the same step of automation, done another way by a derived class. If the mark were lost, a method would vanish from the list of a derived object because someone refined it.\n\n**The wording the passage would have,** as a line after it:\n\n> - A `Sub` that overrides an `Automatable` one is `Automatable` too, without saying the word again."
+			}
+		]
+	},
+	{
+		"Id": "thr-why-ln2-7c3",
+		"Anchor": {
+			"Text": "the form at the bottom of the gallery, which is written in BasicScript, has a property grid over an object with two methods",
+			"Prefix": "spec-objects.md, docs/forms.md; ",
+			"Suffix": ". Conformance programs in tests/"
+		},
+		"Detached": false,
+		"Status": "resolved",
+		"Reopened": false,
+		"Resolved": {
+			"By": "andre@cube12",
+			"At": "2026-12-28T05:08:54.319Z"
+		},
+		"Applied": {
+			"By": "andre@cube12",
+			"Service": "Claude-CLI",
+			"At": "2026-12-28T05:09:34.068Z",
+			"Revision": 5,
+			"RevisionId": "rev-tew-grf-pwh",
+			"Outcome": "Accepted as built: the form at the bottom of the gallery shows the methods, and the card of `PropertyGrid` is as it was. The plan says so now."
+		},
+		"Created": "2026-12-28T05:04:08.441Z",
+		"Replies": [
+			{
+				"Id": "rep-qtw-pho-5oj",
+				"By": "andre@cube12",
+				"Service": "Claude-CLI",
+				"At": "2026-12-28T05:04:08.441Z",
+				"Text": "**Departure.** The plan says: the gallery's card of `PropertyGrid` shows an object with a method.\n\n**What was built.** The card is as it was: it shows the properties of the text box beside it, and a control of the palette has no marked method. The form at the bottom of the gallery, the one written in BasicScript, has a property grid over an object of a class `Counter` with two `Automatable` `Sub`s, `Increase` and `Clear`.\n\n**Why.** A card is made from a description with no script, so it has no object of a class to show. The form at the bottom is a script, and its source is on the page to read and change.\n\n**The wording the passage would have:**\n\n> the form at the bottom of the gallery, which is written in BasicScript, has a property grid over an object with two methods."
+			}
+		]
+	}
+]

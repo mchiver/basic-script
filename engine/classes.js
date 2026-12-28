@@ -40,7 +40,7 @@
    *   members     Map from lower-case name to member, inherited ones included:
    *               { kind: 'field', symbol }              symbol is the variable symbol the compiler uses (storage 'field', slot)
    *               { kind: 'const', symbol }
-   *               { kind: 'method', proc, isFunction, overridable, abstract, isDefault }
+   *               { kind: 'method', proc, isFunction, overridable, abstract, isDefault, automatable }
    *               { kind: 'property', get, let, set, isDefault }   each accessor { proc, access, owner, overridable, abstract } or null
    *               { kind: 'event', params }
    *               each with name, key, owner (the ClassDef that declares it) and access
@@ -583,7 +583,9 @@
         }
         add({
           kind: 'method', access: access, proc: proc, isFunction: p.isFunction, overridable: slot.overridable, abstract: p.mustOverride,
-          isDefault: p.isDefault || (replaced ? !!replaced.isDefault : false), node: p
+          isDefault: p.isDefault || (replaced ? !!replaced.isDefault : false),
+          /* A Sub that overrides an Automatable one is the same step, and stays marked. */
+          automatable: !!p.automatable || (replaced ? !!replaced.automatable : false), node: p
         }, p.name).origin = slot.origin;
       }
     });

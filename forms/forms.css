@@ -958,6 +958,29 @@
   color: var(--bs-text);
 }
 
+/* The button that calls a method, at the end of its line. */
+.bs-form .bs-method-call {
+  flex: none;
+  margin: 2px 6px 2px auto;
+  padding: 0 8px;
+  border: 1px solid var(--bs-line);
+  border-radius: var(--bs-radius);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+.bs-form .bs-method-call:hover:not(:disabled) {
+  border-color: var(--bs-primary);
+}
+
+.bs-form .bs-method-call:disabled {
+  color: var(--bs-muted);
+  cursor: default;
+}
+
 .bs-form .bs-property-error {
   flex: 1 0 100%;
   padding: 0 6px 2px;

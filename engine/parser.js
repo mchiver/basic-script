@@ -12,7 +12,8 @@
  * property lines and child blocks in the order written, { kind: 'Prop', name, value, isSet } and
  * { kind: 'Child', type, name, items }.
  * A Proc inside a class carries access, propKind ('get' | 'let' | 'set' for a property accessor),
- * overridable, overrides, mustOverride, isDefault and isConstructor. A declared type is a type code
+ * overridable, overrides, mustOverride, isDefault, isConstructor and automatable (a Sub marked
+ * Automatable: meant to be called from outside the script, whatever its access). A declared type is a type code
  * plus, for a name that is not a built-in type, typeRef: { name, line, column }, which only linking
  * can resolve (a class, an interface, an enum, a host type).
  *
@@ -50,8 +51,11 @@
     'declare': 'Declare', 'gosub': 'GoSub', 'return': 'Return (GoSub)',
     'lset': 'LSet', 'rset': 'RSet', 'friend': 'Friend'
   };
+  /** Where the word Automatable may stand, said wherever it stands elsewhere. */
+  var AUTOMATABLE_RULE = 'Automatable is only allowed on a Sub of a class that takes no parameters';
   /** Declarations that are only legal in one place, and what to say when they turn up elsewhere. */
   var MISPLACED = {
+    'automatable': AUTOMATABLE_RULE,
     'inherits': 'Inherits is only allowed as the first statement of a class or an interface',
     'implements': 'Implements is only allowed at the start of a class',
     'event': 'Event is only allowed inside a class or an interface',
@@ -105,6 +109,7 @@
     'class': 'Class', 'interface': 'Interface', 'enum': 'Enum', 'page': 'Page', 'control': 'Control'
   };
   var ACCESS_WORDS = { 'public': 'public', 'private': 'private', 'protected': 'protected', 'friend': 'public', 'global': 'public' };
+  var ONE_ACCESS = 'Only one of Public, Private, Protected, Friend and Dim may be given';
 
   function ParseFailure(message, token) {
     this.message = message;
@@ -484,7 +489,7 @@
 
     /** The words that may stand before Sub, Function, Property, Event, Const or a field name in a class body. */
     parseModifiers() {
-      var m = { access: null, dim: false, mustOverride: false, overridable: false, overrides: false, isDefault: false, refused: false };
+      var m = { access: null, dim: false, mustOverride: false, overridable: false, overrides: false, isDefault: false, automatable: false, refused: false };
       for (;;) {
         var t = this.peek();
         if (t.type !== 'name') break;
@@ -492,10 +497,13 @@
         /* Default, Shared and the like are ordinary names unless another word follows them. */
         var more = after.type === 'name' && after.key !== 'as';
         if (t.keyword && ACCESS_WORDS[t.key]) {
-          if (m.access || m.dim) this.fail('Only one of Public, Private, Protected, Friend and Dim may be given', t);
+          if (m.access || m.dim) this.fail(ONE_ACCESS, t);
           m.access = ACCESS_WORDS[t.key];
+        } else if (t.keyword && t.key === 'automatable') {
+          /* It stands beside the access word, before it or after it, and says something else. */
+          m.automatable = true;
         } else if (t.keyword && t.key === 'dim') {
-          if (m.access || m.dim) this.fail('Only one of Public, Private, Protected, Friend and Dim may be given', t);
+          if (m.access || m.dim) this.fail(ONE_ACCESS, t);
           m.dim = true;
         } else if (t.key === 'mustoverride') {
           m.mustOverride = true;
@@ -546,14 +554,21 @@
       if (t.type === 'name' && t.keyword) {
         switch (t.key) {
           case 'sub': case 'function': case 'property':
+            if (m.automatable && t.key !== 'sub') {
+              /* Reported, and the member is read all the same, without the mark. */
+              this.report(AUTOMATABLE_RULE, first);
+              m.automatable = false;
+            }
             cls.procs.push(this.parseProc(false, first, m));
             return;
           case 'event':
+            if (m.automatable) this.fail(AUTOMATABLE_RULE, first);
             if (marked) this.fail('An event cannot be ' + marked, first);
             if (m.dim || (m.access && m.access !== 'public')) this.fail('Events are always public', first);
             cls.events.push(this.parseEvent(first));
             return;
           case 'const':
+            if (m.automatable) this.fail(AUTOMATABLE_RULE, first);
             if (marked) this.fail('A constant cannot be ' + marked, first);
             cls.consts.push(this.parseConst(m.access || 'private'));
             return;
@@ -570,7 +585,8 @@
           }
         }
       }
-      if (m.dim || m.access || m.refused) {
+      if (m.dim || m.access || m.refused || m.automatable) {
+        if (m.automatable) this.fail(AUTOMATABLE_RULE, first);
         if (marked) this.fail('A field cannot be ' + marked, first);
         cls.fields.push(this.parseDim(m.access || 'private', first));
         return;
@@ -773,6 +789,7 @@
         }
         return;
       }
+      if (first.type === 'name' && first.keyword && first.key === 'automatable') this.fail(AUTOMATABLE_RULE, first);
       if (!this.acceptWord('public') && first.type === 'name' && first.keyword && (ACCESS_WORDS[first.key] || first.key === 'dim')) {
         this.fail('The members of an interface are always public', first);
       }
@@ -852,7 +869,8 @@
         name: null, isFunction: kind === 'function', isPrivate: isPrivate, params: [], returnType: T.VARIANT, returnRef: null, body: [],
         access: m && m.access ? m.access : (isPrivate ? 'private' : 'public'), propKind: null,
         overridable: !!(m && m.overridable), overrides: !!(m && m.overrides), mustOverride: !!(m && m.mustOverride),
-        isDefault: !!(m && m.isDefault), isConstructor: false, abstract: this.inInterface !== null || !!(m && m.mustOverride),
+        isDefault: !!(m && m.isDefault), isConstructor: false, automatable: !!(m && m.automatable),
+        abstract: this.inInterface !== null || !!(m && m.mustOverride),
         endLine: startToken.line, endColumn: startToken.column
       });
       if (this.inProc) this.fail('A procedure cannot be defined inside another procedure', startToken);
@@ -927,6 +945,10 @@
           if (!proc.isConstructor && (kind !== 'sub' || proc.params.length)) this.report('Class_Initialize must be a Sub without parameters', nameToken);
         }
         if (proc.isDefault && kind === 'sub' && !proc.isConstructor && key !== 'class_initialize') this.report('Default can only mark a Property or a Function', nameToken);
+        if (proc.automatable && (proc.params.length || proc.isConstructor || key === 'class_initialize')) {
+          this.report(AUTOMATABLE_RULE, nameToken);
+          proc.automatable = false;
+        }
         if (proc.mustOverride && proc.overridable) this.report('A MustOverride member is overridable as it is; remove Overridable', nameToken);
         if (proc.access === 'private' && (proc.mustOverride || proc.overridable || proc.overrides)) {
           this.report('A Private member cannot be ' + marks[0] + ': derived classes could not see it', nameToken);
@@ -1070,7 +1092,7 @@
           case 'class': case 'interface': case 'enum':
             /* Inside a procedure these are reported as misplaced, where they stand, and skipped whole. */
             return t.keyword && !this.inProc;
-          case 'public': case 'private': case 'friend': case 'static': case 'protected':
+          case 'public': case 'private': case 'friend': case 'static': case 'protected': case 'automatable':
           case 'overridable': case 'overrides': case 'mustoverride': case 'mustinherit': case 'default':
             break;
           default:
@@ -1310,12 +1332,12 @@
         this.skipLine();
         return this.node('Empty', t);
       }
-      if (t.key === 'protected' || t.key === 'mustoverride' || t.key === 'overridable' || t.key === 'overrides') {
+      if (t.key === 'protected' || t.key === 'automatable' || t.key === 'mustoverride' || t.key === 'overridable' || t.key === 'overrides') {
         /* A class member's modifier on a procedure of a module: the procedure is skipped whole, so that its End line is no second error. */
         var bodiless = t.key === 'mustoverride';
         for (;;) {
           var w = this.peek();
-          if (w.type !== 'name' || !/^(public|private|protected|friend|mustoverride|overridable|overrides|default)$/.test(w.key)) break;
+          if (w.type !== 'name' || !/^(public|private|protected|friend|automatable|mustoverride|overridable|overrides|default)$/.test(w.key)) break;
           if (w.key === 'mustoverride') bodiless = true;
           this.next();
         }

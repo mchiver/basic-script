@@ -334,9 +334,21 @@ test('renaming a control changes its uses, and a double click goes to its event 
   await until(() => /Sub btnAdd_Click/.test(app.view.state.doc.lineAt(app.view.state.selection.main.head).text), 'the procedure that was there');
   assert.strictEqual((await text()).split('btnAdd_Click').length, 2, 'not written twice');
 
+  // Beside each event is the procedure that handles it, and nothing where there is none.
   await click('txtNote');
+  const handlerOf = (name) => page.evaluate((event) => app.root.querySelector('.ds-handler[data-handler=' + event + ']').textContent, name);
+  assert.strictEqual(await handlerOf('Change'), 'txtNote_Change');
+  assert.strictEqual(await handlerOf('Enter'), '');
   await page.click('.ds-event[data-event=Enter]');
   await until(() => /Private Sub txtNote_Enter\(\)/.test(app.view.state.doc.toString()), 'an event of the list');
+  await click('txtNote');
+  await until(() => { const shown = app.root.querySelector('.ds-handler[data-handler=Enter]'); return shown && shown.textContent === 'txtNote_Enter'; }, 'the new procedure to be named beside its event');
+
+  // A click on the name of the procedure goes to it too.
+  await click('btnAdd');
+  assert.strictEqual(await handlerOf('Click'), 'btnAdd_Click');
+  await page.click('.ds-handler[data-handler=Click]');
+  await until(() => /Sub btnAdd_Click/.test(app.view.state.doc.lineAt(app.view.state.selection.main.head).text), 'the procedure by its name in the list');
 });
 
 test('typing in the code is seen on the form, and a block that cannot be read keeps the form and says the line', { skip }, async () => {

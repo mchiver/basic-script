@@ -1388,11 +1388,15 @@
     }
 
     /**
-     * The public members of an object of a script class, those of its base classes first:
-     * [{ name, kind, type, parameters, canRead, canWrite }]. "kind" is 'field', 'property',
+     * The public members of an object of a script class, and its Automatable Subs whatever
+     * their access, those of its base classes first:
+     * [{ name, kind, type, parameters, canRead, canWrite, isAutomatable, access }]. "kind" is 'field', 'property',
      * 'method' or 'event'. "type" is the name of the declared type: of a field, of what a
      * property or a Function gives, 'Variant' where none is said, '' for a Sub and an event;
-     * an array has '()' after it. "parameters" is how many arguments it takes. Constants and
+     * an array has '()' after it. "parameters" is how many arguments it takes. "isAutomatable"
+     * is true for a Sub declared Automatable: one meant to be called from outside, which
+     * invoke() calls whatever its access. "access" is 'Public', or for such a Sub also
+     * 'Protected' or 'Private'. Constants and
      * the members of a host base object are not listed. No script code runs.
      */
     members(object) {
@@ -1406,7 +1410,7 @@
         return !!accessor && accessor.access === K.PUBLIC;
       }
       cls.members.forEach(function (member) {
-        var item = { name: member.name, kind: member.kind, type: '', parameters: 0, canRead: false, canWrite: false };
+        var item = { name: member.name, kind: member.kind, type: '', parameters: 0, canRead: false, canWrite: false, isAutomatable: false, access: K.accessNames[K.PUBLIC] };
         if (member.kind === 'field') {
           if (member.access !== K.PUBLIC) return;
           item.type = typeName(member.symbol.type, member.symbol.cls, member.symbol.isArray);
@@ -1423,9 +1427,11 @@
           item.canRead = !!get;
           item.canWrite = !!put;
         } else if (member.kind === 'method') {
-          if (member.access !== K.PUBLIC || member.proc.hidden) return;
+          if ((member.access !== K.PUBLIC && !member.automatable) || member.proc.hidden) return;
           item.type = member.isFunction ? typeName(member.proc.returnType, member.proc.returnCls, false) : '';
           item.parameters = member.proc.params.length;
+          item.isAutomatable = !!member.automatable;
+          item.access = K.accessNames[member.access];
         } else if (member.kind === 'event') {
           item.parameters = member.params.length;
         } else {
@@ -1450,11 +1456,16 @@
       O.storeField(this, x, symbol, v, !symbol.isArray && isObjectRef(v));
     }
 
-    /** Calls a public method of an object; resolves to its result. */
+    /** Calls a public method of an object, or an Automatable Sub whatever its access; resolves to its result. */
     invoke(object, name, args) {
-      var code = [[OP.CONST, fromHost(object)]];
+      var target = fromHost(object);
+      var how = access(name, false);
+      var member = target instanceof Instance ? target.cls.members.get(how.key) : null;
+      /* An Automatable Sub is meant to be called from outside: it is called as the class that declared it would call it. */
+      if (member && member.kind === 'method' && member.automatable) how.from = member.origin || member.owner;
+      var code = [[OP.CONST, target]];
       (args || []).forEach(function (arg) { code.push([OP.CONST, fromHost(arg)]); });
-      code.push([OP.MEMGET, access(name, false), (args || []).length]);
+      code.push([OP.MEMGET, how, (args || []).length]);
       var self = this;
       return this._observed(String(name), undefined, function (limits) { return self._evaluate(code, true, false, limits); });
     }
@@ -1495,14 +1506,14 @@
       return this._assign(object, name, value, args, true);
     }
 
-    /** Does the object have a public member of that name? Synchronous; hooks of host objects are not asked. */
+    /** Does the object have a public member of that name, or an Automatable Sub? Synchronous; hooks of host objects are not asked. */
     hasMember(object, name) {
       var x = fromHost(object);
       var key = String(name).toLowerCase();
       if (x === null || !isObjectRef(x)) return false;
       if (x instanceof Instance) {
         var member = x.cls.members.get(key);
-        if (member) return member.kind !== 'event' && member.access === K.PUBLIC;
+        if (member) return member.kind !== 'event' && (member.access === K.PUBLIC || (member.kind === 'method' && !!member.automatable));
         return x.host !== null && H.findMember(x.host, String(name)) !== undefined;
       }
       if (x instanceof B.Collection) return /^(add|item|count|remove)$/.test(key);

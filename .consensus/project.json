@@ -4,8 +4,8 @@
 	"Context": "doc-dh1-zgv-q14",
 	"ContextFolder": "fld-3lu-mn7-swk",
 	"Created": "2026-12-27T03:57:05.536Z",
-	"Updated": "2026-12-29T11:46:40.180Z",
-	"Version": 30,
+	"Updated": "2026-12-29T19:21:59.054Z",
+	"Version": 34,
 	"Items": [
 		{
 			"Kind": "folder",
@@ -86,12 +86,16 @@
 				{
 					"Kind": "plan",
 					"Id": "pln-6ni-f1c-25f"
+				},
+				{
+					"Kind": "plan",
+					"Id": "pln-t40-8gv-38p"
 				}
 			]
 		},
 		{
 			"Kind": "plan",
-			"Id": "pln-t40-8gv-38p"
+			"Id": "pln-r9w-nw8-uw9"
 		}
 	],
 	"Archive": [],
@@ -110,6 +114,7 @@
 	"Commands": [],
 	"View": {
 		"SidebarWidth": 432,
-		"ThreadsWidth": 529
+		"ThreadsWidth": 529,
+		"ThreadsHidden": false
 	}
 }

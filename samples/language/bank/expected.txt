@@ -1,0 +1,6 @@
+Ann opens with 50.00
+  paid in  25.00
+  paid out 60.00
+  warning: only 15.00 left
+Refused: Ann has 15.00 and cannot pay out 100.00
+Ann still has 15.00

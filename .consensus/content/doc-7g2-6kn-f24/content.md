@@ -1,5 +1,12 @@
 # Changes
 
+## 2026-12-29: Samples, batch 1 (accepted; one commit titled after the plan and the batch)
+
+- **What:** the folder `samples/` with seven samples: `language/hello`, `word-count`, `bank`; `forms/hello-form`, `converter`; `hosts/smallest`, `thermostat`. Each has a `README.md`; `samples/README.md` lists them. `tests/samples.test.js` runs them.
+- **Why:** the plan "Samples".
+- **How checked:** root `npm test` 2081 pass; the two forms samples run once in the Runner in a real window. See the plan's build log.
+- **Model:** Claude Fable 5.2 (`claude-fable-5-2`).
+
 ## 2026-12-29: The known mistakes (accepted; one commit titled after the plan)
 
 - **What:** one pause answers a general and a named asking, and a Proxy of the host that throws when listed is shown with nothing inside (`engine/vm.js`). A front end with no protocol number is told so (`link.js`). The Studio keeps at most 64 million characters of an unfinished message and lets the host go, saying why (`editor/main.js`, `preload.js`, `src/runner.js`). The specifications, `editor/README.md` and `editor/PROTOCOL.md` no longer name WebStarter where a host is meant; `README.md` says what a Proxy is asked. `editor/NOTES.md` is deleted and its lasting parts are the document "Studio notes".

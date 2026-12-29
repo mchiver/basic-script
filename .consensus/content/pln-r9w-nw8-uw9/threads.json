@@ -1,0 +1,124 @@
+[
+	{
+		"Id": "thr-jd7-t0v-dig",
+		"Anchor": {
+			"Text": "Small, with three exceptions.",
+			"Prefix": "he thing it shows is described. ",
+			"Suffix": " A sample shows one aspect and i"
+		},
+		"Detached": false,
+		"Status": "resolved",
+		"Reopened": false,
+		"Resolved": {
+			"By": "andre@cube12",
+			"At": "2026-12-29T19:24:04.349Z"
+		},
+		"Applied": {
+			"By": "andre@cube12",
+			"Service": "Claude-CLI",
+			"At": "2026-12-29T19:24:20.347Z",
+			"Revision": 3,
+			"RevisionId": "rev-9r2-enm-03w",
+			"Outcome": "B, by the owner's answer after being asked once more: mostly small samples, and one larger one of each kind (`calculator`, `address-book`, `plugins`). The answer stood; nothing was left to persuade."
+		},
+		"Created": "2026-12-29T19:14:30.069Z",
+		"Replies": [
+			{
+				"Id": "rep-u6s-eyx-k4a",
+				"By": "andre@cube12",
+				"Service": "Claude-CLI",
+				"At": "2026-12-29T19:14:30.069Z",
+				"Text": "**Question.** Are all samples small, each showing one thing, or are some of them larger programs that look like real work?\n\n**Choices.**\nA. All small: one aspect each, read in a few minutes.\nB. Mostly small, and two or three larger ones, one of each kind.\nC. Mostly larger: fewer samples, each a small application.\n\n**Weight.** Medium. It decides how many samples there are and what a newcomer takes BasicScript to be for. A sample is easy to add or take away later.\n\n**Detail.** Small samples answer \"how do I do this one thing\" and stay true longer. Larger ones answer \"can I build something with this\", which a list of small ones never quite does, and they are where files, classes and forms are seen working together. They cost more to write and to keep. In the list, `calculator` (language), `address-book` (forms) and `plugins` (hosts) are the candidates for the larger ones.\n\n**Recommendation.** B. The small ones teach, and one larger sample of each kind shows that the pieces hold together.\n\n**This is wrong if:** the samples are meant mainly as a showcase for people deciding whether to use BasicScript, and not as a place to learn from."
+			},
+			{
+				"Id": "rep-2f2-8xp-z1w",
+				"By": "andre@cube12",
+				"Service": "Claude-CLI",
+				"At": "2026-12-29T19:22:39.279Z",
+				"Text": "**Are you sure?** You resolved this with no reply, which takes my recommendation, B. I ask because I gave it medium weight and the plan's Pushback has me ask once.\n\n**Why it deserves a second look:** B is the choice that costs the most to keep. The three larger samples (`calculator`, `address-book`, `plugins`) are each several files and a few hundred lines, and they are the ones that break when the language or the forms change. A is cheaper and can grow into B later; B is not easily shrunk once people have read the larger ones.\n\n**What I will apply if you resolve again or say B:** samples are small, one aspect each, except one larger sample of each kind: `calculator`, `address-book` and `plugins`, built after the small ones of their kind.\n\n**What would change my mind:** nothing more is needed. A word from you, \"B\" or \"A\", settles it.",
+				"Objection": true
+			},
+			{
+				"Id": "rep-e0n-abt-tla",
+				"By": "andre@cube12",
+				"At": "2026-12-29T19:22:57.240Z",
+				"Text": "B"
+			},
+			{
+				"Id": "rep-v0d-v2v-mm8",
+				"By": "andre@cube12",
+				"Service": "Claude-CLI",
+				"At": "2026-12-29T19:23:29.053Z",
+				"Text": "Understood: B. The thread is not resolved yet, and the page lets me apply only a resolved one, so it needs your Resolve.\n\n**The wording I will apply**, in place of the passage \"Small.\":\n\n- **Small, with three exceptions.** A sample shows one aspect and is read in a few minutes. One sample of each kind is larger, a program that looks like real work, to show that the pieces hold together: `calculator` among the programs in the language alone, `address-book` among the forms, `plugins` among the hosts. Each is built after the small ones of its kind. In every sample the comments say why a line is there, for a reader who knows another BASIC or none."
+			}
+		]
+	},
+	{
+		"Id": "thr-1ah-x0t-zhu",
+		"Anchor": {
+			"Text": "A script reaches outside only through objects the sample writes itself.",
+			"Prefix": " name, its kind, what it shows. ",
+			"Suffix": " No sample uses @mchiver/basic-s"
+		},
+		"Detached": false,
+		"Status": "resolved",
+		"Reopened": false,
+		"Resolved": {
+			"By": "andre@cube12",
+			"At": "2026-12-29T19:18:18.929Z"
+		},
+		"Applied": {
+			"By": "andre@cube12",
+			"Service": "Claude-CLI",
+			"At": "2026-12-29T19:22:39.269Z",
+			"Revision": 2,
+			"RevisionId": "rev-u0r-xrj-716",
+			"Outcome": "A, by the owner's reply: host samples use only objects they write themselves, and `samples/README.md` points to the access package in one line."
+		},
+		"Created": "2026-12-29T19:14:30.080Z",
+		"Replies": [
+			{
+				"Id": "rep-95j-d4h-r9v",
+				"By": "andre@cube12",
+				"Service": "Claude-CLI",
+				"At": "2026-12-29T19:14:30.080Z",
+				"Text": "**Question.** Should host samples here show scripts reading files and reaching the web through the access package, or only through small objects the sample writes itself?\n\n**Choices.**\nA. Only objects the sample writes itself. Samples of the access package belong in that package's repository.\nB. Some samples here use the access package, so `samples` gets a `package.json` that names it.\n\n**Weight.** Small. With B this repository has, for the first time, something that needs `npm install` from the registry to run, outside the Studio.\n\n**Detail.** The engine has no way out of the language by design; `@mchiver/basic-script-access` is how a real host gives scripts files, programs and the web. A reader who wants a script to read a file will look for that. Against B: the samples would follow two packages and their versions, and the sample `doorman` already shows the gate with an object of its own, with nothing to install.\n\n**Recommendation.** A, and one line in `samples/README.md` that points to the access package for the real thing.\n\n**This is wrong if:** you want a person to see a script read a real file or fetch a real page from the samples of this repository."
+			},
+			{
+				"Id": "rep-3wt-zv6-rzu",
+				"By": "andre@cube12",
+				"At": "2026-12-29T19:18:18.929Z",
+				"Text": "A"
+			}
+		]
+	},
+	{
+		"Id": "thr-v7h-2tt-hou",
+		"Anchor": null,
+		"Detached": false,
+		"Status": "resolved",
+		"Reopened": false,
+		"Resolved": {
+			"By": "andre@cube12",
+			"At": "2026-12-29T19:33:57.780Z"
+		},
+		"Applied": {
+			"By": "andre@cube12",
+			"Service": "Claude-CLI",
+			"At": "2026-12-29T19:34:34.448Z",
+			"Revision": 4,
+			"RevisionId": "rev-xlv-ylm-3sr",
+			"Outcome": "Batch 1 is accepted, resolved with no reply. Committed once, titled after the plan and the batch."
+		},
+		"Created": "2026-12-29T19:30:20.664Z",
+		"Replies": [
+			{
+				"Id": "rep-3v4-gl0-alo",
+				"By": "andre@cube12",
+				"Service": "Claude-CLI",
+				"At": "2026-12-29T19:30:20.664Z",
+				"Text": "**Build log: Samples, batch 1**\n\n**What was built:** seven samples, the list of them, and a test that keeps them working.\n\n- `samples/language/hello`: greets, counts, prints a times table.\n- `samples/language/word-count`: counts the words of a text with a `Dictionary` and sorts them.\n- `samples/language/bank`: a class with events and an error of its own, in two files.\n- `samples/forms/hello-form`: a name, a button, a greeting.\n- `samples/forms/converter`: Celsius and Fahrenheit converted while typed, with a value that is refused.\n- `samples/hosts/smallest`: all a host must do.\n- `samples/hosts/thermostat`: a thermostat whose rules are a script, with an event the script hears.\n\n**Where:** each sample has its scripts, a `README.md` and, where it prints, an `expected.txt`. `samples/README.md` has the table. The test is `tests/samples.test.js`.\n\n**How it was checked**\n\n- Root `npm test`: 2081 pass, 8 of them the new test.\n- The two forms samples were run once in the Runner, in a real window: the form came up, typing a name and pressing the button gave the greeting, and 100 in Celsius gave 212 and \"Water boils.\"\n- Nothing outside `samples/` and the one test file was changed, so the browser suite and the Studio's suite were not run.\n\n**Model:** Claude Fable 5.2 (`claude-fable-5-2`).\n\n**Decided during the build**\n\n- On your word not to detail this, the plan now says: batches are built straight from it, with one short build log each and no Subplans. The first batch grew from three samples to seven.\n- The test also loads each forms sample with nothing drawn and checks that its `Main` shows a form. The plan had forms run by hand only.\n- The test checks that every sample has a `README.md` and is in the table of `samples/README.md`.\n- A sample's files are loaded in the order of their names, by the test as by a folder opened in the Studio.\n- No mistake in the engine, the forms or the Studio turned up.\n\n**Departures:** none.\n\n**Structure**\n\n- The largest file is `tests/samples.test.js` at 80 lines; the longest script is `Converter.bas` at 95.\n- The two Node hosts each begin with the same few lines that find the engine and read a script. With more hosts that will be written many times; it is left so on purpose, since each sample is to be read alone.\n- The seven `README.md` files follow one pattern by hand: what it does, what it shows, how to run it, where to read more.\n\n**To look at**\n\n- Whether a sample reads the way you want samples to read: the amount of comment, the length, the tone. `language/bank` and `hosts/thermostat` are the two to judge by.\n- The forms in the Studio: `forms/converter` opened as a folder, in the designer and run with F5.\n- Which samples come next. Without a word from you the second batch is: `calendar`, `shapes`, `careful`, `hanoi` (language); `to-do`, `address-box`, `inspector` (forms); `till`, `runaway`, `doorman` (hosts)."
+			}
+		]
+	}
+]

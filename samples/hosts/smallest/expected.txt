@@ -1,0 +1,4 @@
+script says: The script is loaded
+Greet gave back: Hello, Ann!
+script says: Goodbye after 1 greeting
+The script has no procedure Nowhere, so it is not called.

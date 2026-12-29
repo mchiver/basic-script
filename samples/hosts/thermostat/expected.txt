@@ -1,0 +1,12 @@
+  rule: target 20.5, heating starts 1.5 below it
+19.5 degrees
+18.2 degrees
+  heating ON
+17.4 degrees
+17.9 degrees
+19.1 degrees
+20.6 degrees
+  heating off
+21.3 degrees
+20.8 degrees
+The heating is off at the end.

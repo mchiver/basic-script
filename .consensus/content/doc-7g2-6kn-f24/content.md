@@ -1,5 +1,12 @@
 # Changes
 
+## 2026-12-29: Samples, batch 4, the last (accepted; one commit titled after the plan and the batch; the plan is Finished)
+
+- **What:** the eleven samples that were left: `language/queue`, `like-vb`, `calculator` (larger); `forms/sheet`, `tic-tac-toe`, `settings`, `address-book` (larger); `hosts/plugins` (larger), `with-studio`, `page-with-forms`, `page-with-studio`. `samples/` has 38 now, and the table in `samples/README.md` is in order.
+- **Why:** the plan "Samples".
+- **How checked:** root `npm test` 2108 pass; the four forms samples in the Runner in a real window with mouse and keyboard; the two pages in Edge; the Studio opened on the thermostat's pipe. Not tried: a breakpoint and a save in the two Studio samples, a real folder in `page-with-studio`. See the plan's build log.
+- **Model:** Claude Fable 5.2 (`claude-fable-5-2`).
+
 ## 2026-12-29: Samples, batch 3 (accepted; one commit titled after the plan and the batch)
 
 - **What:** ten more samples in `samples/`: `language/sorting`, `life`, `report`; `forms/calculator`, `invoice`, `explorer`; `hosts/menu`, `formulas`, `watch`, `drawing-board` (the first host in a browser). Each has a `README.md` and its line in `samples/README.md`.

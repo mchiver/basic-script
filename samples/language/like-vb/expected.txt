@@ -1,0 +1,11 @@
+Loaded, with 0 articles.
+nails    200    4.00  enough
+paint     12  114.00  running low
+milk      30   36.00  enough, keeps 6 days
+glue       0    0.00  order now
+Stock200pieces
+Code X100
+32767 + 1 = 32768, a Long
+Stored in an Integer: error 6, Overflow
+Sold 2 of paint
+Not sold (Only 0 of glue left), found on line 161 of this file

@@ -1,0 +1,22 @@
+Loading the plugins
+  greeter is loaded
+  halver is loaded
+  tally is loaded
+  unfinished is left out: Unfinished.bas, line 6: If without End If
+Ann joins
+    [greeter] Welcome, Ann. We talk about nothing yet.
+Ann: good morning everybody
+Cora joins
+    [greeter] Hello, Cora. We talk about good morning everybody.
+Cora: half of 84?
+    [halver] Half of 84 is 42.
+Ann: half of the cake?
+    [halver] failed in Message, line 9: Type mismatch
+Cora: tally
+    [tally] Ann 7 words. Cora 3 words.
+(the files of tally have changed)
+  tally is loaded
+Ann: one more line
+Cora: tally
+    [tally] Ann 3 words.
+The topic of the room is "good morning everybody".

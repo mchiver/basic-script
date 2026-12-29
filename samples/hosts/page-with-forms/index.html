@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>A page with forms: BasicScript forms in a web page</title>
+  <!-- The look of the forms. Every rule of it is under the class of a form, so it leaves the page alone. -->
+  <link rel="stylesheet" href="../../../forms/forms.css">
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 1.5rem; color: #222; background: #f4f1ea; }
+    h1 { font-size: 1.3rem; }
+    .shop { display: flex; gap: 2rem; flex-wrap: wrap; align-items: flex-start; }
+    #place { width: 26rem; background: white; border: 1px solid #bbb; border-radius: 6px; padding: 0.5rem 1rem 1rem; }
+    #booked { min-width: 16rem; }
+    #booked li { margin: 0.2rem 0; }
+    #said { color: #b00020; white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+  <h1>Bicycle hire</h1>
+  <p>The heading, the list on the right and the colours are the page's. The form on the left is a script's.</p>
+
+  <div class="shop">
+    <!-- The place the page gives the script's forms. -->
+    <div id="place"></div>
+    <div>
+      <h2>Booked</h2>
+      <ul id="booked"></ul>
+      <div id="said"></div>
+    </div>
+  </div>
+
+  <!-- The program, as the shop's owner wrote it. A real page would fetch it from its server. -->
+  <script type="text/plain" id="program">' Booking.bas: the form a customer fills in. The page hands it the object Shop.
+Option Explicit
+
+Page Booking
+    Title = "Book a bicycle"
+
+    TextBox txtName
+        Label = "Your name"
+        Required = True
+    End TextBox
+
+    Row rowWhat
+        Column colKind
+            ComboBox cboKind
+                Label = "Bicycle"
+            End ComboBox
+        End Column
+        Column colDays
+            NumberBox nbxDays
+                Label = "Days"
+                Min = 1
+                Max = 14
+            End NumberBox
+        End Column
+    End Row
+
+    Alert altPrice
+        Text = ""
+        Style = "info"
+    End Alert
+
+    Button btnBook
+        Caption = "Book"
+    End Button
+
+    Sub Page_Load()
+        cboKind.List = Shop.Kinds           ' the page's list, read by the script
+        cboKind.ListIndex = 0
+        nbxDays.Value = 1
+        ShowPrice
+    End Sub
+
+    Sub cboKind_Change()
+        ShowPrice
+    End Sub
+
+    Sub nbxDays_Change()
+        ShowPrice
+    End Sub
+
+    ' The third day and every day after it cost half.
+    Private Function Price() As Currency
+        Dim days As Long, daily As Currency
+        days = nbxDays.Value
+        daily = Shop.PriceOf(cboKind.Text)   ' a function of the page, called by the script
+        If days <= 2 Then
+            Price = days * daily
+        Else
+            Price = 2 * daily + (days - 2) * daily / 2
+        End If
+    End Function
+
+    Private Sub ShowPrice()
+        If IsEmpty(nbxDays.Value) Then
+            altPrice.Text = "For how many days?"
+        Else
+            altPrice.Text = Format(Price(), "0.00") & " for " & nbxDays.Value & IIf(nbxDays.Value = 1, " day", " days")
+        End If
+    End Sub
+
+    Sub btnBook_Click()
+        If Not Validate() Then Exit Sub
+        Shop.Book txtName.Text, cboKind.Text, nbxDays.Value, Price()
+        txtName.Text = ""
+        txtName.SetFocus
+    End Sub
+End Page
+</script>
+
+  <!-- The engine: nine files, in this order. -->
+  <script src="../../../engine/basic.js"></script>
+  <script src="../../../engine/lexer.js"></script>
+  <script src="../../../engine/parser.js"></script>
+  <script src="../../../engine/builtins.js"></script>
+  <script src="../../../engine/classes.js"></script>
+  <script src="../../../engine/compiler.js"></script>
+  <script src="../../../engine/host.js"></script>
+  <script src="../../../engine/objects.js"></script>
+  <script src="../../../engine/vm.js"></script>
+  <!-- The forms runtime: five files after the engine's, in this order. It is then BasicScript.forms. -->
+  <script src="../../../forms/model.js"></script>
+  <script src="../../../forms/palette.js"></script>
+  <script src="../../../forms/grid.js"></script>
+  <script src="../../../forms/view.js"></script>
+  <script src="../../../forms/forms.js"></script>
+  <script src="page.js"></script>
+</body>
+</html>

@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>A page with the Studio: an application and the editor of its scripts</title>
+  <link rel="stylesheet" href="dist/forms.css">
+  <style>
+    html, body { height: 100%; margin: 0; font: 14px system-ui, sans-serif; }
+    body { display: flex; flex-direction: column; }
+    header { display: flex; gap: 12px; align-items: center; padding: 8px 12px; border-bottom: 1px solid #ccc; }
+    .light { display: flex; gap: 6px; padding: 5px 8px; background: #222; border-radius: 14px; }
+    .lamp { width: 18px; height: 18px; border-radius: 50%; background: #555; }
+    .lamp.on[data-colour=red] { background: #e53935; }
+    .lamp.on[data-colour=amber] { background: #ffb300; }
+    .lamp.on[data-colour=green] { background: #43a047; }
+    #workbench { flex: 1; min-height: 0; }
+  </style>
+</head>
+<body>
+  <!-- The application: a traffic light, a button for people on foot, and a line of text. -->
+  <header>
+    <strong>Crossing</strong>
+    <div class="light">
+      <div class="lamp" data-colour="red"></div>
+      <div class="lamp" data-colour="amber"></div>
+      <div class="lamp" data-colour="green"></div>
+    </div>
+    <button id="press" disabled>I want to cross</button>
+    <button id="choose">Choose a folder for the scripts…</button>
+    <span id="said">Choose a folder: Lights.bas is written there if it has no scripts.</span>
+  </header>
+
+  <!-- The Studio's workbench fills the rest of the page. -->
+  <div id="workbench"></div>
+
+  <!-- The Studio as a library, built by "npm run build" in editor/ and served from editor/web/dist. -->
+  <script src="dist/engine.js"></script>
+  <script src="dist/forms.js"></script>
+  <script src="dist/lang.js"></script>
+  <script src="dist/basic-editor.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

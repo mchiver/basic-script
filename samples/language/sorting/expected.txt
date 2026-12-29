@@ -1,0 +1,5 @@
+Unsorted: 7 68 2 85 25 27 0 11 14 24 91 45
+bubble      56 comparisons: 0 2 7 11 14 24 25 27 45 68 85 91
+insertion   36 comparisons: 0 2 7 11 14 24 25 27 45 68 85 91
+quick       32 comparisons: 0 2 7 11 14 24 25 27 45 68 85 91
+Still unsorted: 7 68 2 85 25 27 0 11 14 24 91 45

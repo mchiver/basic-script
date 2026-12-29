@@ -1,0 +1,16 @@
+The Corner Cafe
+Invoice 00042 of 15 February 2027
+----------------------------------------------
+Item        Kind      Qty     Price    Amount
+----------------------------------------------
+Tea         drink       3      2.50      7.50
+Coffee      drink     120      3.00    360.00
+Cake        food        2      4.25      8.50
+Napkins     other   1,000      0.02     20.00
+----------------------------------------------
+Net                                     396.00
+Tax 7%                                   27.72
+To pay                                  423.72
+
+Drinks are 92.8% of the net amount.
+As a balance it is (423.72).

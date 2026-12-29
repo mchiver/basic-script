@@ -12,7 +12,7 @@ From the folder of the repository:
 
 - **A program in the language alone**: `node bin/basic.js --call Main` followed by its files, as its `README.md` says. Or open its folder in the Studio and press F5.
 - **A program with forms**: open its folder in the Studio and press F5 (in `editor`: `npm start`, then File, Open Folder). The Runner does the same without an editor: `npm run runner -- --folder ../samples/forms/hello-form`.
-- **A host**: `node` and its `host.js`.
+- **A host**: `node` and its `host.js`. A host for a browser is a page, `index.html`, opened straight from its folder.
 
 ## The samples
 
@@ -25,6 +25,16 @@ From the folder of the repository:
 | [`language/hanoi`](language/hanoi) | language | Recursion, `Optional` parameters, arguments by name, `ByRef` and `ByVal`, `ParamArray`. |
 | [`language/shapes`](language/shapes) | language | Inheritance, `Overrides`, `MyBase`, an `Interface`, `TypeOf`, a `Collection` of objects. |
 | [`language/careful`](language/careful) | language | `On Error GoTo`, `On Error Resume Next`, `Resume`, the `Err` object, errors of one's own. |
+| [`language/sorting`](language/sorting) | language | Dynamic arrays, `ReDim Preserve`, arrays passed by reference and copied by assignment, three sorts compared. |
+| [`language/life`](language/life) | language | An array of two dimensions, nested loops, `Mod`: the game of Life. |
+| [`language/report`](language/report) | language | `Format` for numbers, dates and columns of text; `Enum`, `Currency`, a class in place of a `Type`. |
+| [`forms/calculator`](forms/calculator) | forms | A `Layout` of cells, button styles, the rules in a class apart from the form. |
+| [`forms/invoice`](forms/invoice) | forms | A `Table` with kinds of column, a formula, totals, sorting, rows added and removed. |
+| [`forms/explorer`](forms/explorer) | forms | `Tree`, `SplitPane`, `Tabs`. |
+| [`hosts/menu`](hosts/menu) | host, Node | Automation: `runtime.create`, `members`, `invoke`, `get`, `set`, and `Automatable`. |
+| [`hosts/formulas`](hosts/formulas) | host, Node | BasicScript as a language of formulas: compiled once, called often, a wrong one reported alone. |
+| [`hosts/watch`](hosts/watch) | host, Node | A debugger of the application's own: `runtime.debug`, a breakpoint, steps, variables. |
+| [`hosts/drawing-board`](hosts/drawing-board) | host, browser | The engine in a web page by script tags; a pen the page hands the script; limits. |
 | [`forms/hello-form`](forms/hello-form) | forms | A `Page` block, `TextBox`, `Button`, `Label`, event procedures. |
 | [`forms/converter`](forms/converter) | forms | `Row` and `Column`, `NumberBox`, `Change` and `Validating`, `Error`, `Enabled`, `Alert`. |
 | [`forms/to-do`](forms/to-do) | forms | Controls made and removed while the program runs, `CheckBox`, `ListBox`, `Panel`. |

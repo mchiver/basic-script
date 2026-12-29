@@ -1,0 +1,20 @@
+Members of the robot:
+  field Name
+  field X
+  field Y
+  field Stride
+  property Facing
+  method Forward   (automatable, Public)
+  method TurnRight   (automatable, Public)
+  method TurnLeft   (automatable, Public)
+  method Home   (automatable, Private)
+  method Distance
+Menu: Forward | TurnRight | TurnLeft | Home
+Start: 0, 0 facing north
+  Forward -> 0, 2 facing north
+  Forward -> 0, 4 facing north
+  TurnRight -> 0, 4 facing east
+  Forward -> 2, 4 facing east
+    robot: Robbie goes home
+  Home -> 0, 0 facing north
+Recalibrate is not offered: error 438

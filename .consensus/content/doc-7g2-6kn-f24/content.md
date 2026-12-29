@@ -1,5 +1,12 @@
 # Changes
 
+## 2026-12-29: Samples, batch 3 (accepted; one commit titled after the plan and the batch)
+
+- **What:** ten more samples in `samples/`: `language/sorting`, `life`, `report`; `forms/calculator`, `invoice`, `explorer`; `hosts/menu`, `formulas`, `watch`, `drawing-board` (the first host in a browser). Each has a `README.md` and its line in `samples/README.md`.
+- **Why:** the plan "Samples".
+- **How checked:** root `npm test` 2100 pass; the three forms samples run once in the Runner in a real window; the drawing board opened in Edge from its file. See the plan's build log.
+- **Model:** Claude Fable 5.2 (`claude-fable-5-2`).
+
 ## 2026-12-29: Samples, batch 2 (accepted; one commit titled after the plan and the batch)
 
 - **What:** ten more samples in `samples/`: `language/calendar`, `hanoi`, `shapes`, `careful`; `forms/to-do`, `address-box`, `inspector`; `hosts/till`, `runaway`, `doorman`. Each has a `README.md` and its line in `samples/README.md`.

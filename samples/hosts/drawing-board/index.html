@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Drawing board: BasicScript in a web page</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 1.5rem; color: #222; background: #fafafa; }
+    h1 { font-size: 1.3rem; }
+    .board { display: flex; gap: 1rem; flex-wrap: wrap; align-items: flex-start; }
+    textarea { width: 30rem; height: 26rem; font-family: Consolas, monospace; font-size: 0.9rem; }
+    canvas { border: 1px solid #999; background: white; }
+    #said { white-space: pre-wrap; font-family: Consolas, monospace; min-height: 3rem; }
+    #said.wrong { color: #b00020; }
+    button { font-size: 1rem; padding: 0.3rem 1rem; margin: 0.5rem 0.5rem 0.5rem 0; }
+  </style>
+</head>
+<body>
+  <h1>Drawing board</h1>
+  <p>The page hands the script a pen. Change the program and press Run.</p>
+
+  <div class="board">
+    <div>
+      <textarea id="program" spellcheck="false">' The page hands this script one object, Pen:
+'   Pen.Forward steps     draws a line, or moves without one when the pen is up
+'   Pen.Turn degrees      turns to the right
+'   Pen.Up, Pen.Down      lifts and lowers the pen
+'   Pen.Colour = "red"    any colour a web page knows
+'   Pen.Width = 2
+Option Explicit
+
+Sub Square(ByVal side As Double)
+    Dim i As Long
+    For i = 1 To 4
+        Pen.Forward side
+        Pen.Turn 90
+    Next
+End Sub
+
+Sub Main()
+    Dim i As Long, colours
+    colours = Array("crimson", "darkorange", "seagreen", "royalblue")
+    For i = 0 To 35
+        Pen.Colour = colours(i Mod 4)
+        Square 90
+        Pen.Turn 10
+    Next
+    Debug.Print "Drew 36 squares"
+End Sub
+</textarea>
+      <div>
+        <button id="run">Run</button>
+        <button id="forever">Try a loop that never ends</button>
+      </div>
+      <div id="said"></div>
+    </div>
+    <canvas id="paper" width="420" height="420"></canvas>
+  </div>
+
+  <!-- The engine: nine plain script files, in this order. No build step, no module loader. -->
+  <!-- In a project of your own they come from the package: node_modules/@mchiver/basic-script/engine/ -->
+  <script src="../../../engine/basic.js"></script>
+  <script src="../../../engine/lexer.js"></script>
+  <script src="../../../engine/parser.js"></script>
+  <script src="../../../engine/builtins.js"></script>
+  <script src="../../../engine/classes.js"></script>
+  <script src="../../../engine/compiler.js"></script>
+  <script src="../../../engine/host.js"></script>
+  <script src="../../../engine/objects.js"></script>
+  <script src="../../../engine/vm.js"></script>
+  <script src="board.js"></script>
+</body>
+</html>

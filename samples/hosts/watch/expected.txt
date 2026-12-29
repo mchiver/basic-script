@@ -1,0 +1,15 @@
+Breakpoint asked for line 14, set on line 16
+  16  n = 6                              [breakpoint in Main] n=0, steps=0
+  17  Do While n <> 1                    [step in Main] n=6
+  18  n = NextOf(n)                      [step in Main]
+   6  If n Mod 2 = 0 Then                [step in Main > NextOf] n=6, NextOf=0
+   7  NextOf = n \ 2                     [step in Main > NextOf]
+  11  End Function                       [step in Main > NextOf] NextOf=3
+  19  steps = steps + 1                  [step in Main] n=3
+  20  Loop                               [step in Main] steps=1
+  17  Do While n <> 1                    [step in Main]
+  18  n = NextOf(n)                      [step in Main]
+   6  If n Mod 2 = 0 Then                [step in Main > NextOf] n=3, NextOf=0
+   9  NextOf = 3 * n + 1                 [step in Main > NextOf]
+          prints: 6 reaches 1 in 8 steps
+The script has finished; it was held 12 times.

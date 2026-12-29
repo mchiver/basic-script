@@ -1,0 +1,7 @@
+The formula of Glue is not understood: Expected an expression but found '*'
+3 x Nails (box): 2.80 each, 8.40 in all
+2 x Paint (tin): 15.00 each, 30.00 in all
+12 x Paint (tin): 12.00 each, 144.00 in all
+6 x Timber (m): 8.38 each, 50.28 in all
+1 x Glue: no price
+5 x Sand (bag): the formula failed (Division by zero)

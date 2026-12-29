@@ -86,6 +86,21 @@ test('another protocol is refused, saying which side is older', async (t) => {
   assert.match(m.message, /The application is the older one/);
 });
 
+test('a lower protocol is the front end\'s to be older, and no protocol number is said as that', async (t) => {
+  const link = await adapter.listen({ path: adapter.pipeName(), runtime: runtimeOf(SCRIPT, []) });
+  t.after(() => link.close());
+  const lower = await front(link.path);
+  lower.send({ type: 'hello', protocol: 0 });
+  const older = await lower.next();
+  assert.equal(older.type, 'refused');
+  assert.match(older.message, /The front end is the older one/);
+  const none = await front(link.path);
+  none.send({ type: 'hello' });
+  const refused = await none.next();
+  assert.equal(refused.type, 'refused');
+  assert.equal(refused.message, 'The front end sent no protocol number. The application speaks 1.');
+});
+
 test('a run the host starts is reported, and the host still prints', async (t) => {
   const s = await setup(t);
   await s.link.call('Job', ['click'], { event: 'Click' });

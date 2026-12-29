@@ -55,7 +55,7 @@ An application with scripts of its own calls `editor.attach({ runtime, folder, .
 - **Debugging**: click beside a line number (or F9) for a breakpoint; F5 runs and continues, F10 steps over, F11 into, Shift+F11 out, F6 pauses. While held, the Debug panel has the call stack and the variables (locals, `Me`, module; objects and arrays open), and hovering a name shows its value. An error that nothing handles holds the program where it happened (a setting), and F5 then runs again. Breakpoints changed in a file that was edited after the program started take effect at the next run.
 - **Host API**: the editor knows nothing of a host until one is connected (not built yet). Until then a host's objects are undefined, and so is any member of them.
 - **Reference**: every built-in function and class with its help (F1 looks up the word at the cursor).
-- A command palette (Ctrl+Shift+P), tabs, an explorer, session restore, and settings for layout (the same as WebStarter's).
+- A command palette (Ctrl+Shift+P), tabs, an explorer, session restore, and settings for layout.
 
 ## The host
 

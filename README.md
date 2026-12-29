@@ -139,7 +139,7 @@ debug.breakpoints('Example.bas', [3]);   // returns the lines used: one with not
 
 - `debug.pause()` holds a running script at its next statement; `runtime.abort()` ends a held one.
 - A `Stop` statement holds the script under a debugger, with the reason `'stop'`; without one it does nothing.
-- `at.variables(frame)` gives `[{ scope, items: [{ name, value, type, ref }] }]`, `at.expand(ref)` the parts of an object or array, and `at.lookup(frame, name)` one variable. Values are descriptions as text. Looking runs no script code and calls nothing of the host's.
+- `at.variables(frame)` gives `[{ scope, items: [{ name, value, type, ref }] }]`, `at.expand(ref)` the parts of an object or array, and `at.lookup(frame, name)` one variable. Values are descriptions as text. Looking runs no script code and calls nothing of the host's, with one exception: a JavaScript `Proxy` handed to a script cannot be told from another object, so it is asked for its keys, by its own functions, when a person looks at it. One that throws is shown with nothing inside.
 - While a script is held no `maxMs` runs, its own or another call's: one that waits for the held script is not timed out.
 - Several calls can be held at once. `pause` is called for one at a time, and `debug.resume()` and the steps act on that one. With `runtime.debug({ each: true, ... })` it is called for every one as it is held: `at.run` says which call, and `at.resume()`, `at.stepOver()` and the others act on it. `resume` is given the `at` that is over.
 - `debug.pause(run)` holds one named call at its next statement.

@@ -400,7 +400,10 @@ class Link {
   _hello(peer, m) {
     let refusal = null;
     if (this.front) refusal = 'A front end is connected already.';
-    else if (m.protocol !== PROTOCOL) {
+    else if (typeof m.protocol !== 'number') {
+      /* With no number there is nothing to compare: neither side can be called the older one. */
+      refusal = 'The front end sent no protocol number. The application speaks ' + PROTOCOL + '.';
+    } else if (m.protocol !== PROTOCOL) {
       refusal = 'The protocols differ: the application speaks ' + PROTOCOL + ' and the front end ' + m.protocol + '. ' +
         (m.protocol < PROTOCOL ? 'The front end' : 'The application') + ' is the older one.';
     }

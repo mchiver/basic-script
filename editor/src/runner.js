@@ -128,8 +128,8 @@ async function connect() {
     if (Object.prototype.hasOwnProperty.call(RECEIVE, m.type)) RECEIVE[m.type](m);
     draw();
   });
-  host.pipe.onClose(() => {
-    out.info(connected ? 'Host disconnected' : 'The application could not be reached.', 'error');
+  host.pipe.onClose((reason) => {
+    out.info(reason || (connected ? 'Host disconnected' : 'The application could not be reached.'), 'error');
     connected = false;
     runs.clear();
     draw();

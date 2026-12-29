@@ -2160,8 +2160,9 @@
         else if (frame === step.frame) step.pc = pc;
       }
       if (reason === null) return false;
+      /* One pause answers both askings: the one for this run, and the one for whatever runs next. */
       if (asked) this._pausing.delete(thread.out.run);
-      else this._wanted = false;
+      this._wanted = false;
       this._unstep(thread);
       thread.reason = reason;
       thread.skip = frame;
@@ -2329,13 +2330,24 @@
         });
       }
       if (typeof value === 'object') {
-        /* An object of the host: only what is plainly stored in it, so that looking calls nothing of its own. */
-        var keys = Object.keys(value).filter(function (key) {
-          var property = Object.getOwnPropertyDescriptor(value, key);
-          return 'value' in property && typeof property.value !== 'function' && key.charAt(0) !== '_';
-        });
-        return made('(host object)', 'Object', keys.length ? function () {
-          return keys.slice(0, LISTED).map(function (key) { return self._describe(key, fromHost(Object.getOwnPropertyDescriptor(value, key).value)); });
+        /*
+         * An object of the host: only what is plainly stored in it, so that looking calls nothing of its own.
+         * A Proxy cannot be told from another object, and is asked for its keys by its own functions; one
+         * that throws is shown with nothing inside.
+         */
+        var stored = [];
+        try {
+          Object.keys(value).forEach(function (key) {
+            var property = Object.getOwnPropertyDescriptor(value, key);
+            if (!property || !('value' in property)) return;
+            if (typeof property.value === 'function' || key.charAt(0) === '_') return;
+            stored.push({ key: key, value: property.value });
+          });
+        } catch (error) {
+          stored = [];
+        }
+        return made('(host object)', 'Object', stored.length ? function () {
+          return stored.slice(0, LISTED).map(function (entry) { return self._describe(entry.key, fromHost(entry.value)); });
         } : null);
       }
       return made('(' + typeof value + ')', 'Variant');

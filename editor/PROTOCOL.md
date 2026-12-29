@@ -1,6 +1,6 @@
 # Front end ↔ host protocol (draft)
 
-**Status: draft, 2026-12-22.** The Runner is `src/runner.js`. Built in `../link.js` (the host, with `../adapter.js` for the pipe and `src/page-link.js` for the same page) and `src/host-link.js` (the front end). Agreed design is in NOTES.md ("Decisions the user made"); this turns it into messages. The draft's open points were decided on 2026-12-22.
+**Status: draft, 2026-12-22.** The Runner is `src/runner.js`. Built in `../link.js` (the host, with `../adapter.js` for the pipe and `src/page-link.js` for the same page) and `src/host-link.js` (the front end). Agreed design is in the document "Studio notes" of the project's Context folder in Consensus ("Decisions the user made"); this turns it into messages. The draft's open points were decided on 2026-12-22.
 
 ## Who talks to whom
 
@@ -14,7 +14,7 @@ The same messages are used embedded; there the transport is function calls (or a
 
 UTF-8 JSON, one message per line (`\n`). `JSON.stringify` never writes a raw newline, so a line is a message. Every message is an object with a `type`. A message with a type the receiver does not know is ignored, never an error, so that either side can grow first.
 
-The host keeps no more of an unfinished message than its limit (`maxMessage` of `adapter.listen`, 64 million characters where none is given), and lets go of a front end that sends more.
+The host keeps no more of an unfinished message than its limit (`maxMessage` of `adapter.listen`, 64 million characters where none is given), and lets go of a front end that sends more. The Studio and the Runner keep as much of a message the host has not finished (64 million characters), let go of a host that sends more, and say so in the output.
 
 ## Handshake
 
@@ -105,7 +105,6 @@ host → front   { type: 'reloaded' }
 ## Not covered yet
 
 - Calls from a script into the host (the host object's functions and events): these run inside the host and need no message; only their definitions travel, in `world`.
-- Forms.
 - Connection loss: the front end shows "Host disconnected", keeps the text, and goes back to having no host (the world empties). The host treats a closed pipe as in "The debugger".
 - Security: the pipe is reachable only by the user that owns it (socket file mode `0600`; the named pipe's default access list). Any process that can connect can run code in the host, so the host must create the pipe in a place other users cannot write to.
 

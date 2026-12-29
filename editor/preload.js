@@ -38,7 +38,8 @@ contextBridge.exposeInMainWorld('host', {
       ipcRenderer.on('pipe:message', function (event, message) { callback(message); });
     },
     onClose: function (callback) {
-      ipcRenderer.on('pipe:closed', function () { callback(); });
+      // With a reason when this side ended the connection itself, and with none when the host did.
+      ipcRenderer.on('pipe:closed', function (event, reason) { callback(reason || undefined); });
     }
   },
   // A program with forms: it runs in a window of its own, which the main process makes and ends.

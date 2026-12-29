@@ -23,6 +23,8 @@ let watcher = null;
 /* A host application launches the editor with --pipe <name> (PROTOCOL.md). */
 const pipeAt = process.argv.indexOf('--pipe');
 const pipeName = pipeAt >= 0 ? process.argv[pipeAt + 1] : null;
+/* The most that is kept of a message the host has not finished: the number adapter.js has for the other side. */
+const MAX_MESSAGE = 64 * 1000 * 1000;
 const RUNNER = process.argv.includes('--runner');
 const folderAt = process.argv.indexOf('--folder');
 const runnerFolder = folderAt >= 0 && process.argv[folderAt + 1] ? path.resolve(process.argv[folderAt + 1]) : null;
@@ -161,21 +163,33 @@ function toWindow(channel, value) {
 function connectPipe() {
   if (!pipeName || pipe) return false;
   let buffered = '';
+  let letGo = null;          // why this side ended the connection, to be said in the window
   const socket = pipe = net.connect(pipeName);
   socket.setEncoding('utf8');
   socket.on('data', function (text) {
-    const lines = (buffered + text).split('\n');
-    buffered = lines.pop();
-    lines.forEach(function (line) {
-      let message = null;
-      try { message = JSON.parse(line); } catch (error) { console.error('Not a message from the host:', line.slice(0, 200)); }
-      if (message && typeof message === 'object') toWindow('pipe:message', message);
-    });
+    /* What has no end of line yet is only kept: a long message arrives in many pieces. */
+    if (text.indexOf('\n') < 0) {
+      buffered += text;
+    } else {
+      const lines = (buffered + text).split('\n');
+      buffered = lines.pop();
+      lines.forEach(function (line) {
+        let message = null;
+        try { message = JSON.parse(line); } catch (error) { console.error('Not a message from the host:', line.slice(0, 200)); }
+        if (message && typeof message === 'object') toWindow('pipe:message', message);
+      });
+    }
+    /* No more of an unfinished message is kept than the application keeps of ours (adapter.js). */
+    if (buffered.length > MAX_MESSAGE) {
+      buffered = '';
+      letGo = 'The application sent a message of more than ' + MAX_MESSAGE + ' characters, and was let go.';
+      socket.destroy();
+    }
   });
   socket.on('error', function (error) { console.error('The pipe to the host:', error.message); });
   socket.on('close', function () {
     if (pipe === socket) pipe = null;
-    toWindow('pipe:closed');
+    toWindow('pipe:closed', letGo);
   });
   return true;
 }

@@ -224,3 +224,52 @@ test('after an error that is passed over, the last statement leads on to the End
   assert.deepStrictEqual(out.pauses, ['breakpoint a.bas:4']);
   assert.strictEqual(out.error, null);
 });
+
+test('a pause asked of whatever runs next and of one run by name is one pause, and nothing is held after it', async () => {
+  const flag = { done: false };
+  const runtime = new BasicScript.Runtime({ sliceMs: 2, globals: { Flag: flag } });
+  const pauses = [];
+  const dbg = runtime.debug({
+    each: true,
+    pause(at) {
+      pauses.push(at.reason + ' ' + at.run);
+      /* The loop ends after this pause; were the asking still there, its next statement would be held too. */
+      flag.done = true;
+      setImmediate(() => at.resume());
+    }
+  });
+  runtime.load(BasicScript.compile('Sub Main()\n  Do Until Flag.done\n    x = x + 1\n  Loop\n  x = 0\n  x = 1\nEnd Sub', { name: 'a.bas' }));
+  const call = runtime.call('Main', [], { run: 'named' });
+  setTimeout(() => {
+    dbg.pause();
+    dbg.pause('named');
+  }, 10);
+  await call;
+  assert.deepStrictEqual(pauses, ['pause named']);
+  assert.ok(!dbg.paused);
+});
+
+test('a Proxy of the host that throws when it is listed is shown with nothing inside, and the program goes on', async () => {
+  const trap = new Proxy({ inside: 1 }, { ownKeys() { throw new Error('not to be listed'); } });
+  const half = new Proxy({ inside: 1 }, { getOwnPropertyDescriptor() { throw new Error('not to be described'); } });
+  const source = [
+    'Sub Main()',
+    '    Dim box As Object, other As Object, plain As Object',
+    '    Set box = Trap',
+    '    Set other = Half',
+    '    Set plain = Kept',
+    '    Debug.Print "after"',
+    'End Sub'
+  ].join('\n');
+  let seen;
+  const out = await debug(source, { 'a.bas': [6] }, [(at) => {
+    const items = at.variables(0)[0].items;
+    const plain = items.find((v) => v.name === 'plain');
+    seen = { shown: items.map((v) => v.name + '=' + v.value + ':' + (v.ref === null ? 'closed' : 'open')), inside: at.expand(plain.ref).map((v) => v.name + '=' + v.value) };
+    return 'resume';
+  }], { globals: { Trap: trap, Half: half, Kept: { size: 3 } } });
+  assert.deepStrictEqual(seen.shown, ['box=(host object):closed', 'other=(host object):closed', 'plain=(host object):open']);
+  assert.deepStrictEqual(seen.inside, ['size=3']);
+  assert.strictEqual(out.error, null);
+  assert.deepStrictEqual(out.lines, ['after']);
+});

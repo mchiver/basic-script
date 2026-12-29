@@ -1,5 +1,12 @@
 # Changes
 
+## 2026-12-29: The known mistakes (accepted; one commit titled after the plan)
+
+- **What:** one pause answers a general and a named asking, and a Proxy of the host that throws when listed is shown with nothing inside (`engine/vm.js`). A front end with no protocol number is told so (`link.js`). The Studio keeps at most 64 million characters of an unfinished message and lets the host go, saying why (`editor/main.js`, `preload.js`, `src/runner.js`). The specifications, `editor/README.md` and `editor/PROTOCOL.md` no longer name WebStarter where a host is meant; `README.md` says what a Proxy is asked. `editor/NOTES.md` is deleted and its lasting parts are the document "Studio notes".
+- **Why:** the plan "The known mistakes".
+- **How checked:** root `npm test` 2073 pass; `npm run test:browser` 26 of 26 (Edge); `editor` `npm test` 134 pass in one run, after a first run that stalled. See the plan's build log.
+- **Model:** Claude Fable 5.2 (`claude-fable-5-2`).
+
 ## 2026-12-28: Event procedures in the designer, methods in the property grid (accepted; one commit titled after the plan)
 
 - **What:** the designer's list names the procedure beside each event (`editor/src/designer.js`, `workbench.css`). The language has the word `Automatable`, on a `Sub` of a class with no parameters, beside the access word (`engine/lexer.js`, `parser.js`, `classes.js`); a host lists and calls such a `Sub` whatever its access (`engine/vm.js`: `members`, `invoke`, `hasMember`). A control type can mark a method (`forms/model.js`); `PropertyGrid` lists and calls them and raises `MethodCalled` (`forms/palette.js`, `view.js`, `forms.css`). The Studio's outline knows the word (`editor/lang/outline.js`). In the docs, the gallery's form and ten conformance programs.

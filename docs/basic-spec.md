@@ -2,7 +2,7 @@
 
 This is the working specification for the BASIC scripting engine. It fixes what phase 3 builds, how the engine is structured, and where it deliberately differs from Visual Basic 5. Where this document is silent, VB5 behaviour is the reference.
 
-Phase 4 adds classes, inheritance, interfaces, events, `Collection` and error handling (`On Error`). Phase 5 connects the engine to the WebStarter kernel and adds `Page` / `Control` blocks. The engine must be built so those are additions, not rewrites.
+Phase 4 adds classes, inheritance, interfaces, events, `Collection` and error handling (`On Error`). Phase 5 connects the engine to a host that puts script classes on screen and adds `Page` / `Control` blocks. The engine must be built so those are additions, not rewrites.
 
 ## 1. Shape of the engine
 

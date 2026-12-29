@@ -1,0 +1,16 @@
+Handed over with BasicScript.data:
+  The Corner Cafe, 2027-02-15
+    tea: 12.50
+    cake: 4.25
+    coffee: 12.00
+    total: 28.75 EUR
+  Could not change a sale: error 440
+  the till still has 3 tea in its first sale
+Handed over as they are:
+  The Corner Cafe, 2027-02-15
+    tea: 12.50
+    cake: 4.25
+    coffee: 12.00
+    total: 28.75 EUR
+  The first sale now says 300
+  the till now has 300 tea in its first sale

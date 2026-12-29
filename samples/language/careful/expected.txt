@@ -1,0 +1,9 @@
+2 tea: 5.00
+Not understood: "three" is no quantity
+Refused (Cost): We do not sell soup
+Refused (Cost): 40 of coffee is more than we have
+4 coffee: 12.00
+Total of what could be priced: 17.00 (3 skipped)
+  The storeroom is busy, trying again
+  The storeroom is busy, trying again
+Tea in stock: 12, after 3 attempts

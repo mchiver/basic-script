@@ -1,0 +1,9 @@
+circle, area 3.14
+rectangle, area 6.00
+square, area 4.00, side 2
+Together: 13.14
+Square: a Rectangle True, a Circle False
+Circle ( )
+Rectangle [   ]
+Square [ ]
+Signature ~~~

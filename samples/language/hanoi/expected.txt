@@ -1,0 +1,17 @@
+Three discs from A to C:
+  1. disc 1 from A to C
+  2. disc 2 from A to B
+  3. disc 1 from C to B
+  4. disc 3 from A to C
+  5. disc 1 from B to A
+  6. disc 2 from B to C
+  7. disc 1 from A to C
+That took 7 moves; the count says 7.
+Two discs from B to A:
+  1. disc 1 from B to C
+  2. disc 2 from B to A
+  3. disc 1 from C to A
+Ten discs, not shown: 1023 moves
+With 1000 moves to spend, the largest tower has 9 discs and needs 511.
+The longest of towers of 2, 5 and 3 discs needs 31 moves.
+With no towers at all: 0

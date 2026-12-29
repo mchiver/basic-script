@@ -1,0 +1,22 @@
+February 2027
+ Mon Tue Wed Thu Fri Sat Sun
+   1   2   3   4   5   6   7
+   8   9  10  11  12  13  14
+  15  16  17  18  19  20  21
+  22  23  24  25  26  27  28
+28 days, 20 of them working days
+It begins on a Monday and ends on a Sunday.
+
+February 2028
+ Mon Tue Wed Thu Fri Sat Sun
+       1   2   3   4   5   6
+   7   8   9  10  11  12  13
+  14  15  16  17  18  19  20
+  21  22  23  24  25  26  27
+  28  29
+29 days, 21 of them working days
+It begins on a Tuesday and ends on a Tuesday.
+
+From 15 February 2027 to the end of the year: 319 days
+Six weeks later is Monday, 29 March
+A month after 31 January is 28 February

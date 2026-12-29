@@ -1,0 +1,22 @@
+Good.bas
+    1 to 100 add up to 5050
+    finished
+Misspelt.bas
+    does not compile, line 8: Expected Then but found end of line
+    does not compile, line 10: End If without If
+Fails.bas
+    Each of four pays 25
+    failed with error 11: Division by zero
+      at Share (Fails.bas:6)
+      at Main (Fails.bas:11)
+Forever.bas
+    stopped: more than its statements (error 1001)
+Waits.bas
+    Asking the archive...
+    stopped: more than its time (error 1002)
+Forever.bas
+    stopped by the application
+Good.bas
+    1 to 100 add up to 5050
+    finished
+The application is still running.

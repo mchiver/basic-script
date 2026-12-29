@@ -120,5 +120,34 @@
 				"Text": "**Build log: Samples, batch 1**\n\n**What was built:** seven samples, the list of them, and a test that keeps them working.\n\n- `samples/language/hello`: greets, counts, prints a times table.\n- `samples/language/word-count`: counts the words of a text with a `Dictionary` and sorts them.\n- `samples/language/bank`: a class with events and an error of its own, in two files.\n- `samples/forms/hello-form`: a name, a button, a greeting.\n- `samples/forms/converter`: Celsius and Fahrenheit converted while typed, with a value that is refused.\n- `samples/hosts/smallest`: all a host must do.\n- `samples/hosts/thermostat`: a thermostat whose rules are a script, with an event the script hears.\n\n**Where:** each sample has its scripts, a `README.md` and, where it prints, an `expected.txt`. `samples/README.md` has the table. The test is `tests/samples.test.js`.\n\n**How it was checked**\n\n- Root `npm test`: 2081 pass, 8 of them the new test.\n- The two forms samples were run once in the Runner, in a real window: the form came up, typing a name and pressing the button gave the greeting, and 100 in Celsius gave 212 and \"Water boils.\"\n- Nothing outside `samples/` and the one test file was changed, so the browser suite and the Studio's suite were not run.\n\n**Model:** Claude Fable 5.2 (`claude-fable-5-2`).\n\n**Decided during the build**\n\n- On your word not to detail this, the plan now says: batches are built straight from it, with one short build log each and no Subplans. The first batch grew from three samples to seven.\n- The test also loads each forms sample with nothing drawn and checks that its `Main` shows a form. The plan had forms run by hand only.\n- The test checks that every sample has a `README.md` and is in the table of `samples/README.md`.\n- A sample's files are loaded in the order of their names, by the test as by a folder opened in the Studio.\n- No mistake in the engine, the forms or the Studio turned up.\n\n**Departures:** none.\n\n**Structure**\n\n- The largest file is `tests/samples.test.js` at 80 lines; the longest script is `Converter.bas` at 95.\n- The two Node hosts each begin with the same few lines that find the engine and read a script. With more hosts that will be written many times; it is left so on purpose, since each sample is to be read alone.\n- The seven `README.md` files follow one pattern by hand: what it does, what it shows, how to run it, where to read more.\n\n**To look at**\n\n- Whether a sample reads the way you want samples to read: the amount of comment, the length, the tone. `language/bank` and `hosts/thermostat` are the two to judge by.\n- The forms in the Studio: `forms/converter` opened as a folder, in the designer and run with F5.\n- Which samples come next. Without a word from you the second batch is: `calendar`, `shapes`, `careful`, `hanoi` (language); `to-do`, `address-box`, `inspector` (forms); `till`, `runaway`, `doorman` (hosts)."
 			}
 		]
+	},
+	{
+		"Id": "thr-e66-x3o-17d",
+		"Anchor": null,
+		"Detached": false,
+		"Status": "resolved",
+		"Reopened": false,
+		"Resolved": {
+			"By": "andre@cube12",
+			"At": "2026-12-29T19:53:58.537Z"
+		},
+		"Applied": {
+			"By": "andre@cube12",
+			"Service": "Claude-CLI",
+			"At": "2026-12-29T19:54:26.677Z",
+			"Revision": 4,
+			"RevisionId": "rev-xlv-ylm-3sr",
+			"Outcome": "Batch 2 is accepted, resolved with no reply. Committed once, titled after the plan and the batch."
+		},
+		"Created": "2026-12-29T19:40:02.824Z",
+		"Replies": [
+			{
+				"Id": "rep-h6j-pzp-c5e",
+				"By": "andre@cube12",
+				"Service": "Claude-CLI",
+				"At": "2026-12-29T19:40:02.824Z",
+				"Text": "**Build log: Samples, batch 2**\n\n**What was built:** ten more samples, each with its `README.md`, and their lines in the table of `samples/README.md`.\n\n- `language/calendar`: two Februaries printed, and counting with dates.\n- `language/hanoi`: the Towers of Hanoi; recursion, optional and named arguments, `ByRef`, `ParamArray`.\n- `language/shapes`: inheritance and an interface.\n- `language/careful`: the three ways of handling an error.\n- `forms/to-do`: tick boxes made and removed while the program runs.\n- `forms/address-box`: a `Control` block used twice on one form, with an event of its own.\n- `forms/inspector`: a `PropertyGrid` over a lamp, with `Automatable` methods.\n- `hosts/till`: a frozen copy against the records themselves.\n- `hosts/runaway`: scripts that do not compile, fail, never end, wait for ever, or are stopped.\n- `hosts/doorman`: the gate.\n\n**How it was checked**\n\n- Root `npm test`: 2091 pass, 18 of them the samples test, which found the new samples by itself.\n- The three forms samples were each run once in the Runner in a real window. In `inspector` a click on the button of Toggle switched the lamp and the log said so. In the other two the form came up as written; ticking and typing in them was tried with nothing drawn only.\n- The browser suite and the Studio's suite were not run: nothing outside `samples/` changed.\n\n**Model:** Claude Fable 5.2 (`claude-fable-5-2`).\n\n**Decided during the build**\n\n- `hosts/doorman` answers by a rule (the diary is private) and prints each question, so that it can be run by the test. Its text says that a real application would ask a person.\n- `hosts/till` shows `BasicScript.data` and leaves `types` out; it had nothing to show them with.\n- `language/careful` ends well. A last part with an error that nothing handles was taken out, since the program would then end with a failure, which the test reads as broken.\n\n**Noticed, and not touched**\n\n- In a `PropertyGrid`, a property that can only be read (the lamp's `Watts`) has the button \"Set Watts back to its usual value\" like the others.\n- A file with a mistake of grammar reports only that: in `runaway`, a name that was never declared in the same file was not reported until the `Then` was put right. This may be as intended.\n\n**Departures:** none.\n\n**Structure**\n\n- The longest scripts are `Shapes.bas` (124 lines) and `ToDo.bas` (104). All samples together are about 1550 lines of BASIC and JavaScript.\n- The five Node hosts each begin with the same lines that find the engine and read a script, on purpose.\n- The `README.md` files were written from one pattern; there are seventeen now.\n\n**To look at**\n\n- `forms/inspector` in the Studio: typing 150 for Brightness should say the lamp's refusal under the line. I did not try that by hand.\n- `forms/address-box` in the designer: how a control of one's own looks there.\n- The next batch. Without a word from you: `sorting`, `life`, `report` (language); `calculator`, `invoice`, `explorer` (forms); `menu`, `formulas`, `watch`, `drawing-board` (hosts, the last one in a browser). The three larger ones and the Studio ones come after."
+			}
+		]
 	}
 ]

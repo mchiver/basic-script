@@ -1,0 +1,9 @@
+  Tidy.bas, line 15 asks: note.read "shopping"? yes
+shopping says: tea, cake, coffee
+  Tidy.bas, line 15 asks: note.read "diary"? NO
+Not allowed to read diary
+  Tidy.bas, line 29 asks: note.discard "shopping"? yes
+Threw away shopping
+  Tidy.bas, line 29 asks: note.discard "diary"? NO
+Not allowed to throw away diary
+Notes left: diary

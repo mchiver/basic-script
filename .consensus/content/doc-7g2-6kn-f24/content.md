@@ -1,5 +1,13 @@
 # Changes
 
+## 2026-12-30: Version 0.1.4 (commit `3093b94`, tag `v0.1.4`, pushed, on the owner's word)
+
+- **What:** `package.json` and the engine say 0.1.4; the copies of the engine in `docs/js/` were built again. `main` and the tag are on GitHub. In it since 0.1.3: `Automatable`, the known mistakes, the samples, the website.
+- **Why:** the owner: "bump, commit, push, and tag. then we will publish."
+- **How checked:** root `npm test` 2180 pass; `npm pack --dry-run` says 0.1.4, 30 files.
+- **Open:** `npm publish`, the owner's; the website is not published yet.
+- **Model:** Claude Fable 5.2 (`claude-fable-5-2`).
+
 ## 2026-12-30: Documentation, part 5: the landing page in full, Try it, and publishing (accepted, "looks good"; one commit; the plan is Finished)
 
 - **What:** the Try it page (`docs/try/index.html`, `docs/js/try.js`): a box of BASIC, Run and Stop, what the script prints and its forms, nine programs from the samples, no host objects, limits. A Run button under every complete program of the guide and the reference (86), which opens it there. The build also writes `docs/js/engine.js`, `docs/js/forms.js`, `docs/css/forms.css` and `docs/js/try-examples.js`. The landing page in full. `node bin/docs.js publish [s3://bucket]`: builds and sends the site with the AWS CLI, leaving out the markdown, the template and `docs/specs/`.

@@ -1,5 +1,31 @@
 # Changes
 
+## 2026-12-30: The README shortened, the cache emptied on publish
+
+- **What:** on the owner's word ("shorten the readme and whatever other little stuff you need to do"). The root `README.md` went from 208 lines to 125: the sections on Node, the browser, the gate, debugging, the editor and the command line became one short example and a table of links to the guide's pages on the site; what a host must know, the tests and the folders stay. `bin/docs.js publish` empties the CloudFront cache after it has sent the site to the site's own bucket. An unused rule left `docs/css/site.css`. The site was published again with it.
+- **How checked:** root `npm test` 2180 pass; every guide page the README links to exists; the publish ran with `code1`, the invalidation was made, and the live style sheet is the new one.
+- **Model:** Claude Fable 5.2 (`claude-fable-5-2`).
+
+## 2026-12-30: The website is live at https://basic-script.mchiver.com
+
+- **What:** on the owner's word, with the `admin` profile, as `consensus-ai.mchiver.com` is set up: `404.html` as the bucket's error document; a CloudFront distribution `E3GH9ODQ12Z57R` (a copy of the Consensus site's configuration with the names changed); A and AAAA alias records for `basic-script.mchiver.com`. The root `README.md` has a line that points to the site (not committed yet).
+- **How checked:** over https the landing page, the Try it page, the engine file, a guide page and a picture answer 200, a missing page shows the site's own 404, http redirects to https. In Edge on the live site: a Run button of the landing page ran its program, a form took typing and a click, no failed requests.
+- **Open:** shortening the root `README.md`; an invalidation after a publish.
+- **Model:** Claude Fable 5.2 (`claude-fable-5-2`).
+
+## 2026-12-30: The website is published
+
+- **What:** `AWS_PROFILE=code1 node bin/docs.js publish` sent 70 files (2.3 MB) to `s3://basic-script.mchiver.com`, which was empty; on the owner's word, who named the bucket and the profile.
+- **How checked:** the bucket lists 70 objects; at its website address the landing page, the Try it page, the engine file and a guide page answer 200.
+- **Open:** the name `basic-script.mchiver.com` does not resolve yet; the bucket has no error document; the root `README.md` is not yet shortened and does not point to the site.
+- **Model:** Claude Fable 5.2 (`claude-fable-5-2`).
+
+## 2026-12-30: 0.1.4 is on npm
+
+- **What:** the owner published `@mchiver/basic-script` 0.1.4 from the tag `v0.1.4` (`3093b94`). The registry says `latest: 0.1.4`.
+- **Open:** the website is not published yet.
+- **Model:** Claude Fable 5.2 (`claude-fable-5-2`).
+
 ## 2026-12-30: Version 0.1.4 (commit `3093b94`, tag `v0.1.4`, pushed, on the owner's word)
 
 - **What:** `package.json` and the engine say 0.1.4; the copies of the engine in `docs/js/` were built again. `main` and the tag are on GitHub. In it since 0.1.3: `Automatable`, the known mistakes, the samples, the website.

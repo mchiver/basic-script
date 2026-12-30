@@ -342,12 +342,6 @@ figure.shot figcaption {
   border-radius: 8px;
 }
 
-.hero pre {
-  max-width: 44rem;
-  margin: 0;
-  box-shadow: var(--site-shadow);
-}
-
 .section {
   padding: 3rem 0;
 }

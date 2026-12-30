@@ -10,8 +10,9 @@
  *                             and docs/js/try-examples.js (the samples that page offers)
  *   node bin/docs.js publish [s3://bucket]
  *                             builds, and sends the site to the bucket with the AWS CLI and the
- *                             machine's default profile; the markdown sources, the template and
- *                             docs/specs/ stay behind
+ *                             machine's default profile (or the one AWS_PROFILE names); the markdown
+ *                             sources, the template and docs/specs/ stay behind. After a publish
+ *                             to the site's own bucket, the cache in front of it is emptied
  *   node bin/docs.js screenshots [name ...]
  *                             makes the pictures of docs/images/ from the samples, in the Studio
  *                             in a real window, light and dark; with names, only those
@@ -59,6 +60,9 @@ const TRY_PAGE = 'try/index.html';
 
 /* Where the site is published, unless the command names another bucket. */
 const PUBLISH_BUCKET = 's3://basic-script.mchiver.com';
+
+/* The CloudFront distribution in front of that bucket: what it keeps is emptied after a publish. */
+const PUBLISH_DISTRIBUTION = 'E3GH9ODQ12Z57R';
 
 /* What is in docs/ and is not part of the published site. */
 const NOT_PUBLISHED = [/\.md$/i, /^specs\//, /^template\.html$/, /^guide\/pages\.json$/];
@@ -796,6 +800,11 @@ function publish(bucket) {
     });
     const result = childProcess.spawnSync('aws', ['s3', 'sync', staging, bucket || PUBLISH_BUCKET, '--delete'], { stdio: 'inherit', shell: true });
     if (result.status !== 0) throw new Error('aws s3 sync ended with ' + result.status);
+    /* The site's own bucket has a cache in front of it, which would go on showing the pages of before. */
+    if (!bucket || bucket === PUBLISH_BUCKET) {
+      const emptied = childProcess.spawnSync('aws', ['cloudfront', 'create-invalidation', '--distribution-id', PUBLISH_DISTRIBUTION, '--paths', '"/*"', '--query', 'Invalidation.Id', '--output', 'text'], { stdio: 'inherit', shell: true });
+      if (emptied.status !== 0) throw new Error('published, but the cache was not emptied: aws cloudfront create-invalidation ended with ' + emptied.status);
+    }
     return files.length;
   } finally {
     fs.rmSync(staging, { recursive: true, force: true });

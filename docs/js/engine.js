@@ -1,4 +1,4 @@
-/* BasicScript 0.1.3: the engine of the repository, joined into one file by bin/docs.js. */
+/* BasicScript 0.1.4: the engine of the repository, joined into one file by bin/docs.js. */
 /*
  * BasicScript: namespace, error classes, value model, conversions and operators.
  *
@@ -30,7 +30,7 @@
   'use strict';
 
   var B = root.BasicScript = root.BasicScript || {};
-  B.version = '0.1.3';
+  B.version = '0.1.4';
 
   /* ---- Errors --------------------------------------------------------- */
 

@@ -16,6 +16,7 @@
     <div class="container site-header-row">
       <a class="brand" href="../index.html"><img class="brand-mark" src="../images/mark.svg" alt="">BasicScript</a>
       <nav class="site-nav">
+        <a href="../try/index.html">Try it</a>
         <a href="../guide/getting-started.html" class="active">Guide</a>
         <a href="../reference/language.html">Reference</a>
         <a href="../samples/index.html">Samples</a>
@@ -113,13 +114,13 @@ TWO FILES!
 </tbody></table></div>
 <h2 id="when-the-program-is-wrong">When the program is wrong</h2>
 <p>Errors go to standard error, one a line, as <code>file:line:column: message</code>, and the exit code is 1. A run-time error is followed by the procedures that were running.</p>
-<pre><code class="language-vb">Option Explicit
+<div class="example"><pre><code class="language-vb">Option Explicit
 
 Sub Main()
     Dim n As Long
     n = 10 \ 0
 End Sub
-</code></pre>
+</code></pre><a class="try-button" href="../try/index.html" title="Opens this program in the Try it page">Run</a></div>
 <pre><code class="language-text">Main.bas:5:5: runtime error 11: Division by zero
     at Main (Main.bas:5)
 </code></pre>

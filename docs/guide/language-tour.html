@@ -16,6 +16,7 @@
     <div class="container site-header-row">
       <a class="brand" href="../index.html"><img class="brand-mark" src="../images/mark.svg" alt="">BasicScript</a>
       <nav class="site-nav">
+        <a href="../try/index.html">Try it</a>
         <a href="../guide/getting-started.html" class="active">Guide</a>
         <a href="../reference/language.html">Reference</a>
         <a href="../samples/index.html">Samples</a>
@@ -66,14 +67,14 @@
 <p>BasicScript is Visual Basic 5 for statements and procedures. If you have written Visual Basic, VBA or VBScript, you can read every line of this page already; <a href="from-visual-basic.html">Coming from Visual Basic</a> says what differs. If you have not, this page is the language from the top, each piece with a program you can run.</p>
 <p>To run one, save it as a <code>.bas</code> file and give it to the command-line runner, as <a href="getting-started.html">Getting started</a> shows, or press F5 on it in the Studio.</p>
 <h2 id="a-program">A program</h2>
-<pre><code class="language-vb">Option Explicit
+<div class="example"><pre><code class="language-vb">Option Explicit
 
 Sub Main()
     Dim name As String
     name = &quot;world&quot;
     Debug.Print &quot;Hello, &quot; &amp; name &amp; &quot;!&quot;
 End Sub
-</code></pre>
+</code></pre><a class="try-button" href="../try/index.html" title="Opens this program in the Try it page">Run</a></div>
 <pre><code class="language-text">Hello, world!
 </code></pre>
 <ul>
@@ -84,7 +85,7 @@ End Sub
 <li>Capitals do not matter: <code>NAME</code>, <code>Name</code> and <code>name</code> are one variable. A comment starts with <code>&#39;</code>.</li>
 </ul>
 <h2 id="values-and-variables">Values and variables</h2>
-<pre><code class="language-vb">Option Explicit
+<div class="example"><pre><code class="language-vb">Option Explicit
 
 Sub Main()
     Dim count As Long, price As Double, label As String
@@ -104,7 +105,7 @@ Sub Main()
     Const Rate = 0.2
     Debug.Print &quot;With tax: &quot; &amp; Format(anything * (1 + Rate), &quot;0.00&quot;)
 End Sub
-</code></pre>
+</code></pre><a class="try-button" href="../try/index.html" title="Opens this program in the Try it page">Run</a></div>
 <pre><code class="language-text">3 tea cost 12.75
 Paid: True, due 1 March 2027
 String, Boolean, Date
@@ -112,7 +113,7 @@ With tax: 15.30
 </code></pre>
 <p>The types you will use: <code>Long</code> for whole numbers, <code>Double</code> for numbers with a fraction, <code>String</code> for text, <code>Boolean</code>, <code>Date</code>, and <code>Variant</code>, which holds anything. A variable declared without <code>As</code> is a <code>Variant</code>. <code>Const</code> names a value that does not change.</p>
 <h2 id="deciding">Deciding</h2>
-<pre><code class="language-vb">Option Explicit
+<div class="example"><pre><code class="language-vb">Option Explicit
 
 Function Describe(ByVal degrees As Double) As String
     If degrees &lt; 0 Then
@@ -142,14 +143,14 @@ Sub Main()
     Debug.Print Kind(2) &amp; &quot;, &quot; &amp; Kind(5) &amp; &quot;, &quot; &amp; Kind(9) &amp; &quot;, &quot; &amp; Kind(0)
     If 3 &gt; 2 And Not (1 = 2) Then Debug.Print &quot;And, Or and Not join conditions&quot;
 End Sub
-</code></pre>
+</code></pre><a class="try-button" href="../try/index.html" title="Opens this program in the Try it page">Run</a></div>
 <pre><code class="language-text">freezing, cool, warm
 low, middle, high, none
 And, Or and Not join conditions
 </code></pre>
 <p>A <code>Function</code> gives a value back by assigning to its own name. <code>=</code> compares as well as assigns; <code>&lt;&gt;</code> is &quot;not equal&quot;.</p>
 <h2 id="repeating">Repeating</h2>
-<pre><code class="language-vb">Option Explicit
+<div class="example"><pre><code class="language-vb">Option Explicit
 
 Sub Main()
     Dim i As Long, total As Long, word As Variant, line As String
@@ -175,7 +176,7 @@ Sub Main()
     Loop
     Debug.Print &quot;The first power of two over 100 is &quot; &amp; i
 End Sub
-</code></pre>
+</code></pre><a class="try-button" href="../try/index.html" title="Opens this program in the Try it page">Run</a></div>
 <pre><code class="language-text">1 to 5 add up to 15
 10 5 0 
 one
@@ -183,7 +184,7 @@ The first power of two over 100 is 128
 </code></pre>
 <p><code>For ... Next</code> counts, <code>For Each ... Next</code> walks a list, and <code>Do ... Loop</code> repeats while, or until, something holds: <code>Do While</code>, <code>Do Until</code>, or the test at the end with <code>Loop While</code> and <code>Loop Until</code>. <code>Exit For</code> and <code>Exit Do</code> leave early.</p>
 <h2 id="procedures">Procedures</h2>
-<pre><code class="language-vb">Option Explicit
+<div class="example"><pre><code class="language-vb">Option Explicit
 
 Function Area(ByVal width As Double, Optional ByVal height As Double = 1) As Double
     Area = width * height
@@ -211,7 +212,7 @@ Sub Main()
 
     Debug.Print Sum(1, 2, 3.5)
 End Sub
-</code></pre>
+</code></pre><a class="try-button" href="../try/index.html" title="Opens this program in the Try it page">Run</a></div>
 <pre><code class="language-text">12 and 3
 10
 42
@@ -224,7 +225,7 @@ End Sub
 <li>A <code>Sub</code> is called without brackets: <code>MakeDouble n</code>. A <code>Function</code> whose value is used has them: <code>Area(3, 4)</code>.</li>
 </ul>
 <h2 id="text">Text</h2>
-<pre><code class="language-vb">Option Explicit
+<div class="example"><pre><code class="language-vb">Option Explicit
 
 Sub Main()
     Dim text As String, parts As Variant
@@ -244,7 +245,7 @@ Sub Main()
     Debug.Print &quot;fox&quot; Like &quot;f?x&quot;, &quot;fox&quot; Like &quot;[a-c]*&quot;
     Debug.Print Format(1234.5, &quot;#,##0.00&quot;) &amp; &quot; and &quot; &amp; Format(0.256, &quot;0.0%&quot;)
 End Sub
-</code></pre>
+</code></pre><a class="try-button" href="../try/index.html" title="Opens this program in the Try it page">Run</a></div>
 <pre><code class="language-text">[The quick brown fox]
 19 characters
 THE ... fox
@@ -258,7 +259,7 @@ True	False
 </code></pre>
 <p>Text has no methods: <code>Len(text)</code>, not <code>text.Length</code>. Positions in text count from 1. <a href="../reference/language-built-in-functions.html">Built-in functions</a> lists them all, each with an example.</p>
 <h2 id="lists">Lists</h2>
-<pre><code class="language-vb">Option Explicit
+<div class="example"><pre><code class="language-vb">Option Explicit
 
 Sub Main()
     &#39; An array: a fixed row of values, counted from 0.
@@ -296,7 +297,7 @@ Sub Main()
         Debug.Print key &amp; &quot;: &quot; &amp; ages(key)
     Next
 End Sub
-</code></pre>
+</code></pre><a class="try-button" href="../try/index.html" title="Opens this program in the Try it page">Run</a></div>
 <pre><code class="language-text">0: Mon
 1: Tue
 2: Wed
@@ -311,7 +312,7 @@ Cy: 41
 <p><code>Dim days(2)</code> has three places, 0 to 2. A <code>Collection</code> and a <code>Dictionary</code> are objects: <code>New</code> makes one, and a dot reaches what it can do.</p>
 <h2 id="objects">Objects</h2>
 <p>A class describes a kind of object: what it holds, and what it can do. <code>New</code> makes one, and <code>Set</code> puts an object into a variable.</p>
-<pre><code class="language-vb">Option Explicit
+<div class="example"><pre><code class="language-vb">Option Explicit
 
 Class Counter
     Public Name As String
@@ -337,12 +338,12 @@ Sub Main()
     visits.Add 4
     Debug.Print visits.Name &amp; &quot;: &quot; &amp; visits.Total
 End Sub
-</code></pre>
+</code></pre><a class="try-button" href="../try/index.html" title="Opens this program in the Try it page">Run</a></div>
 <pre><code class="language-text">visits: 5
 </code></pre>
 <p><a href="classes.html">Classes and objects</a> goes on from here: properties, inheritance, interfaces and events.</p>
 <h2 id="when-something-goes-wrong">When something goes wrong</h2>
-<pre><code class="language-vb">Option Explicit
+<div class="example"><pre><code class="language-vb">Option Explicit
 
 Function Share(ByVal total As Double, ByVal people As Long) As Double
     On Error GoTo Failed
@@ -357,7 +358,7 @@ Sub Main()
     Debug.Print Share(90, 4)
     Debug.Print Share(90, 0)
 End Sub
-</code></pre>
+</code></pre><a class="try-button" href="../try/index.html" title="Opens this program in the Try it page">Run</a></div>
 <pre><code class="language-text">22.5
 Could not share: Division by zero
 0

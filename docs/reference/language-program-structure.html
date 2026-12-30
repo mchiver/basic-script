@@ -16,6 +16,7 @@
     <div class="container site-header-row">
       <a class="brand" href="../index.html"><img class="brand-mark" src="../images/mark.svg" alt="">BasicScript</a>
       <nav class="site-nav">
+        <a href="../try/index.html">Try it</a>
         <a href="../guide/getting-started.html">Guide</a>
         <a href="../reference/language.html" class="active">Reference</a>
         <a href="../samples/index.html">Samples</a>
@@ -152,11 +153,11 @@ Sub Main runs last; visits = 1
 </tr>
 </tbody></table></div>
 <p>Without <code>Option Explicit</code>, a name that was never declared becomes a Variant variable. If module-level code uses the name, it is a variable of the module, and the module&#39;s procedures see it too; if only a procedure uses it, it is local to that procedure. A misspelt variable is then a new, empty variable. A call to a procedure that does not exist is run-time error 35 when the call is reached.</p>
-<pre><code class="language-vb">Option Explicit
+<div class="example"><pre><code class="language-vb">Option Explicit
 
 Dim total As Long
 totl = total + 1
-</code></pre>
+</code></pre><a class="try-button" href="../try/index.html" title="Opens this program in the Try it page">Run</a></div>
 <pre><code class="language-text">Compile error at line 4: Variable not defined: totl
 </code></pre>
 <h2 id="source-text">Source text</h2>
@@ -168,11 +169,11 @@ totl = total + 1
 <li>The type characters of old BASIC (<code>name$</code>, <code>count%</code>, <code>total&amp;</code>, <code>Left$(...)</code>) are accepted and ignored. <code>Dim count%</code> declares a Variant, not an Integer.</li>
 <li>A name followed by a colon at the start of a line is a <a href="language-statements.html#goto-and-labels">label</a>, as in Visual Basic. So <code>Refresh: Refresh</code> is the label <code>Refresh</code> and one call, not two calls.</li>
 </ul>
-<pre><code class="language-vb">Dim message
+<div class="example"><pre><code class="language-vb">Dim message
 message = &quot;one&quot; &amp; _
           &quot; statement&quot;      &#39; continued over two lines
 Debug.Print message: Debug.Print UCASE(MESSAGE)
-</code></pre>
+</code></pre><a class="try-button" href="../try/index.html" title="Opens this program in the Try it page">Run</a></div>
 <pre><code class="language-text">one statement
 ONE STATEMENT
 </code></pre>

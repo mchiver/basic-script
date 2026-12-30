@@ -16,6 +16,7 @@
     <div class="container site-header-row">
       <a class="brand" href="../index.html"><img class="brand-mark" src="../images/mark.svg" alt="">BasicScript</a>
       <nav class="site-nav">
+        <a href="../try/index.html">Try it</a>
         <a href="../guide/getting-started.html" class="active">Guide</a>
         <a href="../reference/language.html">Reference</a>
         <a href="../samples/index.html">Samples</a>
@@ -67,7 +68,7 @@
 <figure class="shot"><img class="light-only" src="../images/form-invoice.png" alt="The sample forms/invoice: a table whose last column is worked out, with totals at the bottom"><img class="dark-only" src="../images/form-invoice-dark.png" alt="The sample forms/invoice: a table whose last column is worked out, with totals at the bottom"><figcaption>The sample forms/invoice: a table whose last column is worked out, with totals at the bottom</figcaption></figure>
 <h2 id="a-table">A table</h2>
 <p>A table&#39;s columns are written inside it, each a <code>TableColumn</code>.</p>
-<pre><code class="language-vb">Option Explicit
+<div class="example"><pre><code class="language-vb">Option Explicit
 
 Page Invoice
     Title = &quot;Invoice&quot;
@@ -114,7 +115,7 @@ Page Invoice
         lblSaid.Caption = tblLines.RowCount &amp; &quot; lines, &quot; &amp; Format(tblLines.TotalOf(&quot;colSum&quot;), &quot;0.00&quot;) &amp; &quot; in all&quot;
     End Sub
 End Page
-</code></pre>
+</code></pre><a class="try-button" href="../try/index.html" title="Opens this program in the Try it page">Run</a></div>
 <p>What a column says:</p>
 <ul>
 <li><strong><code>Kind</code></strong>: what its cells hold. <code>&quot;Text&quot;</code>, <code>&quot;Number&quot;</code>, <code>&quot;Money&quot;</code>, <code>&quot;Date&quot;</code>, <code>&quot;Check&quot;</code> (a tick box) or <code>&quot;Choice&quot;</code> (one of <code>Choices</code>).</li>
@@ -164,7 +165,7 @@ End Page
 <p>Sorting changes what is shown; row numbers stay. A person sorts with a click on a heading.</p>
 <h2 id="a-grid">A grid</h2>
 <p>A <code>Grid</code> has rows and columns by number, and <code>Headings</code>.</p>
-<pre><code class="language-vb">Option Explicit
+<div class="example"><pre><code class="language-vb">Option Explicit
 
 Page Costs
     Title = &quot;Costs&quot;
@@ -216,7 +217,7 @@ Page Costs
         Work
     End Sub
 End Page
-</code></pre>
+</code></pre><a class="try-button" href="../try/index.html" title="Opens this program in the Try it page">Run</a></div>
 <ul>
 <li><strong><code>Cells(row, column)</code></strong> reads and assigns a cell. A cell holds text, a number, a date, True or False, or nothing. What a person types that reads as a number or a date is one.</li>
 <li><strong><code>CellValidating(row, column)</code></strong> is raised for each cell a person changed. A script refuses the cell by saying what is wrong: <code>CellErrors(row, column) = &quot;...&quot;</code>. The cell is then marked.</li>

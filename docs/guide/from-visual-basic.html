@@ -16,6 +16,7 @@
     <div class="container site-header-row">
       <a class="brand" href="../index.html"><img class="brand-mark" src="../images/mark.svg" alt="">BasicScript</a>
       <nav class="site-nav">
+        <a href="../try/index.html">Try it</a>
         <a href="../guide/getting-started.html" class="active">Guide</a>
         <a href="../reference/language.html">Reference</a>
         <a href="../samples/index.html">Samples</a>
@@ -67,7 +68,7 @@
 <h2 id="if-you-know-visual-basic-5-or-6-or-vba">If you know Visual Basic 5 or 6, or VBA</h2>
 <p><strong>A program is plain text files.</strong> There is no project file, and there are no <code>.frm</code> or <code>.cls</code> files. A class is a <code>Class ... End Class</code> block in any file, and a form is a <code>Page</code> block. Statements may stand outside procedures, and run when the program is loaded.</p>
 <p><strong>A class has a constructor with arguments</strong>, and can inherit:</p>
-<pre><code class="language-vb">Option Explicit
+<div class="example"><pre><code class="language-vb">Option Explicit
 
 Class Animal
     Public Name As String
@@ -98,7 +99,7 @@ Sub Main()
     Set pet = New Dog(&quot;Rex&quot;)
     Debug.Print pet.Name &amp; &quot; says &quot; &amp; pet.Sound
 End Sub
-</code></pre>
+</code></pre><a class="try-button" href="../try/index.html" title="Opens this program in the Try it page">Run</a></div>
 <pre><code class="language-text">Rex says Woof
 </code></pre>
 <p><code>Class_Initialize</code> still works. There is no <code>Class_Terminate</code>: give the class a method that its owner calls when done.</p>
@@ -156,7 +157,7 @@ End Sub
 <p><code>MsgBox</code> and <code>InputBox</code> exist where the host provides them: they are the host&#39;s to show.</p>
 <h2 id="if-you-know-vbnet">If you know VB.NET</h2>
 <p>The statements are Visual Basic 5&#39;s, and that is where VB.NET habits fail.</p>
-<pre><code class="language-vb">Option Explicit
+<div class="example"><pre><code class="language-vb">Option Explicit
 
 Class Account
     Private money As Double
@@ -189,7 +190,7 @@ Sub Main()
 
     Debug.Print account.Balance &amp; &quot; and &quot; &amp; total &amp; &quot;, &quot; &amp; Len(&quot;text&quot;) &amp; &quot; characters&quot;
 End Sub
-</code></pre>
+</code></pre><a class="try-button" href="../try/index.html" title="Opens this program in the Try it page">Run</a></div>
 <pre><code class="language-text">Refused: A balance is not below zero
 50 and 8, 4 characters
 </code></pre>
@@ -208,10 +209,10 @@ End Sub
 <p>What works as you expect: <code>Class</code>, <code>Inherits</code>, <code>MustInherit</code>, <code>MustOverride</code>, <code>Overridable</code>, <code>Overrides</code>, <code>MyBase</code>, <code>Me</code>, <code>Interface</code>, <code>Sub New</code> with <code>MyBase.New</code>, <code>Protected</code>, <code>Event</code> and <code>RaiseEvent</code>, <code>TypeOf ... Is</code>, <code>Optional</code> parameters with defaults, <code>ParamArray</code>, <code>Enum</code>.</p>
 <h2 id="when-the-compiler-says-no">When the compiler says no</h2>
 <p>What is not supported is refused when the file is compiled, with a message that says so and often says what to use:</p>
-<pre><code class="language-vb">Sub Main()
+<div class="example"><pre><code class="language-vb">Sub Main()
     Dim count As Long = 5
 End Sub
-</code></pre>
+</code></pre><a class="try-button" href="../try/index.html" title="Opens this program in the Try it page">Run</a></div>
 <pre><code class="language-text">Main.bas:2:23: A variable cannot be given a value where it is declared; assign it on its own line
 </code></pre>
 <p>The table <a href="../reference/language-differences-from-visual-basic.html#not-supported">Not supported</a> lists each of them with its message.</p>

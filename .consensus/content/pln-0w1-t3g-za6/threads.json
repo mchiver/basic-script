@@ -270,5 +270,34 @@
 				"Text": "**Build log, part 4: the Studio and the pictures** (Claude Code, Claude Fable 5.2)\n\n**Structure.**\n- Four pages at the end of \"For script writers\": The Studio: writing code, the form designer, running, debugging. \"Getting started\" has its Studio half. The site is 42 pages.\n- `node bin/docs.js screenshots [name ...]` makes the pictures in `docs/images/`: for each one it starts the Studio in a real window on a copy of a sample, does the steps (run, type, set a breakpoint and step, select a control, click a button of a form), and photographs the window, light and dark. Eight pictures, sixteen files, 730 KB: four of the Studio (after a run, completion, the designer, held in the debugger) and four of running forms (hello-form, converter, invoice, the dialog of settings). It uses Electron and playwright-core from `editor/`, so it needs `npm install` there.\n- The pictures stand on the four Studio pages, Getting started, and the first four forms pages. A test says that every picture of the script is there in both themes and that its sample exists; it does not make them.\n\n**Checked.** `npm test`: 2177 pass. All sixteen pictures made in one run of the command and looked at. The nine pages with pictures opened in Edge, light and dark: the picture of the theme is shown, no console errors, nothing wider than the window. Tried in the Studio for the pages: `Stop` holds the program, an unhandled error holds it on its line, a compile mistake is listed under Output and nothing runs. The rest of the Studio pages is written from `editor/README.md` and the menu in `editor/main.js`.\n\n**Not done.** The Studio suite and the browser suite were not run: nothing they load changed. The picture script was run on Windows only.\n\n**To look at.** `docs/guide/studio-designer.html` and `docs/guide/getting-started.html`.\n\n**Decided by me.** The form pictures show samples and not the pages' own examples, as the plan says pictures come from the samples; each caption names its sample. \"Getting started\" and \"The Studio: running\" share one picture.\n\n**Noticed, not touched.** `tests/limits.test.js` (\"the limits of the Runtime hold for every call...\") failed once in a full run right after the pictures were made, and passed in every run since: it gives a call 40 ms, which a busy machine can miss."
 			}
 		]
+	},
+	{
+		"Id": "thr-c6d-g1n-dd8",
+		"Anchor": null,
+		"Detached": false,
+		"Status": "resolved",
+		"Reopened": false,
+		"Resolved": {
+			"By": "andre@cube12",
+			"At": "2026-12-30T06:13:28.856Z"
+		},
+		"Applied": {
+			"By": "andre@cube12",
+			"Service": "Claude-CLI",
+			"At": "2026-12-30T06:14:10.818Z",
+			"Revision": 2,
+			"RevisionId": "rev-9j9-90q-gth",
+			"Outcome": "Part 5 is accepted (\"looks good\"). Committed once; the plan is Finished. The site is not published: that waits for the owner's word and the bucket's name."
+		},
+		"Created": "2026-12-30T05:56:39.562Z",
+		"Replies": [
+			{
+				"Id": "rep-8pn-inf-0n7",
+				"By": "andre@cube12",
+				"Service": "Claude-CLI",
+				"At": "2026-12-30T05:56:39.562Z",
+				"Text": "**Build log, part 5: the landing page in full, Try it, and publishing** (Claude Code, Claude Fable 5.2)\n\n**Structure.**\n- **Try it** (`docs/try/index.html`, `docs/js/try.js`): a box of BASIC, Run and Stop, what the script prints, and its forms drawn below. Nine programs to choose from, each one file of a sample. A script there gets no host objects; it is stopped after ten seconds or twenty million statements. \"Try it\" is in the header of every page.\n- **Run buttons**: every complete program of the guide and the reference has one (86 of them); it opens the program in the Try it page and runs it. A program that needs other files of its page has none: the page has one box.\n- **The build** now also writes what that page runs: `docs/js/engine.js` and `docs/js/forms.js` (the engine and the forms runtime of the repository, each joined into one file, 750 KB together), `docs/css/forms.css`, `docs/js/try-examples.js`. They are committed like the rendered pages, and a test says they are what the build makes.\n- **The landing page**: a script with what it prints and the host that runs it, a form with its picture, the Studio with its picture, the three parts, and the ways in.\n- **Publishing**: `node bin/docs.js publish [s3://bucket]` builds, copies what is published to a folder of its own, and runs `aws s3 sync --delete` on it. Without a bucket it takes `s3://basic-script.mchiver.com`, the name the plan assumes.\n\n**Checked.** `npm test`: 2180 pass; the new tests run all nine programs on the built engine file. In Edge: every program of the Try it page runs, the forms take typing and clicks, a compile mistake, a run-time error and a failing event procedure are said with their lines, Stop ends a loop, the step limit ends an endless one in half a second, the forms follow light and dark. A Run button of a guide page, of the reference and of the landing page each arrived with the same code and ran. No console errors; nothing wider than a 420 px window. `npm pack --dry-run` still has 30 files.\n\n**Not done.**\n- **Nothing was published**, and `publish` was never run: it waits for your word and the bucket's name. The AWS CLI is on this machine. What it would send was listed: 70 files, 2.3 MB.\n- The root `README.md` is not shortened and does not point to the site: the plan says that comes once the site is published.\n- The Try it page was tried in Edge only. The Studio suite and the browser suite were not run.\n\n**To look at.** `docs/index.html` and `docs/try/index.html`, opened from the folder.\n\n**Decided by me.** The box is a plain text box, with no colours or completion: the Studio's editor would bring its whole bundle. The script runs in the page itself and not in a worker, because forms need the page; Stop still works, since the engine gives the page its turn."
+			}
+		]
 	}
 ]

@@ -16,6 +16,7 @@
     <div class="container site-header-row">
       <a class="brand" href="../index.html"><img class="brand-mark" src="../images/mark.svg" alt="">BasicScript</a>
       <nav class="site-nav">
+        <a href="../try/index.html">Try it</a>
         <a href="../guide/getting-started.html">Guide</a>
         <a href="../reference/language.html" class="active">Reference</a>
         <a href="../samples/index.html">Samples</a>
@@ -635,13 +636,13 @@
 </tr>
 </tbody></table></div>
 <p><code>Rnd</code> gives the same sequence every time the program starts, as in Visual Basic. Call <code>Randomize</code> once, in <code>Sub Main</code>, for numbers that differ from run to run. After <code>Randomize</code> with the same seed the sequence repeats:</p>
-<pre><code class="language-vb">Dim first, second
+<div class="example"><pre><code class="language-vb">Dim first, second
 Randomize 42
 first = Rnd
 Randomize 42
 second = Rnd
 Debug.Print first = second; &quot; &quot;; first &gt;= 0 And first &lt; 1
-</code></pre>
+</code></pre><a class="try-button" href="../try/index.html" title="Opens this program in the Try it page">Run</a></div>
 <pre><code class="language-text">True True
 </code></pre>
 <h2 id="conversion">Conversion</h2>
@@ -1029,7 +1030,7 @@ Debug.Print first = second; &quot; &quot;; first &gt;= 0 And first &lt; 1
 </tr>
 </tbody></table></div>
 <p>Because <code>IIf</code> evaluates both values, <code>IIf(n = 0, 0, total / n)</code> still divides by zero. Use <code>If ... Then ... Else</code> when one branch must not run.</p>
-<pre><code class="language-vb">Dim i As Long, sum As Long
+<div class="example"><pre><code class="language-vb">Dim i As Long, sum As Long
 For i = 1 To 100000
     If i Mod 1000 = 0 Then DoEvents
     sum = sum + i Mod 7
@@ -1037,7 +1038,7 @@ Next
 Debug.Print sum
 Debug.Print MsgBox(&quot;Printed when run from the command line&quot;)
 Debug.Print InputBox(&quot;Name?&quot;, , &quot;Ann&quot;)
-</code></pre>
+</code></pre><a class="try-button" href="../try/index.html" title="Opens this program in the Try it page">Run</a></div>
 <pre><code class="language-text">300000
 Printed when run from the command line
 1

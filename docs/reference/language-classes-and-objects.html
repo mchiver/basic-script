@@ -16,6 +16,7 @@
     <div class="container site-header-row">
       <a class="brand" href="../index.html"><img class="brand-mark" src="../images/mark.svg" alt="">BasicScript</a>
       <nav class="site-nav">
+        <a href="../try/index.html">Try it</a>
         <a href="../guide/getting-started.html">Guide</a>
         <a href="../reference/language.html" class="active">Reference</a>
         <a href="../samples/index.html">Samples</a>
@@ -51,7 +52,7 @@
 <h1 id="classes-and-objects">Classes and objects</h1>
 <p>Classes are written as in VB.NET (<code>Class ... End Class</code> in any script file, any number per file), with properties written as in Visual Basic 5 (<code>Property Get</code>, <code>Let</code>, <code>Set</code>).</p>
 <h2 id="a-class">A class</h2>
-<pre><code class="language-vb">Class Account
+<div class="example"><pre><code class="language-vb">Class Account
     Private mBalance As Currency            &#39; a field only the class can see
     Public Owner As String                  &#39; a public field
 
@@ -79,7 +80,7 @@ Set a = New Account(&quot;Ann&quot;, 10)
 a.Deposit 5.5
 Debug.Print a.Describe()
 Debug.Print TypeName(a); &quot; &quot;; TypeOf a Is Account
-</code></pre>
+</code></pre><a class="try-button" href="../try/index.html" title="Opens this program in the Try it page">Run</a></div>
 <pre><code class="language-text">Ann: 15.50
 Account True
 </code></pre>
@@ -163,7 +164,7 @@ End Class
 </tr>
 </tbody></table></div>
 <p>Each ends with <code>End Property</code>; <code>Exit Property</code> leaves early. Leave out <code>Let</code> and <code>Set</code> for a read-only property. VB.NET&#39;s <code>Property ... Get ... End Get</code> form is not supported.</p>
-<pre><code class="language-vb">Class Temperature
+<div class="example"><pre><code class="language-vb">Class Temperature
     Private mCelsius As Double
 
     Public Property Get Celsius() As Double
@@ -184,13 +185,13 @@ Dim t As New Temperature
 t.Celsius = 100
 Debug.Print t.Celsius; &quot; &quot;; t.Fahrenheit
 t.Celsius = -300
-</code></pre>
+</code></pre><a class="try-button" href="../try/index.html" title="Opens this program in the Try it page">Run</a></div>
 <pre><code class="language-text">100 212
 Error 5 at line 9: Below absolute zero
 </code></pre>
 <p>Assigning to a property that has no <code>Let</code> (<code>t.Fahrenheit = 1</code>) is a compile error when the variable has the class as its type, and error 438 otherwise.</p>
 <p><strong>Properties with parameters, and the default member.</strong> A property may take parameters: <code>grid.Cell(1, 2) = &quot;x&quot;</code>. One property or function of a class may be marked <code>Default</code>; then <code>obj(arguments)</code> means that member. It must take at least one parameter.</p>
-<pre><code class="language-vb">Class Grid
+<div class="example"><pre><code class="language-vb">Class Grid
     Private cells(1 To 3, 1 To 3) As String
 
     Public Default Property Get Cell(ByVal row As Long, ByVal col As Long) As String
@@ -206,7 +207,7 @@ Dim g As New Grid
 g.Cell(1, 2) = &quot;x&quot;
 g(2, 2) = &quot;y&quot;                   &#39; the default member
 Debug.Print g(1, 2) &amp; g.Cell(2, 2)
-</code></pre>
+</code></pre><a class="try-button" href="../try/index.html" title="Opens this program in the Try it page">Run</a></div>
 <pre><code class="language-text">xy
 </code></pre>
 <p>The default member is used only with an argument list. An object on its own where a value is needed (<code>Debug.Print g</code>, <code>s = &quot;&quot; &amp; g</code>) is error 438.</p>
@@ -222,7 +223,7 @@ Dim variable As New ClassName[(arguments)]
 </ol>
 <p>A class needs neither. <code>Class_Terminate</code> is a compile error: objects are discarded by JavaScript at a moment of its choosing, and no code runs then.</p>
 <p><code>Dim x As New Thing</code> creates the object where the declaration stands, once. A field declared <code>As New</code> gives every object of the class its own.</p>
-<pre><code class="language-vb">Class Basket
+<div class="example"><pre><code class="language-vb">Class Basket
     Private items As New Collection         &#39; each Basket gets its own Collection
     Public Label As String
 
@@ -246,13 +247,13 @@ End Class
 Dim a As New Basket, b As New Basket(&quot;Fruit&quot;)
 b.Add &quot;apple&quot;
 Debug.Print a.Label; &quot; &quot;; a.Count(); &quot; / &quot;; b.Label; &quot; &quot;; b.Count()
-</code></pre>
+</code></pre><a class="try-button" href="../try/index.html" title="Opens this program in the Try it page">Run</a></div>
 <pre><code class="language-text">(no label) 0 / Fruit 1
 </code></pre>
 <h2 id="typed-variables-and-early-binding">Typed variables and early binding</h2>
 <p>A variable declared with a class as its type starts as <code>Nothing</code> and accepts objects of that class and of classes derived from it. Anything else is error 13.</p>
 <p>Through such a variable, the compiler checks every member you use: a member the class does not have, or one that is not accessible, is a <strong>compile error</strong>. Through a variable declared <code>As Object</code>, or a Variant, members are looked up when the statement runs; a missing one is run-time error 438.</p>
-<pre><code class="language-vb">Class Dog
+<div class="example"><pre><code class="language-vb">Class Dog
     Public Sub Bark()
         Debug.Print &quot;Woof&quot;
     End Sub
@@ -263,11 +264,11 @@ Set typed = New Dog
 Set untyped = typed
 untyped.Bark
 untyped.Meow            &#39; found out when this line runs
-</code></pre>
+</code></pre><a class="try-button" href="../try/index.html" title="Opens this program in the Try it page">Run</a></div>
 <pre><code class="language-text">Woof
 Error 438 at line 11: Object doesn&#39;t support this property or method: Meow
 </code></pre>
-<pre><code class="language-vb">Class Dog
+<div class="example"><pre><code class="language-vb">Class Dog
     Public Sub Bark()
         Debug.Print &quot;Woof&quot;
     End Sub
@@ -277,7 +278,7 @@ Dim typed As Dog
 Set typed = New Dog
 typed.Bark
 typed.Meow              &#39; found out by the compiler: nothing runs
-</code></pre>
+</code></pre><a class="try-button" href="../try/index.html" title="Opens this program in the Try it page">Run</a></div>
 <pre><code class="language-text">Compile error at line 10: The class &#39;Dog&#39; has no member &#39;Meow&#39;
 </code></pre>
 <div class="table-wrap"><table>
@@ -314,7 +315,7 @@ typed.Meow              &#39; found out by the compiler: nothing runs
 </ul>
 <p>Calls are virtual: a call made through a base-class variable, or from the base class&#39;s own code, runs the override of the actual object. <code>MyBase.Member</code> calls the base class&#39;s version.</p>
 <p>A <code>MustInherit</code> class cannot be created with <code>New</code>. It may declare <code>MustOverride</code> members, which are a signature line with no body and no <code>End</code>; a class derived from it must override them all, or be <code>MustInherit</code> itself.</p>
-<pre><code class="language-vb">MustInherit Class Shape
+<div class="example"><pre><code class="language-vb">MustInherit Class Shape
     Public Name As String
 
     Public Sub New(ByVal name As String)
@@ -367,12 +368,12 @@ For Each item In shapes
     Set s = item
     Debug.Print s.Describe(); &quot;  (&quot;; TypeName(s); &quot;, a Shape: &quot;; TypeOf s Is Shape; &quot;)&quot;
 Next
-</code></pre>
+</code></pre><a class="try-button" href="../try/index.html" title="Opens this program in the Try it page">Run</a></div>
 <pre><code class="language-text">circle with area 3.14!  (Circle, a Shape: True)
 square with area 4.00  (Square, a Shape: True)
 </code></pre>
 <p><strong>Constructors chain.</strong> <code>MyBase.New arguments</code>, if present, is the first statement of <code>Sub New</code>. Without it, the base&#39;s <code>New</code> is called first with no arguments; if the base&#39;s <code>New</code> has required parameters, that is a compile error. The order when an object is created is: field defaults of all classes in the chain; <code>Class_Initialize</code> of each class, base first; then the bodies of <code>Sub New</code>, base first.</p>
-<pre><code class="language-vb">Class Base
+<div class="example"><pre><code class="language-vb">Class Base
     Private Sub Class_Initialize()
         Debug.Print &quot;Base initialize&quot;
     End Sub
@@ -393,7 +394,7 @@ Class Derived
 End Class
 
 Dim d As New Derived
-</code></pre>
+</code></pre><a class="try-button" href="../try/index.html" title="Opens this program in the Try it page">Run</a></div>
 <pre><code class="language-text">Base initialize
 Derived initialize
 Base New 5
@@ -402,7 +403,7 @@ Derived New
 <p>A variable of the base type sees only the base&#39;s members, even when it holds a derived object. Assign the object to a variable of the derived type, or to one declared <code>As Object</code>, to use the rest.</p>
 <h2 id="interfaces">Interfaces</h2>
 <p>An interface lists members without code. A class that <code>Implements</code> it promises to have them.</p>
-<pre><code class="language-vb">Interface IPriced
+<div class="example"><pre><code class="language-vb">Interface IPriced
     Function Price() As Currency
     Property Get Label() As String
 End Interface
@@ -442,7 +443,7 @@ Dim total As Currency
 total = Bill(New Book, New Coffee)
 Debug.Print &quot;Total: &quot;; total
 Debug.Print TypeOf New Book Is IPriced
-</code></pre>
+</code></pre><a class="try-button" href="../try/index.html" title="Opens this program in the Try it page">Run</a></div>
 <pre><code class="language-text">Book: 12.5
 Coffee: 3
 Total: 15.5
@@ -457,7 +458,7 @@ True
 </ul>
 <h2 id="events">Events</h2>
 <p>A class declares the events it can raise with <code>Event</code> and raises them with <code>RaiseEvent</code>. Code that wants to know declares a variable <code>WithEvents</code> and writes procedures named <code>variable_Event</code>.</p>
-<pre><code class="language-vb">Class Downloader
+<div class="example"><pre><code class="language-vb">Class Downloader
     Public Event Progress(ByVal percent As Long, ByRef cancel As Boolean)
     Public Event Done()
 
@@ -485,7 +486,7 @@ End Sub
 Set loader = New Downloader                      &#39; from here on the handlers are attached
 loader.Run
 Set loader = Nothing                             &#39; detached
-</code></pre>
+</code></pre><a class="try-button" href="../try/index.html" title="Opens this program in the Try it page">Run</a></div>
 <pre><code class="language-text">25%
 50%
 </code></pre>
@@ -553,7 +554,7 @@ Set loader = Nothing                             &#39; detached
 </tr>
 </tbody></table></div>
 <p>An item cannot be replaced in place (<code>c(1) = x</code> is an error): remove it and add the new one. There is no way to ask whether a key exists; use a <code>Dictionary</code> for that.</p>
-<pre><code class="language-vb">Dim c As New Collection, x
+<div class="example"><pre><code class="language-vb">Dim c As New Collection, x
 c.Add &quot;beta&quot;
 c.Add &quot;gamma&quot;, &quot;g&quot;
 c.Add &quot;alpha&quot;, before:=1
@@ -567,7 +568,7 @@ c.Remove 1
 c.Remove &quot;g&quot;
 Debug.Print c.Count; &quot; &quot;; c(1)
 Debug.Print c(&quot;missing&quot;)
-</code></pre>
+</code></pre><a class="try-button" href="../try/index.html" title="Opens this program in the Try it page">Run</a></div>
 <pre><code class="language-text">alpha beta gamma delta 
 4 beta gamma delta
 2 beta
@@ -620,7 +621,7 @@ Error 5 at line 14: Invalid procedure call or argument
 </tr>
 </tbody></table></div>
 <p>Keys are text or numbers. The number 1 and the text <code>&quot;1&quot;</code> are different keys.</p>
-<pre><code class="language-vb">Dim stock As New Dictionary, k
+<div class="example"><pre><code class="language-vb">Dim stock As New Dictionary, k
 stock(&quot;apples&quot;) = 3
 stock(&quot;pears&quot;) = 0
 stock.Add &quot;plums&quot;, 12
@@ -635,7 +636,7 @@ Debug.Print IsEmpty(stock(&quot;kiwis&quot;)); &quot; &quot;; stock.Count       
 Debug.Print Join(stock.Keys, &quot;,&quot;)
 stock.Remove &quot;kiwis&quot;
 stock.Add &quot;plums&quot;, 1
-</code></pre>
+</code></pre><a class="try-button" href="../try/index.html" title="Opens this program in the Try it page">Run</a></div>
 <pre><code class="language-text">apples=4 pears=0 plums=12 
 True False 3
 True 4

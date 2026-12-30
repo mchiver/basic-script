@@ -1,6 +1,7 @@
 /*
  * The website's page: the theme (light or dark, the system's unless the toggle was used,
- * remembered in the browser) and the lightbox a picture opens in. Loaded in the head, so
+ * remembered in the browser), the lightbox a picture opens in, and the Run buttons, which
+ * take the program above them to the Try it page. Loaded in the head, so
  * the theme is applied before the page is drawn.
  */
 'use strict';
@@ -65,6 +66,18 @@
     });
   }
 
+  /* A Run button sends the program it stands under to the Try it page, in the address. */
+  function runButtons() {
+    document.querySelectorAll('a.try-button').forEach(function (button) {
+      button.addEventListener('click', function (event) {
+        const program = button.parentNode.querySelector('pre code');
+        if (!program) return;
+        event.preventDefault();
+        window.location.href = button.href + '#code=' + encodeURIComponent(program.textContent.replace(/\n$/, ''));
+      });
+    });
+  }
+
   apply();
   media.addEventListener('change', apply);
 
@@ -73,6 +86,7 @@
       button.addEventListener('click', toggle);
     });
     lightbox();
+    runButtons();
   });
 
   window.BasicScriptSite = { toggle: toggle, isDark: isDark };

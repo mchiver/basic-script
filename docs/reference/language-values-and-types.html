@@ -16,6 +16,7 @@
     <div class="container site-header-row">
       <a class="brand" href="../index.html"><img class="brand-mark" src="../images/mark.svg" alt="">BasicScript</a>
       <nav class="site-nav">
+        <a href="../try/index.html">Try it</a>
         <a href="../guide/getting-started.html">Guide</a>
         <a href="../reference/language.html" class="active">Reference</a>
         <a href="../samples/index.html">Samples</a>
@@ -140,7 +141,7 @@
 </tbody></table></div>
 <p>Rounding to a whole number, here and everywhere else except <code>Format</code>, goes to the nearest; a value exactly half way goes to the even neighbour: 2.5 becomes 2 and 3.5 becomes 4.</p>
 <p>A value that cannot be converted to the type of the variable is error 13 (Type mismatch).</p>
-<pre><code class="language-vb">Dim count As Integer, price As Currency, name As String, done As Boolean
+<div class="example"><pre><code class="language-vb">Dim count As Integer, price As Currency, name As String, done As Boolean
 count = 2.5
 price = 1.23456
 name = 42
@@ -149,7 +150,7 @@ Debug.Print count; &quot; &quot;; price; &quot; &quot;; name &amp; &quot;!&quot;
 count = &quot;12&quot;            &#39; text that is a number converts
 Debug.Print count + 1
 count = 40000           &#39; too big for an Integer
-</code></pre>
+</code></pre><a class="try-button" href="../try/index.html" title="Opens this program in the Try it page">Run</a></div>
 <pre><code class="language-text">2 1.2346 42! True
 13
 Error 6 at line 9: Overflow
@@ -470,14 +471,14 @@ Error 6 at line 9: Overflow
 <li><strong><code>Null</code></strong> means &quot;no valid value&quot;. It passes through arithmetic and comparisons: anything plus <code>Null</code> is <code>Null</code>, and <code>Null = Null</code> is <code>Null</code>, not <code>True</code>. A <code>Null</code> condition counts as false. <code>&amp;</code> treats <code>Null</code> as <code>&quot;&quot;</code>. Assigning <code>Null</code> to a typed variable, or passing it to a built-in function that needs a value, is error 94 (Invalid use of Null). Test for it with <code>IsNull</code>.</li>
 <li><strong><code>Nothing</code></strong> is the object reference that refers to no object. Test for it with <code>Is Nothing</code>.</li>
 </ul>
-<pre><code class="language-vb">Dim v, answer
+<div class="example"><pre><code class="language-vb">Dim v, answer
 Debug.Print IsEmpty(v); &quot; &quot;; v + 1; &quot; [&quot;; v &amp; &quot;&quot;; &quot;]&quot;
 answer = Null
 Debug.Print IsNull(answer + 1); &quot; &quot;; IsNull(answer = Null); &quot; [&quot;; answer &amp; &quot;&quot;; &quot;]&quot;
 If answer = Null Then Debug.Print &quot;equal&quot; Else Debug.Print &quot;not equal, not even to itself&quot;
 Dim n As Long
 n = answer
-</code></pre>
+</code></pre><a class="try-button" href="../try/index.html" title="Opens this program in the Try it page">Run</a></div>
 <pre><code class="language-text">True 1 []
 True True []
 not equal, not even to itself
@@ -486,7 +487,7 @@ Error 94 at line 7: Invalid use of Null
 <p>Differs from Visual Basic: <code>Len(Null)</code>, <code>UCase(Null)</code> and the like are error 94 here; Visual Basic returns <code>Null</code>. The exceptions are listed with the <a href="language-built-in-functions.html">built-in functions</a>.</p>
 <h2 id="object-references-and-set">Object references and Set</h2>
 <p>Variables that hold objects are assigned with <code>Set</code>. Two variables can refer to the same object; <code>Is</code> tells whether they do.</p>
-<pre><code class="language-vb">Dim a As Collection, b As Object
+<div class="example"><pre><code class="language-vb">Dim a As Collection, b As Object
 Set a = New Collection
 Set b = a                   &#39; the same object, not a copy
 b.Add &quot;one&quot;
@@ -494,7 +495,7 @@ Debug.Print a.Count; &quot; &quot;; a Is b; &quot; &quot;; TypeName(b)
 Set b = Nothing
 Debug.Print b Is Nothing; &quot; &quot;; a Is Nothing
 Debug.Print b.Count         &#39; b refers to no object
-</code></pre>
+</code></pre><a class="try-button" href="../try/index.html" title="Opens this program in the Try it page">Run</a></div>
 <pre><code class="language-text">1 True Collection
 True False
 Error 91 at line 8: Object variable not set

@@ -28,7 +28,7 @@ End Sub
 
 [docs/reference/language.md](docs/reference/language.md) is the reference. Its examples are run by the tests.
 
-`docs/` is the website: a guide, the reference and the samples, as pages. `npm run docs` renders it.
+`docs/` is the website: a landing page, a page to try scripts in, a guide, the reference and the samples. `npm run docs` renders it.
 
 ## Taking it
 
@@ -189,8 +189,8 @@ The browser tests use Playwright (`npm install`, then `npx playwright install ch
 | `index.js` | The way in under Node. |
 | `forms/`, `forms.js` | The forms runtime: what a control is, the default palette of controls, and what draws a form in a place of a page, with its stylesheet `forms/forms.css`. A program that wants forms loads it beside the engine. `forms.js` is the way in under Node. Open `forms/gallery.html` in a browser to see every control. |
 | `bin/basic.js` | The command-line runner. |
-| `bin/docs.js` | Builds the website in `docs/`, and makes its pictures: `node bin/docs.js screenshots` starts the Studio on copies of samples and photographs it, light and dark (it needs `npm install` in `editor`). Not in the npm package. |
-| `docs/` | The website: the landing page `index.html`, `template.html`, the style and script, the pictures in `images/`, and every page rendered beside its markdown. |
+| `bin/docs.js` | Builds the website in `docs/` (the pages, and for the Try it page a copy of the engine and of the forms runtime in `docs/js/`), publishes it (`node bin/docs.js publish [s3://bucket]`, with the AWS CLI; the markdown, the template and `docs/specs/` stay behind), and makes its pictures: `node bin/docs.js screenshots` starts the Studio on copies of samples and photographs it, light and dark (it needs `npm install` in `editor`). Not in the npm package. |
+| `docs/` | The website: the landing page `index.html`, the Try it page `try/index.html` with `js/try.js`, `template.html`, the style and script, the pictures in `images/`, and every page rendered beside its markdown. |
 | `docs/guide/` | The guide. `pages.json` holds the order of its pages and the headings of their groups. The programs of its pages, JavaScript and BASIC, are run by `tests/guide.test.js`; those with forms are loaded and started. |
 | `docs/reference/language.md` | The language reference. On the website it is one page a chapter. |
 | `docs/reference/forms.md` | How a program turns forms on, and the palette. |

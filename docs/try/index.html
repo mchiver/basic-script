@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Try it - BasicScript</title>
+  <meta name="description" content="BasicScript: write a script and run it, here in the page.">
+  <link rel="icon" href="../images/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../css/bootstrap.min.css">
+  <link rel="stylesheet" href="../css/forms.css">
+  <link rel="stylesheet" href="../css/site.css">
+  <script src="../js/site.js"></script>
+</head>
+<body class="try-page">
+
+  <header class="site-header">
+    <div class="container site-header-row">
+      <a class="brand" href="../index.html"><img class="brand-mark" src="../images/mark.svg" alt="">BasicScript</a>
+      <nav class="site-nav">
+        <a href="index.html" class="active">Try it</a>
+        <a href="../guide/getting-started.html">Guide</a>
+        <a href="../reference/language.html">Reference</a>
+        <a href="../samples/index.html">Samples</a>
+        <a href="https://github.com/mchiver/basic-script">GitHub</a>
+        <button class="theme-toggle" type="button" data-theme-toggle title="light or dark"><span class="theme-sun" aria-hidden="true">&#9728;</span><span class="theme-moon" aria-hidden="true">&#9790;</span><span class="visually-hidden">Toggle the theme</span></button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container try-main">
+    <h1>Try it</h1>
+    <p class="try-lead">Write a script and run it, here in the page. The engine runs in your browser: nothing is sent anywhere. A script here has the language and the forms, and reaches nothing else.</p>
+
+    <div class="try-bar">
+      <label for="try-examples">A program to start from</label>
+      <select id="try-examples" class="form-select"></select>
+      <button id="try-run" type="button" class="btn btn-primary">Run</button>
+      <button id="try-stop" type="button" class="btn btn-outline-secondary" disabled>Stop</button>
+    </div>
+
+    <div class="try-panes">
+      <div class="try-pane">
+        <div class="try-pane-title">The script</div>
+        <textarea id="try-code" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="The script"></textarea>
+      </div>
+      <div class="try-pane">
+        <div class="try-pane-title">What it prints</div>
+        <pre id="try-output" aria-live="polite"></pre>
+        <div class="try-pane-title" id="try-forms-title" hidden>Its forms</div>
+        <div id="try-forms"></div>
+      </div>
+    </div>
+
+    <p class="try-note">A script is stopped after ten seconds or twenty million statements at a stretch. <code>Debug.Print</code> writes to the box at the right, and a form the script shows is drawn below it. Ctrl+Enter runs.</p>
+    <noscript><p class="try-note">This page needs JavaScript: the engine is written in it.</p></noscript>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container site-footer-row">
+      <span>BasicScript is free software under the MIT license.</span>
+      <nav>
+        <a href="../guide/getting-started.html">Guide</a>
+        <a href="../reference/language.html">Reference</a>
+        <a href="../samples/index.html">Samples</a>
+        <a href="https://github.com/mchiver/basic-script">Repository</a>
+      </nav>
+    </div>
+  </footer>
+
+  <script src="../js/engine.js"></script>
+  <script src="../js/forms.js"></script>
+  <script src="../js/try-examples.js"></script>
+  <script src="../js/try.js"></script>
+</body>
+</html>

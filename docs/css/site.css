@@ -585,3 +585,187 @@ figure.shot figcaption {
 .notfound .section-lead {
   margin: 0 auto 1.5rem;
 }
+
+
+/* --------------------------------------------------------------------- */
+/* A program with its Run button, and two things side by side */
+
+.example {
+  position: relative;
+}
+
+.try-button {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  line-height: 1;
+  text-decoration: none;
+  color: var(--site-accent);
+  background: var(--site-bg);
+  border: 1px solid var(--site-border);
+  border-radius: 6px;
+  padding: 0.35rem 0.6rem;
+}
+
+.try-button::before {
+  content: "\25B6";
+  font-size: 0.7em;
+  margin-right: 0.4em;
+}
+
+.try-button:hover {
+  border-color: var(--site-accent);
+}
+
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 1.5rem;
+  align-items: start;
+}
+
+.split pre {
+  margin: 0 0 1rem;
+  font-size: 0.9rem;
+}
+
+.split pre.tall {
+  max-height: 30rem;
+}
+
+.split-title {
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--site-muted);
+  margin-bottom: 0.4rem;
+}
+
+.split-more {
+  margin: 0.5rem 0 0;
+}
+
+.split figure.shot,
+#the-studio figure.shot {
+  margin: 0 0 1rem;
+}
+
+@media (max-width: 900px) {
+  .split { grid-template-columns: minmax(0, 1fr); }
+}
+
+
+/* --------------------------------------------------------------------- */
+/* The Try it page */
+
+.try-main {
+  padding-top: 2rem;
+  padding-bottom: 3rem;
+}
+
+.try-main h1 {
+  font-weight: 750;
+}
+
+.try-lead {
+  color: var(--site-muted);
+  max-width: 46em;
+}
+
+.try-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 1.25rem 0 1rem;
+}
+
+.try-bar label {
+  color: var(--site-muted);
+}
+
+.try-bar select {
+  width: auto;
+  max-width: 100%;
+  flex: 0 1 26rem;
+}
+
+.try-panes {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 1.25rem;
+  align-items: start;
+}
+
+.try-pane-title {
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--site-muted);
+  margin-bottom: 0.4rem;
+}
+
+#try-code,
+#try-output {
+  width: 100%;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--site-text);
+  background: var(--site-panel);
+  border: 1px solid var(--site-border);
+  border-radius: 8px;
+  padding: 0.9rem 1.1rem;
+}
+
+#try-code {
+  height: 34rem;
+  resize: vertical;
+  white-space: pre;
+  overflow: auto;
+  tab-size: 4;
+}
+
+#try-code:focus {
+  outline: 2px solid var(--site-accent);
+  outline-offset: -1px;
+}
+
+#try-output {
+  min-height: 8rem;
+  max-height: 34rem;
+  margin: 0 0 1rem;
+  white-space: pre-wrap;
+  overflow: auto;
+}
+
+.try-error {
+  color: #d6336c;
+}
+
+[data-bs-theme="dark"] .try-error {
+  color: #ff8fab;
+}
+
+.try-note {
+  color: var(--site-muted);
+}
+
+p.try-note {
+  margin-top: 1rem;
+  font-size: 0.95rem;
+}
+
+.try-form {
+  border: 1px solid var(--site-border);
+  border-radius: 8px;
+  overflow: auto;
+  margin-bottom: 1rem;
+}
+
+@media (max-width: 900px) {
+  .try-panes { grid-template-columns: minmax(0, 1fr); }
+  #try-code { height: 22rem; }
+}

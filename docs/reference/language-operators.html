@@ -16,6 +16,7 @@
     <div class="container site-header-row">
       <a class="brand" href="../index.html"><img class="brand-mark" src="../images/mark.svg" alt="">BasicScript</a>
       <nav class="site-nav">
+        <a href="../try/index.html">Try it</a>
         <a href="../guide/getting-started.html">Guide</a>
         <a href="../reference/language.html" class="active">Reference</a>
         <a href="../samples/index.html">Samples</a>
@@ -507,7 +508,7 @@
 <td><code>-1</code></td>
 </tr>
 </tbody></table></div>
-<pre><code class="language-vb">Dim list As Collection           &#39; Nothing so far
+<div class="example"><pre><code class="language-vb">Dim list As Collection           &#39; Nothing so far
 
 Function Safe() As Boolean
     If list Is Nothing Then Exit Function
@@ -516,7 +517,7 @@ End Function
 
 Debug.Print Safe()
 If Not list Is Nothing And list.Count &gt; 0 Then Debug.Print &quot;has items&quot;
-</code></pre>
+</code></pre><a class="try-button" href="../try/index.html" title="Opens this program in the Try it page">Run</a></div>
 <pre><code class="language-text">False
 Error 91 at line 9: Object variable not set
 </code></pre>

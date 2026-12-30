@@ -1,0 +1,1033 @@
+/*
+ * BasicScript forms: the look of the form and the controls of the default palette, as
+ * forms/view.js draws them. A page that shows forms links this file.
+ *
+ * Every rule is under .bs-form, the class of a form's element, so that the page around a
+ * form and the form do not restyle each other. The look is plain, and light or dark as the
+ * computer is set, or as data-theme="light" or "dark" on an element around the form says. The colours are the variables at the top: a page that wants another look
+ * sets them on .bs-form after this file.
+ */
+
+.bs-form {
+  --bs-gap: 12px;
+  --bs-radius: 6px;
+  --bs-text: #1c1e21;
+  --bs-muted: #667085;
+  --bs-back: #ffffff;
+  --bs-field: #ffffff;
+  --bs-line: #c9ced6;
+  --bs-focus: #2f6fed;
+  --bs-primary: #2f6fed;
+  --bs-secondary: #667085;
+  --bs-success: #1f8a4c;
+  --bs-danger: #d1383d;
+  --bs-warning: #c98a00;
+  --bs-info: #1287a8;
+  --bs-light: #eef0f3;
+  --bs-dark: #2b2f36;
+  --bs-on-colour: #ffffff;
+  --bs-on-light: #1c1e21;
+
+  color-scheme: light dark;
+  container-type: inline-size;
+  box-sizing: border-box;
+  padding: var(--bs-gap);
+  font: 14px/1.45 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  color: var(--bs-text);
+  background: var(--bs-back);
+  text-align: left;
+}
+
+@media (prefers-color-scheme: dark) {
+  .bs-form {
+    --bs-text: #e6e8eb;
+    --bs-muted: #9aa3b2;
+    --bs-back: #1e2025;
+    --bs-field: #2a2d34;
+    --bs-line: #4a4f5a;
+    --bs-focus: #7aa5ff;
+    --bs-primary: #4f86f7;
+    --bs-secondary: #7b8494;
+    --bs-success: #3aa869;
+    --bs-danger: #e2575b;
+    --bs-warning: #d9a021;
+    --bs-info: #2ea3c4;
+    --bs-light: #3a3e47;
+    --bs-dark: #111317;
+    --bs-on-light: #e6e8eb;
+  }
+}
+
+/* A page that has a theme of its own says so on the form's place or above it, and the computer's setting is not asked. */
+[data-theme="dark"] .bs-form {
+  color-scheme: dark;
+  --bs-text: #e6e8eb;
+  --bs-muted: #9aa3b2;
+  --bs-back: #1e2025;
+  --bs-field: #2a2d34;
+  --bs-line: #4a4f5a;
+  --bs-focus: #7aa5ff;
+  --bs-primary: #4f86f7;
+  --bs-secondary: #7b8494;
+  --bs-success: #3aa869;
+  --bs-danger: #e2575b;
+  --bs-warning: #d9a021;
+  --bs-info: #2ea3c4;
+  --bs-light: #3a3e47;
+  --bs-dark: #111317;
+  --bs-on-light: #e6e8eb;
+}
+
+[data-theme="light"] .bs-form {
+  color-scheme: light;
+  --bs-text: #1c1e21;
+  --bs-muted: #667085;
+  --bs-back: #ffffff;
+  --bs-field: #ffffff;
+  --bs-line: #c9ced6;
+  --bs-focus: #2f6fed;
+  --bs-primary: #2f6fed;
+  --bs-secondary: #667085;
+  --bs-success: #1f8a4c;
+  --bs-danger: #d1383d;
+  --bs-warning: #c98a00;
+  --bs-info: #1287a8;
+  --bs-light: #eef0f3;
+  --bs-dark: #2b2f36;
+  --bs-on-light: #1c1e21;
+}
+
+.bs-form *,
+.bs-form *::before,
+.bs-form *::after {
+  box-sizing: border-box;
+}
+
+.bs-form[hidden],
+.bs-form [hidden] {
+  display: none !important;
+}
+
+/* ---- The form and the containers ---- */
+
+.bs-form .bs-title {
+  margin: 0 0 var(--bs-gap);
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.bs-form .bs-body,
+.bs-form .bs-composite,
+.bs-form .bs-container,
+.bs-form .bs-column {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--bs-gap);
+  min-width: 0;
+}
+
+.bs-form .bs-panel.bs-boxed {
+  padding: var(--bs-gap);
+  border: 1px solid var(--bs-line);
+  border-radius: var(--bs-radius);
+}
+
+.bs-form .bs-caption {
+  margin-bottom: var(--bs-gap);
+  font-weight: 600;
+}
+
+.bs-form .bs-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--bs-gap);
+}
+
+.bs-form .bs-layout {
+  position: relative;
+  display: grid;
+  gap: var(--bs-gap);
+  align-items: start;
+  grid-auto-rows: auto;
+}
+
+.bs-form .bs-layout > .bs-control {
+  min-width: 0;
+}
+
+/* ---- Tabs and split panes ---- */
+
+.bs-form .bs-tabs {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.bs-form .bs-tab-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  border-bottom: 1px solid var(--bs-line);
+}
+
+.bs-form .bs-tab-caption {
+  display: flex;
+  align-items: center;
+  margin-bottom: -1px;
+  border: 1px solid transparent;
+  border-radius: var(--bs-radius) var(--bs-radius) 0 0;
+}
+
+.bs-form .bs-tab-caption.bs-front {
+  border-color: var(--bs-line);
+  border-bottom-color: var(--bs-back);
+  background: var(--bs-back);
+}
+
+.bs-form .bs-tab-button {
+  padding: 6px 12px;
+  border: 0;
+  border-radius: var(--bs-radius) var(--bs-radius) 0 0;
+  background: none;
+  color: var(--bs-muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.bs-form .bs-front > .bs-tab-button {
+  color: var(--bs-text);
+  font-weight: 600;
+}
+
+.bs-form .bs-tab-button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.bs-form .bs-tab-button:focus-visible,
+.bs-form .bs-split-divider:focus-visible {
+  outline: 2px solid var(--bs-focus);
+  outline-offset: -2px;
+}
+
+.bs-form .bs-tab-mark {
+  margin-left: 6px;
+  color: var(--bs-primary);
+  font-size: 10px;
+}
+
+.bs-form .bs-tab-close {
+  margin-left: -6px;
+  padding: 0 8px 0 0;
+  border: 0;
+  background: none;
+  color: var(--bs-muted);
+  font: inherit;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.bs-form .bs-tab-close:hover {
+  color: var(--bs-danger);
+}
+
+/* The sheets lie in one cell, one over the other, so that the tabs are as high as the highest of them. */
+.bs-form .bs-tab-sheets {
+  display: grid;
+  flex: 1 1 auto;
+  min-height: 0;
+  padding-top: var(--bs-gap);
+}
+
+.bs-form .bs-tab-sheet {
+  grid-area: 1 / 1;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--bs-gap);
+  min-width: 0;
+}
+
+.bs-form .bs-tab-sheet.bs-behind {
+  visibility: hidden;
+}
+
+.bs-form .bs-split {
+  display: flex;
+  min-width: 0;
+  min-height: 60px;
+}
+
+.bs-form .bs-split.bs-vertical {
+  flex-direction: column;
+}
+
+.bs-form .bs-split-panes {
+  display: contents;
+}
+
+.bs-form .bs-split-panes > .bs-control {
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+}
+
+.bs-form .bs-split-divider {
+  order: 1;
+  flex: 0 0 9px;
+  padding: 0 4px;
+  background: var(--bs-line);
+  background-clip: content-box;
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.bs-form .bs-split.bs-vertical > .bs-split-divider {
+  padding: 4px 0;
+  cursor: row-resize;
+}
+
+.bs-form .bs-split-divider:hover {
+  background-color: var(--bs-focus);
+}
+
+.bs-form .bs-layout > .bs-tabs,
+.bs-form .bs-layout > .bs-split,
+.bs-form .bs-layout > .bs-tree,
+.bs-form .bs-layout > .bs-properties {
+  align-self: stretch;
+}
+
+/* ---- Grid ---- */
+
+.bs-form .bs-grid {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--bs-line);
+  border-radius: var(--bs-radius);
+  background: var(--bs-field);
+  outline: 0;
+}
+
+.bs-form .bs-grid:focus-within {
+  border-color: var(--bs-focus);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--bs-focus) 35%, transparent);
+}
+
+.bs-form .bs-grid.bs-invalid {
+  border-color: var(--bs-danger);
+}
+
+.bs-form .bs-grid[aria-disabled] {
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+.bs-form .bs-grid-scroll {
+  overflow: auto;
+  cursor: default;
+  user-select: none;
+}
+
+.bs-form .bs-grid-inner {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+}
+
+.bs-form .bs-grid-line {
+  display: grid;
+  grid-template-columns: var(--bs-grid-columns);
+  height: var(--bs-grid-row);
+}
+
+.bs-form .bs-grid-body {
+  position: relative;
+  flex: none;
+}
+
+.bs-form .bs-grid-body > .bs-grid-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+}
+
+.bs-form .bs-grid-head,
+.bs-form .bs-grid-foot {
+  position: sticky;
+  z-index: 3;
+  flex: none;
+  font-weight: 600;
+}
+
+.bs-form .bs-grid-head {
+  top: 0;
+}
+
+/* The line of totals of a table stays at the bottom. */
+.bs-form .bs-grid-foot {
+  bottom: 0;
+  margin-top: auto;
+}
+
+.bs-form .bs-grid-line.bs-grid-none {
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+}
+
+.bs-form .bs-grid-cell {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  padding: 0 8px;
+  border-right: 1px solid var(--bs-line);
+  border-bottom: 1px solid var(--bs-line);
+  background: var(--bs-field);
+}
+
+.bs-form .bs-grid-head > .bs-grid-cell,
+.bs-form .bs-grid-foot > .bs-grid-cell {
+  background: var(--bs-light);
+  color: var(--bs-on-light);
+}
+
+.bs-form .bs-grid-foot > .bs-grid-cell {
+  border-top: 1px solid var(--bs-line);
+  border-bottom: 0;
+}
+
+.bs-form .bs-grid-right > .bs-grid-text {
+  text-align: right;
+}
+
+.bs-form .bs-grid-center {
+  justify-content: center;
+}
+
+.bs-form .bs-grid-center > .bs-grid-text {
+  text-align: center;
+}
+
+/* The mark of the column a table is sorted by. */
+.bs-form .bs-grid-sign {
+  flex: none;
+  margin-left: 4px;
+  font-size: 0.7em;
+}
+
+/* A tick box that is only a picture: the cell has the keyboard and tells a screen reader what it is. */
+.bs-form .bs-grid-check {
+  flex: none;
+  box-sizing: border-box;
+  width: 16px;
+  height: 16px;
+  border: 1px solid var(--bs-line);
+  border-radius: 3px;
+  background: var(--bs-field) center / contain no-repeat;
+}
+
+.bs-form .bs-grid-cell:not(.bs-grid-unticked):has(> .bs-grid-check) > .bs-grid-text {
+  display: none;
+}
+
+.bs-form .bs-grid-unticked > .bs-grid-check {
+  display: none;
+}
+
+.bs-form .bs-grid-check.bs-grid-ticked {
+  border-color: var(--bs-primary);
+  background-color: var(--bs-primary);
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3e%3cpath fill='none' stroke='%23fff' stroke-linecap='round' stroke-linejoin='round' stroke-width='3' d='m6 10 3 3 6-6'/%3e%3c/svg%3e");
+}
+
+/* The sign that a cell opens a list or a calendar, shown in the current cell. */
+.bs-form .bs-grid-open {
+  flex: none;
+  margin-left: 4px;
+  visibility: hidden;
+}
+
+.bs-form .bs-grid-current:not(.bs-grid-fixed) > .bs-grid-open {
+  visibility: visible;
+}
+
+.bs-form .bs-grid-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: pre;
+}
+
+.bs-form .bs-grid-fixed {
+  color: var(--bs-muted);
+}
+
+.bs-form .bs-grid-selected {
+  background: color-mix(in srgb, var(--bs-primary) 18%, var(--bs-field));
+}
+
+.bs-form .bs-grid-bad {
+  background: color-mix(in srgb, var(--bs-danger) 16%, var(--bs-field));
+  color: var(--bs-danger);
+}
+
+.bs-form .bs-grid-current {
+  z-index: 1;
+  box-shadow: inset 0 0 0 2px var(--bs-primary);
+}
+
+.bs-form .bs-grid-frozen {
+  position: sticky;
+  z-index: 2;
+}
+
+.bs-form .bs-grid-grip {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 6px;
+  height: 100%;
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.bs-form .bs-grid-editor {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  background: var(--bs-field);
+  box-shadow: inset 0 0 0 2px var(--bs-primary);
+}
+
+.bs-form .bs-grid-editor > input:not(.bs-grid-date),
+.bs-form .bs-grid-editor > select {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0 8px;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--bs-text);
+  font: inherit;
+  text-align: inherit;
+}
+
+.bs-form .bs-grid-editor > select > option {
+  background: var(--bs-field);
+  color: var(--bs-text);
+}
+
+.bs-form .bs-grid-right > .bs-grid-editor > input {
+  text-align: right;
+}
+
+.bs-form .bs-grid-calendar {
+  flex: none;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+/* Not seen, but it must have a place: the browser opens its calendar there. */
+.bs-form .bs-grid-editor > .bs-grid-date {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* In a cell of a Layout a grid is as high as the cell, whatever VisibleRows says. */
+.bs-form .bs-layout > .bs-grid-field {
+  align-self: stretch;
+  min-height: 0;
+}
+
+.bs-form .bs-layout > .bs-grid-field > .bs-grid {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.bs-form .bs-layout > .bs-grid-field > .bs-grid > .bs-grid-scroll {
+  flex: 1 1 0;
+  height: auto !important;
+  min-height: calc(3 * var(--bs-grid-row));
+}
+
+/* ---- Tree ---- */
+
+.bs-form .bs-tree {
+  min-width: 0;
+  min-height: 0;
+  padding: 4px 0;
+  overflow: auto;
+  border: 1px solid var(--bs-line);
+  border-radius: var(--bs-radius);
+  background: var(--bs-field);
+}
+
+.bs-form .bs-tree-item {
+  display: flex;
+  align-items: center;
+  padding: 2px 8px 2px 4px;
+  white-space: nowrap;
+  cursor: default;
+  user-select: none;
+}
+
+.bs-form .bs-tree-item[aria-selected="true"] {
+  background: color-mix(in srgb, var(--bs-primary) 20%, transparent);
+}
+
+.bs-form .bs-tree-item:focus-visible {
+  outline: 2px solid var(--bs-focus);
+  outline-offset: -2px;
+}
+
+.bs-form .bs-tree-arrow {
+  flex: none;
+  width: 16px;
+  color: var(--bs-muted);
+  line-height: 0;
+  text-align: center;
+}
+
+/* The arrow of a branch is drawn, not written, so that it is as large in every font: it points right, and down when the branch is open. */
+.bs-form .bs-tree-item[aria-expanded] > .bs-tree-arrow::before {
+  content: "";
+  display: inline-block;
+  border-style: solid;
+  border-color: transparent;
+}
+
+.bs-form .bs-tree-item[aria-expanded="false"] > .bs-tree-arrow::before {
+  border-width: 5px 0 5px 7px;
+  border-left-color: currentColor;
+}
+
+.bs-form .bs-tree-item[aria-expanded="true"] > .bs-tree-arrow::before {
+  border-width: 7px 5px 0 5px;
+  border-top-color: currentColor;
+}
+
+.bs-form .bs-tree.bs-disabled {
+  color: var(--bs-muted);
+}
+
+/* On a narrow form the columns of a Row, and the cells of a Layout that says Stack, go one below the other. */
+@container (max-width: 520px) {
+  .bs-form .bs-row > .bs-column {
+    flex: 1 1 100% !important;
+  }
+
+  .bs-form .bs-layout.bs-stack {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+/* ---- Text ---- */
+
+.bs-form .bs-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.bs-form .bs-text[data-style='heading'] {
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.bs-form .bs-text[data-style='subheading'] {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.bs-form .bs-text[data-style='muted'] {
+  color: var(--bs-muted);
+}
+
+/* ---- Inputs ---- */
+
+.bs-form .bs-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.bs-form .bs-label {
+  font-weight: 500;
+}
+
+.bs-form .bs-label.bs-required::after {
+  content: ' *';
+  color: var(--bs-danger);
+}
+
+.bs-form .bs-input {
+  width: 100%;
+  min-height: 32px;
+  margin: 0;
+  padding: 5px 8px;
+  border: 1px solid var(--bs-line);
+  border-radius: var(--bs-radius);
+  font: inherit;
+  color: var(--bs-text);
+  background: var(--bs-field);
+}
+
+.bs-form textarea.bs-input {
+  resize: vertical;
+}
+
+.bs-form select.bs-list[size] {
+  height: 100%;
+  min-height: 96px;
+  padding: 2px;
+}
+
+.bs-form .bs-number {
+  text-align: right;
+}
+
+.bs-form .bs-input::placeholder {
+  color: var(--bs-muted);
+}
+
+.bs-form .bs-input:read-only:not(select) {
+  background: var(--bs-light);
+}
+
+.bs-form .bs-input.bs-invalid {
+  border-color: var(--bs-danger);
+}
+
+.bs-form .bs-error {
+  font-size: 12.5px;
+  color: var(--bs-danger);
+}
+
+.bs-form .bs-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.bs-form .bs-check input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--bs-primary);
+}
+
+.bs-form .bs-disabled > .bs-check {
+  cursor: default;
+}
+
+.bs-form .bs-input:focus-visible,
+.bs-form .bs-button:focus-visible,
+.bs-form .bs-check input:focus-visible {
+  outline: 2px solid var(--bs-focus);
+  outline-offset: 1px;
+}
+
+.bs-form .bs-input:disabled,
+.bs-form .bs-button:disabled,
+.bs-form .bs-disabled > .bs-label,
+.bs-form .bs-disabled > .bs-check,
+.bs-form .bs-text.bs-disabled {
+  opacity: 0.55;
+}
+
+/* ---- Buttons ---- */
+
+.bs-form .bs-button {
+  --bs-colour: var(--bs-primary);
+  --bs-on: var(--bs-on-colour);
+  align-self: flex-start;
+  min-height: 32px;
+  margin: 0;
+  padding: 5px 14px;
+  border: 1px solid var(--bs-colour);
+  border-radius: var(--bs-radius);
+  font: inherit;
+  font-weight: 500;
+  color: var(--bs-on);
+  background: var(--bs-colour);
+  cursor: pointer;
+}
+
+.bs-form .bs-button:disabled {
+  cursor: default;
+}
+
+.bs-form .bs-button:hover:not(:disabled) {
+  filter: brightness(0.93);
+}
+
+.bs-form .bs-button:active:not(:disabled) {
+  filter: brightness(0.86);
+}
+
+.bs-form .bs-button[data-style$='secondary'] { --bs-colour: var(--bs-secondary); }
+.bs-form .bs-button[data-style$='success'] { --bs-colour: var(--bs-success); }
+.bs-form .bs-button[data-style$='danger'] { --bs-colour: var(--bs-danger); }
+.bs-form .bs-button[data-style$='warning'] { --bs-colour: var(--bs-warning); }
+.bs-form .bs-button[data-style$='info'] { --bs-colour: var(--bs-info); }
+.bs-form .bs-button[data-style$='light'] { --bs-colour: var(--bs-light); --bs-on: var(--bs-on-light); }
+.bs-form .bs-button[data-style$='dark'] { --bs-colour: var(--bs-dark); }
+
+.bs-form .bs-button[data-style^='outline-'] {
+  color: var(--bs-colour);
+  background: transparent;
+}
+
+.bs-form .bs-button[data-style='outline-light'],
+.bs-form .bs-button[data-style='outline-dark'] {
+  color: var(--bs-text);
+  border-color: var(--bs-line);
+}
+
+.bs-form .bs-button[data-style^='outline-']:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--bs-colour) 14%, transparent);
+  filter: none;
+}
+
+.bs-form .bs-button[data-style='link'] {
+  padding-left: 0;
+  padding-right: 0;
+  border-color: transparent;
+  color: var(--bs-primary);
+  background: transparent;
+  text-decoration: underline;
+}
+
+/* ---- Alerts ---- */
+
+.bs-form .bs-alert {
+  --bs-colour: var(--bs-info);
+  padding: 8px 12px;
+  border: 1px solid color-mix(in srgb, var(--bs-colour) 45%, transparent);
+  border-left-width: 4px;
+  border-left-color: var(--bs-colour);
+  border-radius: var(--bs-radius);
+  background: color-mix(in srgb, var(--bs-colour) 12%, transparent);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.bs-form .bs-alert[data-style='primary'] { --bs-colour: var(--bs-primary); }
+.bs-form .bs-alert[data-style='secondary'] { --bs-colour: var(--bs-secondary); }
+.bs-form .bs-alert[data-style='success'] { --bs-colour: var(--bs-success); }
+.bs-form .bs-alert[data-style='danger'] { --bs-colour: var(--bs-danger); }
+.bs-form .bs-alert[data-style='warning'] { --bs-colour: var(--bs-warning); }
+.bs-form .bs-alert[data-style='light'] { --bs-colour: var(--bs-line); }
+.bs-form .bs-alert[data-style='dark'] { --bs-colour: var(--bs-text); }
+
+/* ---- Property grid ---- */
+
+.bs-form .bs-properties {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  border: 1px solid var(--bs-line);
+  border-radius: var(--bs-radius);
+  background: var(--bs-field);
+  font-size: 0.875rem;
+}
+
+.bs-form .bs-properties-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+}
+
+.bs-form .bs-properties-group {
+  padding: 6px 8px 2px;
+  color: var(--bs-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.bs-form .bs-properties-none {
+  padding: 8px;
+  color: var(--bs-muted);
+}
+
+.bs-form .bs-property {
+  display: grid;
+  grid-template-columns: minmax(5rem, 40%) minmax(0, 1fr);
+  border-bottom: 1px solid color-mix(in srgb, var(--bs-line) 50%, transparent);
+}
+
+.bs-form .bs-property-name {
+  padding: 3px 8px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A property that is not at its usual value is written bold. */
+.bs-form .bs-property-set > .bs-property-name {
+  font-weight: 700;
+}
+
+.bs-form .bs-property-chosen > .bs-property-name {
+  background: color-mix(in srgb, var(--bs-primary) 20%, transparent);
+}
+
+.bs-form .bs-property-value {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  border-left: 1px solid color-mix(in srgb, var(--bs-line) 50%, transparent);
+}
+
+.bs-form .bs-property-value > input[type="text"],
+.bs-form .bs-property-value > textarea,
+.bs-form .bs-property-value > select,
+.bs-form .bs-property-text {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 1.6rem;
+  padding: 2px 6px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  resize: none;
+}
+
+.bs-form .bs-property-value > select > option {
+  background: var(--bs-field);
+  color: var(--bs-text);
+}
+
+/* A value that cannot be changed here. */
+.bs-form .bs-property-text {
+  overflow: hidden;
+  color: var(--bs-muted);
+  font-style: italic;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bs-form .bs-property-value > input[type="checkbox"] {
+  margin: 3px auto 3px 6px;
+}
+
+.bs-form .bs-property-value > :focus-visible {
+  outline: 2px solid var(--bs-focus);
+  outline-offset: -2px;
+}
+
+.bs-form .bs-property-reset {
+  flex: none;
+  padding: 0 6px;
+  border: 0;
+  background: none;
+  color: var(--bs-muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.bs-form .bs-property-reset:hover {
+  color: var(--bs-text);
+}
+
+/* The button that calls a method, at the end of its line. */
+.bs-form .bs-method-call {
+  flex: none;
+  margin: 2px 6px 2px auto;
+  padding: 0 8px;
+  border: 1px solid var(--bs-line);
+  border-radius: var(--bs-radius);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+.bs-form .bs-method-call:hover:not(:disabled) {
+  border-color: var(--bs-primary);
+}
+
+.bs-form .bs-method-call:disabled {
+  color: var(--bs-muted);
+  cursor: default;
+}
+
+.bs-form .bs-property-error {
+  flex: 1 0 100%;
+  padding: 0 6px 2px;
+  color: var(--bs-danger);
+  font-size: 0.8125rem;
+}
+
+.bs-form .bs-property-error:empty {
+  display: none;
+}
+
+.bs-form .bs-properties-about {
+  flex: none;
+  min-height: 3.5rem;
+  padding: 4px 8px;
+  border-top: 1px solid var(--bs-line);
+  color: var(--bs-muted);
+  font-size: 0.8125rem;
+}
+
+.bs-form .bs-properties.bs-disabled {
+  color: var(--bs-muted);
+}
+
+/* ---- What has no look of its own, and a form drawn for a designer ---- */
+
+.bs-form .bs-unknown {
+  padding: 8px 12px;
+  border: 1px dashed var(--bs-line);
+  border-radius: var(--bs-radius);
+  color: var(--bs-muted);
+}
+
+.bs-form.bs-design .bs-body:empty,
+.bs-form.bs-design .bs-row:empty,
+.bs-form.bs-design .bs-column:empty,
+.bs-form.bs-design .bs-composite:empty,
+.bs-form.bs-design .bs-layout:empty,
+.bs-form.bs-design .bs-tab-sheet:empty,
+.bs-form.bs-design .bs-tab-sheets:empty {
+  min-height: 32px;
+  border: 1px dashed var(--bs-line);
+  border-radius: var(--bs-radius);
+}
+
+/* A split pane has no line of its own; a designer shows where it is. */
+.bs-form.bs-design .bs-split {
+  outline: 1px dashed var(--bs-line);
+  outline-offset: -1px;
+}

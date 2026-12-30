@@ -16,6 +16,7 @@
     <div class="container site-header-row">
       <a class="brand" href="index.html"><img class="brand-mark" src="images/mark.svg" alt="">BasicScript</a>
       <nav class="site-nav">
+        <a href="try/index.html">Try it</a>
         <a href="guide/getting-started.html">Guide</a>
         <a href="reference/language.html">Reference</a>
         <a href="samples/index.html">Samples</a>
@@ -33,9 +34,18 @@
       <p class="hero-lead">BasicScript is a Visual Basic 5 style scripting language that runs inside a JavaScript program, in a browser or under Node. Your program is the host: it loads the scripts, calls their procedures, and decides what they may reach.</p>
       <div class="hero-buttons">
         <a class="btn btn-primary" href="guide/getting-started.html">Get started</a>
+        <a class="btn btn-outline-secondary" href="try/index.html">Try it in this page</a>
         <a class="btn btn-outline-secondary" href="reference/language.html">Read the reference</a>
       </div>
-      <pre><code>Option Explicit
+    </div>
+  </section>
+
+  <section class="section" id="a-script">
+    <div class="container">
+      <h2 class="section-title">A script</h2>
+      <p class="section-lead">The language of Visual Basic 5: procedures, classes, events, error handling, arrays, dates. A script sees the language and the objects its host hands it, and nothing else of JavaScript, the browser or Node.</p>
+      <div class="split">
+        <div class="example"><pre><code class="language-vb">Option Explicit
 
 Function Describe(ByVal degrees As Double) As String
     Select Case degrees
@@ -46,8 +56,103 @@ Function Describe(ByVal degrees As Double) As String
 End Function
 
 Sub Main()
-    Debug.Print "12.5 is " &amp; Describe(12.5)
-End Sub</code></pre>
+    Dim degrees As Variant
+    For Each degrees In Array(-4, 12.5, 21)
+        Debug.Print degrees &amp; " is " &amp; Describe(degrees)
+    Next
+End Sub
+</code></pre><a class="try-button" href="try/index.html" title="Opens this program in the Try it page">Run</a></div>
+        <div>
+          <div class="split-title">What it prints</div>
+          <pre><code>-4 is freezing
+12.5 is cool
+21 is warm</code></pre>
+          <div class="split-title">And the program that runs it</div>
+          <pre><code class="language-js">const BasicScript = require('@mchiver/basic-script');
+
+const runtime = new BasicScript.Runtime({
+  maxSteps: 1000000,
+  host: { print: (line) =&gt; console.log(line) }
+});
+runtime.load(BasicScript.compile(source, { name: 'hello.bas' }));
+await runtime.run();
+await runtime.call('Main', []);</code></pre>
+          <p class="split-more"><a href="guide/language-tour.html">The language in ten minutes</a> &middot; <a href="guide/smallest-host.html">The smallest host</a></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="a-form">
+    <div class="container">
+      <h2 class="section-title">A form</h2>
+      <p class="section-lead">A window is text too: a <code>Page</code> block says which controls it holds, and its procedures run when a person does something. The forms runtime draws it in a web page, or the Studio in a window.</p>
+      <div class="split">
+        <div class="example"><pre class="tall"><code class="language-vb">Option Explicit
+
+Page Hello
+    Title = "Hello"
+
+    TextBox txtName
+        Label = "Your name"
+        Placeholder = "Type it here"
+    End TextBox
+
+    Button btnGreet
+        Caption = "Greet"
+        Style = "primary"
+    End Button
+
+    Label lblGreeting
+        Caption = ""
+    End Label
+
+    Private greetings As Long
+
+    Sub Page_Load()
+        txtName.SetFocus
+    End Sub
+
+    Sub btnGreet_Click()
+        Greet
+    End Sub
+
+    Sub txtName_Enter()
+        Greet
+    End Sub
+
+    Private Sub Greet()
+        If Trim(txtName.Text) = "" Then
+            lblGreeting.Caption = "Hello! What is your name?"
+        Else
+            lblGreeting.Caption = "Hello, " &amp; Trim(txtName.Text) &amp; "!"
+        End If
+        greetings = greetings + 1
+        Title = "Hello (" &amp; greetings &amp; ")"
+        Debug.Print lblGreeting.Caption
+    End Sub
+End Page
+
+Sub Main()
+    Dim form As New Hello
+    form.Show
+End Sub
+</code></pre><a class="try-button" href="try/index.html" title="Opens this program in the Try it page">Run</a></div>
+        <div>
+          <div class="split-title">What it draws</div>
+          <figure class="shot"><img class="light-only" src="images/form-hello.png" alt="The form running, after a click on Greet"><img class="dark-only" src="images/form-hello-dark.png" alt="The form running, after a click on Greet"><figcaption>The sample forms/hello-form, running, after a click on Greet</figcaption></figure>
+          <p class="split-more"><a href="guide/first-form.html">A first form</a> &middot; <a href="reference/forms.html">Every control</a></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="the-studio">
+    <div class="container">
+      <h2 class="section-title">The Studio</h2>
+      <p class="section-lead">An editor that knows the language: completion, mistakes as you type, rename, a form designer whose forms are the text, and a debugger. A desktop application, and a library for a web page. It also opens on the scripts a running application holds.</p>
+      <figure class="shot"><img class="light-only" src="images/studio-designer.png" alt="The Studio with a form beside its code"><img class="dark-only" src="images/studio-designer-dark.png" alt="The Studio with a form beside its code"><figcaption>The Studio with the sample forms/to-do: the toolbox, the code, and the form drawn from it</figcaption></figure>
+      <p class="split-more"><a href="guide/studio-editing.html">Writing code</a> &middot; <a href="guide/studio-designer.html">The form designer</a> &middot; <a href="guide/studio-debugging.html">Debugging</a> &middot; <a href="guide/studio-on-your-scripts.html">On your application's scripts</a></p>
     </div>
   </section>
 
@@ -85,10 +190,16 @@ End Sub</code></pre>
           <p class="card-more"><a href="guide/getting-started.html">Getting started, in the guide.</a></p>
         </div>
         <div class="card-plain">
+          <span class="tag">Try</span>
+          <h3>In this page</h3>
+          <p>Write a script and run it in your browser, with nothing to install. The examples of the guide and the reference open there with their Run button.</p>
+          <p class="card-more"><a href="try/index.html">Try it.</a></p>
+        </div>
+        <div class="card-plain">
           <span class="tag">Read</span>
-          <h3>The reference</h3>
-          <p>What the language has and how it is written, with examples that the tests run. And the forms: how a program turns them on, and every control.</p>
-          <p class="card-more"><a href="reference/language.html">The language</a> &middot; <a href="reference/forms.html">Forms</a></p>
+          <h3>The guide and the reference</h3>
+          <p>The guide, for those who write scripts and for those who build an application that runs them. And the reference: what the language has and how it is written, with examples that the tests run. And the forms: how a program turns them on, and every control.</p>
+          <p class="card-more"><a href="guide/getting-started.html">The guide</a> &middot; <a href="reference/language.html">The language</a> &middot; <a href="reference/forms.html">Forms</a></p>
         </div>
         <div class="card-plain">
           <span class="tag">Look</span>
@@ -99,6 +210,8 @@ End Sub</code></pre>
       </div>
     </div>
   </section>
+
+  <div class="lightbox" id="lightbox" hidden><img alt=""><button type="button" class="lightbox-close" title="close">&times;</button></div>
 
   <footer class="site-footer">
     <div class="container site-footer-row">

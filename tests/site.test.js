@@ -126,6 +126,52 @@ test('a page whose source is gone is removed by the build', function () {
   assert.equal(fs.existsSync(stale), false);
 });
 
+test('the Try it page has the engine and the forms runtime of the repository, and they run', async function () {
+  assert.deepEqual(report.made, ['js/engine.js', 'js/forms.js', 'css/forms.css', 'js/try-examples.js']);
+  report.made.forEach(function (name) {
+    const committed = path.join(site.DOCS_FOLDER, name);
+    assert.ok(fs.existsSync(committed), 'docs/' + name + ' is there: run npm run docs');
+    assert.equal(fs.readFileSync(committed, 'utf8'), page(name), 'docs/' + name + ' is what the build makes: run npm run docs');
+  });
+  /* The two files as a page loads them: one after the other, with one global object. */
+  const vm = require('vm');
+  const sandbox = vm.createContext({ console: console, setTimeout: setTimeout, clearTimeout: clearTimeout });
+  vm.runInContext(page('js/engine.js'), sandbox);
+  vm.runInContext(page('js/forms.js'), sandbox);
+  vm.runInContext('var window = globalThis;' + page('js/try-examples.js'), sandbox);
+  const BasicScript = sandbox.BasicScript;
+  assert.equal(typeof BasicScript.forms.create, 'function');
+  assert.equal(sandbox.BasicScriptExamples.length, site.TRY_EXAMPLES.length);
+  for (const example of sandbox.BasicScriptExamples) {
+    const printed = [];
+    const runtime = BasicScript.forms.create().runtime({ maxSteps: 5000000, host: { print: function (line) { printed.push(line); } } });
+    runtime.load(BasicScript.compile(example.Code, { name: 'Program.bas' }));
+    await runtime.run();
+    await runtime.call('Main', []);
+    assert.ok(example.Title.indexOf('A form') === 0 || printed.length > 0, example.Title + ' prints');
+  }
+});
+
+test('a complete program has a Run button to the Try it page, and one that needs other files has none', function () {
+  const tour = page('guide/language-tour.html');
+  assert.match(tour, /<div class="example"><pre><code class="language-vb">[\s\S]*?<\/code><\/pre><a class="try-button" href="\.\.\/try\/index\.html"/);
+  const several = page('guide/forms-several.html');
+  assert.equal(several.split('class="try-button"').length - 1, 1, 'only the program that stands alone');
+  assert.match(page('reference/language-statements.html'), /class="try-button" href="\.\.\/try\/index\.html"/);
+  assert.match(page('try/index.html'), /<script src="\.\.\/js\/engine\.js"><\/script>\s*<script src="\.\.\/js\/forms\.js"><\/script>/);
+});
+
+test('what is published leaves out the sources, the template and the specifications', function () {
+  const files = site.publishedFiles(copy);
+  ['index.html', '404.html', 'try/index.html', 'js/engine.js', 'js/try.js', 'css/site.css', 'images/studio.png', 'guide/getting-started.html', 'reference/forms.html', 'samples/index.html'].forEach(function (name) {
+    assert.ok(files.indexOf(name) >= 0, name + ' is published');
+  });
+  files.forEach(function (name) {
+    assert.ok(!/\.md$/.test(name) && name.indexOf('specs/') !== 0 && name !== 'template.html' && name !== 'guide/pages.json', name + ' is not published');
+  });
+  assert.match(site.PUBLISH_BUCKET, /^s3:\/\//);
+});
+
 test('every picture the picture script makes is in docs/images, light and dark, and a sample is behind it', function () {
   site.PICTURES.forEach(function (picture) {
     assert.ok(fs.existsSync(path.join(__dirname, '..', 'samples', picture.Sample, picture.File)), picture.Name + ': samples/' + picture.Sample + '/' + picture.File);

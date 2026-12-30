@@ -16,6 +16,7 @@
     <div class="container site-header-row">
       <a class="brand" href="../index.html"><img class="brand-mark" src="../images/mark.svg" alt="">BasicScript</a>
       <nav class="site-nav">
+        <a href="../try/index.html">Try it</a>
         <a href="../guide/getting-started.html">Guide</a>
         <a href="../reference/language.html" class="active">Reference</a>
         <a href="../samples/index.html">Samples</a>
@@ -66,7 +67,7 @@ End Function
 <li>There is no <code>Return</code> statement. Use <code>Exit Function</code> or <code>Exit Sub</code> to leave early.</li>
 <li>A function cannot be declared to return a typed array (<code>As Long()</code>). Leave the type out: a Variant can hold an array.</li>
 </ul>
-<pre><code class="language-vb">Function Countdown(ByVal n As Long) As String
+<div class="example"><pre><code class="language-vb">Function Countdown(ByVal n As Long) As String
     If n = 0 Then
         Countdown = &quot;go&quot;
         Exit Function
@@ -81,7 +82,7 @@ End Function
 
 Debug.Print Countdown(3)
 Debug.Print Halves(7)(0); &quot; and &quot;; Halves(7)(1)
-</code></pre>
+</code></pre><a class="try-button" href="../try/index.html" title="Opens this program in the Try it page">Run</a></div>
 <pre><code class="language-text">3 2 1 go
 3 and 4
 </code></pre>
@@ -107,7 +108,7 @@ Debug.Print Halves(7)(0); &quot; and &quot;; Halves(7)(1)
 </tr>
 </tbody></table></div>
 <p><strong>Parentheses around a single argument of a statement call are not part of the call.</strong> They belong to the argument, turn it into an expression, and so pass it by value:</p>
-<pre><code class="language-vb">Sub Increase(n)
+<div class="example"><pre><code class="language-vb">Sub Increase(n)
     n = n + 1
 End Sub
 
@@ -118,7 +119,7 @@ Increase (count)
 Debug.Print count          &#39; not changed: (count) is an expression
 Call Increase(count)
 Debug.Print count          &#39; changed
-</code></pre>
+</code></pre><a class="try-button" href="../try/index.html" title="Opens this program in the Try it page">Run</a></div>
 <pre><code class="language-text">1
 1
 2
@@ -156,7 +157,7 @@ ParamArray name()
 </tr>
 </tbody></table></div>
 <p>The last row differs from Visual Basic, which refuses such a call at compile time. A parameter with no type (or <code>As Variant</code>) binds to a variable of any type; what is assigned through it is converted to the type of that variable.</p>
-<pre><code class="language-vb">Sub AddOne(n)                   &#39; ByRef, no type
+<div class="example"><pre><code class="language-vb">Sub AddOne(n)                   &#39; ByRef, no type
     n = n + 1
 End Sub
 
@@ -175,12 +176,12 @@ AddOne small:       Debug.Print small;          &#39; untyped parameter: any var
 AddOneLong small:   Debug.Print small;          &#39; Integer to a Long parameter: a copy
 AddOneCopy whole:   Debug.Print whole;          &#39; ByVal: a copy
 AddOne whole + 0:   Debug.Print whole           &#39; an expression: a copy
-</code></pre>
+</code></pre><a class="try-button" href="../try/index.html" title="Opens this program in the Try it page">Run</a></div>
 <pre><code class="language-text">111111
 </code></pre>
 <p>Arguments are converted to the declared type of the parameter. An argument that does not convert is error 13 at the call.</p>
 <p><strong>Arrays</strong> are passed by naming them. The parameter is written <code>name()</code> or left untyped. Passed <code>ByRef</code>, the procedure works on the caller&#39;s array and may <code>ReDim</code> a dynamic one.</p>
-<pre><code class="language-vb">Sub Fill(items(), ByVal count As Long)
+<div class="example"><pre><code class="language-vb">Sub Fill(items(), ByVal count As Long)
     Dim i As Long
     ReDim items(1 To count)
     For i = 1 To count
@@ -191,13 +192,13 @@ End Sub
 Dim squares()
 Fill squares, 4
 Debug.Print UBound(squares); &quot; &quot;; squares(4)
-</code></pre>
+</code></pre><a class="try-button" href="../try/index.html" title="Opens this program in the Try it page">Run</a></div>
 <pre><code class="language-text">4 16
 </code></pre>
 <h2 id="optional-parameters">Optional parameters</h2>
 <p>An <code>Optional</code> parameter may be left out of a call. It then has its default value, or, without one, the default of its type. Every parameter after an optional one must be optional too.</p>
 <p><code>IsMissing(p)</code> is <code>True</code> only for an optional parameter that has no type and no default, and was left out.</p>
-<pre><code class="language-vb">Function Describe(ByVal name As String, Optional ByVal age As Long, Optional ByVal city As String = &quot;nowhere&quot;, Optional nick)
+<div class="example"><pre><code class="language-vb">Function Describe(ByVal name As String, Optional ByVal age As Long, Optional ByVal city As String = &quot;nowhere&quot;, Optional nick)
     Describe = name &amp; &quot;, &quot; &amp; age &amp; &quot;, &quot; &amp; city
     If Not IsMissing(nick) Then Describe = Describe &amp; &quot;, known as &quot; &amp; nick
 End Function
@@ -206,7 +207,7 @@ Debug.Print Describe(&quot;Ann&quot;)
 Debug.Print Describe(&quot;Bob&quot;, 40)
 Debug.Print Describe(&quot;Cy&quot;, , &quot;Oslo&quot;)            &#39; skip one with an empty place
 Debug.Print Describe(&quot;Di&quot;, 25, &quot;Rome&quot;, &quot;D&quot;)
-</code></pre>
+</code></pre><a class="try-button" href="../try/index.html" title="Opens this program in the Try it page">Run</a></div>
 <pre><code class="language-text">Ann, 0, nowhere
 Bob, 40, nowhere
 Cy, 0, Oslo
@@ -214,7 +215,7 @@ Di, 25, Rome, known as D
 </code></pre>
 <h2 id="paramarray">ParamArray</h2>
 <p>A final <code>ParamArray name()</code> collects any number of extra arguments into a Variant array that starts at 0, whatever <code>Option Base</code> says. With no extra arguments the array is empty, and its <code>UBound</code> is -1. The elements are copies.</p>
-<pre><code class="language-vb">Function Total(ByVal label As String, ParamArray amounts())
+<div class="example"><pre><code class="language-vb">Function Total(ByVal label As String, ParamArray amounts())
     Dim a, sum As Double
     For Each a In amounts
         sum = sum + a
@@ -224,20 +225,20 @@ End Function
 
 Debug.Print Total(&quot;Sum&quot;, 1, 2, 3.5)
 Debug.Print Total(&quot;Nothing&quot;)
-</code></pre>
+</code></pre><a class="try-button" href="../try/index.html" title="Opens this program in the Try it page">Run</a></div>
 <pre><code class="language-text">Sum: 6.5 (3 items)
 Nothing: 0 (0 items)
 </code></pre>
 <h2 id="named-arguments">Named arguments</h2>
 <p>Arguments may be given by parameter name with <code>:=</code>, in any order. Positional arguments come first. Named arguments work for procedures and methods written in BASIC, and for <code>MsgBox</code> and <code>InputBox</code>; other built-in functions and objects of the host take positional arguments only.</p>
-<pre><code class="language-vb">Function Ratio(ByVal part As Double, ByVal whole As Double, Optional ByVal digits As Long = 2)
+<div class="example"><pre><code class="language-vb">Function Ratio(ByVal part As Double, ByVal whole As Double, Optional ByVal digits As Long = 2)
     Ratio = Round(part / whole, digits)
 End Function
 
 Debug.Print Ratio(whole:=3, part:=1)
 Debug.Print Ratio(1, 3, digits:=4)
 Debug.Print Ratio(1, hole:=3)
-</code></pre>
+</code></pre><a class="try-button" href="../try/index.html" title="Opens this program in the Try it page">Run</a></div>
 <pre><code class="language-text">0.33
 0.3333
 Error 448 at line 7: Named argument not found

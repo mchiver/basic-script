@@ -16,6 +16,7 @@
     <div class="container site-header-row">
       <a class="brand" href="../index.html"><img class="brand-mark" src="../images/mark.svg" alt="">BasicScript</a>
       <nav class="site-nav">
+        <a href="../try/index.html">Try it</a>
         <a href="../guide/getting-started.html" class="active">Guide</a>
         <a href="../reference/language.html">Reference</a>
         <a href="../samples/index.html">Samples</a>
@@ -66,7 +67,7 @@
 <p>An input is a control a person puts a value into: a text box, a number box, a date box, a tick box, a list. This page shows them, and how a form checks what was put in before it uses it.</p>
 <figure class="shot"><img class="light-only" src="../images/form-options.png" alt="The dialog of the sample forms/settings: a text box that must be filled and a number box, on the first of three tabs"><img class="dark-only" src="../images/form-options-dark.png" alt="The dialog of the sample forms/settings: a text box that must be filled and a number box, on the first of three tabs"><figcaption>The dialog of the sample forms/settings: a text box that must be filled and a number box, on the first of three tabs</figcaption></figure>
 <h2 id="the-inputs">The inputs</h2>
-<pre><code class="language-vb">Option Explicit
+<div class="example"><pre><code class="language-vb">Option Explicit
 
 Page Booking
     Title = &quot;Booking&quot;
@@ -124,7 +125,7 @@ Page Booking
         altSaid.Visible = True
     End Sub
 End Page
-</code></pre>
+</code></pre><a class="try-button" href="../try/index.html" title="Opens this program in the Try it page">Run</a></div>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -169,7 +170,7 @@ End Page
 <p>The items of a <code>ComboBox</code> and a <code>ListBox</code> are set in code: <code>List</code> takes an array, and <code>AddItem</code>, <code>RemoveItem</code> and <code>Clear</code> change it. <code>ListIndex</code> is the place of the chosen item, counted from 0, and -1 when nothing is chosen. <code>ListCount</code> is how many there are.</p>
 <h2 id="when-a-value-changes">When a value changes</h2>
 <p>Every input raises <code>Change</code> when a person changes it. That is the place to keep a form in step with itself:</p>
-<pre><code class="language-vb">Option Explicit
+<div class="example"><pre><code class="language-vb">Option Explicit
 
 Page Price
     Title = &quot;Price&quot;
@@ -205,7 +206,7 @@ Page Price
         Work
     End Sub
 End Page
-</code></pre>
+</code></pre><a class="try-button" href="../try/index.html" title="Opens this program in the Try it page">Run</a></div>
 <p>What a script assigns raises no <code>Change</code>: only what a person does.</p>
 <h2 id="checks-that-are-stated">Checks that are stated</h2>
 <p>Some checks are properties:</p>
@@ -216,7 +217,7 @@ End Page
 <p>An input is checked when a person leaves it after changing it. What is wrong is marked, and said beside the input.</p>
 <h2 id="checks-of-your-own">Checks of your own</h2>
 <p>For a rule of the program&#39;s own, write a procedure for the input&#39;s <code>Validating</code> event. It says what is wrong by setting the input&#39;s <code>Error</code>; an empty <code>Error</code> means the value is good.</p>
-<pre><code class="language-vb">Option Explicit
+<div class="example"><pre><code class="language-vb">Option Explicit
 
 Page SignUp
     Title = &quot;Sign up&quot;
@@ -251,7 +252,7 @@ Page SignUp
         lblSaid.Caption = &quot;Welcome, &quot; &amp; txtEmail.Text
     End Sub
 End Page
-</code></pre>
+</code></pre><a class="try-button" href="../try/index.html" title="Opens this program in the Try it page">Run</a></div>
 <h2 id="checking-the-whole-form">Checking the whole form</h2>
 <p><code>Validate()</code> of a form checks every input on it, the stated checks and your own, and goes to the first that is wrong. It gives back True when all is good. Call it before the form&#39;s values are used, as <code>btnOK_Click</code> does above. A container has <code>Validate()</code> too, for the inputs inside it.</p>
 <h2 id="other-properties-every-input-has">Other properties every input has</h2>

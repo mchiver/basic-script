@@ -1,5 +1,13 @@
 # Changes
 
+## 2026-12-30: Documentation, part 5: the landing page in full, Try it, and publishing (accepted, "looks good"; one commit; the plan is Finished)
+
+- **What:** the Try it page (`docs/try/index.html`, `docs/js/try.js`): a box of BASIC, Run and Stop, what the script prints and its forms, nine programs from the samples, no host objects, limits. A Run button under every complete program of the guide and the reference (86), which opens it there. The build also writes `docs/js/engine.js`, `docs/js/forms.js`, `docs/css/forms.css` and `docs/js/try-examples.js`. The landing page in full. `node bin/docs.js publish [s3://bucket]`: builds and sends the site with the AWS CLI, leaving out the markdown, the template and `docs/specs/`.
+- **Why:** the plan "Documentation", which this closes.
+- **How checked:** root `npm test` 2180 pass; the Try it page, the Run buttons and the landing page tried in Edge. Not run: the Studio suite, the browser suite, other browsers.
+- **Open:** the site was never published: `publish` waits for the owner's word and the bucket's name (the script assumes `s3://basic-script.mchiver.com`). After that the root `README.md` is to be shortened and to point to the site.
+- **Model:** Claude Fable 5.2 (`claude-fable-5-2`).
+
 ## 2026-12-30: Documentation, part 4: the Studio and the pictures (accepted; one commit titled after the plan and the part; the plan stays Working)
 
 - **What:** four guide pages on the Studio (writing code, the form designer, running, debugging) and the Studio half of "Getting started". `node bin/docs.js screenshots [name ...]` makes the pictures of `docs/images/`: it starts the Studio in a real window on a copy of a sample, does the steps of the picture, and photographs the window, light and dark (Electron and playwright-core from `editor/`). Eight pictures, sixteen files: four of the Studio, four of running forms. A test in `tests/site.test.js` says each is there in both themes. The site is 42 pages.

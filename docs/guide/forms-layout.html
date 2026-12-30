@@ -16,6 +16,7 @@
     <div class="container site-header-row">
       <a class="brand" href="../index.html"><img class="brand-mark" src="../images/mark.svg" alt="">BasicScript</a>
       <nav class="site-nav">
+        <a href="../try/index.html">Try it</a>
         <a href="../guide/getting-started.html" class="active">Guide</a>
         <a href="../reference/language.html">Reference</a>
         <a href="../samples/index.html">Samples</a>
@@ -67,7 +68,7 @@
 <figure class="shot"><img class="light-only" src="../images/form-converter.png" alt="The sample forms/converter, running: two inputs side by side in a row"><img class="dark-only" src="../images/form-converter-dark.png" alt="The sample forms/converter, running: two inputs side by side in a row"><figcaption>The sample forms/converter, running: two inputs side by side in a row</figcaption></figure>
 <h2 id="side-by-side-row-and-column">Side by side: Row and Column</h2>
 <p>A <code>Row</code> lays its <code>Column</code>s out side by side, and each column holds controls one below the other.</p>
-<pre><code class="language-vb">Option Explicit
+<div class="example"><pre><code class="language-vb">Option Explicit
 
 Page Person
     Title = &quot;Person&quot;
@@ -108,11 +109,11 @@ Page Person
         End Column
     End Row
 End Page
-</code></pre>
+</code></pre><a class="try-button" href="../try/index.html" title="Opens this program in the Try it page">Run</a></div>
 <p>A column&#39;s <code>Width</code> is in twelfths of the row: 8 and 4 share it two to one. Columns without a width share the space evenly. Two narrow columns, as for the buttons, leave the rest of the row empty.</p>
 <h2 id="in-a-box-panel">In a box: Panel</h2>
 <p>A <code>Panel</code> groups controls. With a <code>Caption</code> it is a box with a heading.</p>
-<pre><code class="language-vb">Option Explicit
+<div class="example"><pre><code class="language-vb">Option Explicit
 
 Page Order
     Title = &quot;Order&quot;
@@ -143,11 +144,11 @@ Page Order
         pnlPayment.Enabled = Not chkExpress.Value
     End Sub
 End Page
-</code></pre>
+</code></pre><a class="try-button" href="../try/index.html" title="Opens this program in the Try it page">Run</a></div>
 <p>A container&#39;s <code>Visible</code> and <code>Enabled</code> count for everything in it: the example switches the whole payment box off with one line.</p>
 <h2 id="in-cells-layout">In cells: Layout</h2>
 <p>A <code>Layout</code> is a grid of columns and rows, and each control in it says which cell it fills. Columns are lettered and rows numbered, as in a spreadsheet.</p>
-<pre><code class="language-vb">Option Explicit
+<div class="example"><pre><code class="language-vb">Option Explicit
 
 Page Converter
     Title = &quot;Converter&quot;
@@ -182,7 +183,7 @@ Page Converter
         lblResult.Caption = Format(nbxFrom.Value * 9 / 5 + 32, &quot;0.0&quot;)
     End Sub
 End Page
-</code></pre>
+</code></pre><a class="try-button" href="../try/index.html" title="Opens this program in the Try it page">Run</a></div>
 <ul>
 <li><strong><code>Columns</code> and <code>Rows</code></strong> give the sizes, separated by commas: a number of pixels, <code>auto</code> for as much as the content needs, a percentage, or <code>*</code> for a share of what is left (<code>2*</code> is two shares).</li>
 <li><strong><code>Cell</code></strong> is a cell (<code>&quot;B1&quot;</code>) or a range of them (<code>&quot;B2:C2&quot;</code>). A control that names none takes the next free cell.</li>
@@ -190,7 +191,7 @@ End Page
 </ul>
 <h2 id="one-behind-the-other-tabs">One behind the other: Tabs</h2>
 <p><code>Tabs</code> holds <code>Tab</code>s: sheets one behind the other, with a row of captions to choose from.</p>
-<pre><code class="language-vb">Option Explicit
+<div class="example"><pre><code class="language-vb">Option Explicit
 
 Page Options
     Title = &quot;Options&quot;
@@ -214,11 +215,11 @@ Page Options
         Title = &quot;Options: &quot; &amp; tabsMain.Current
     End Sub
 End Page
-</code></pre>
+</code></pre><a class="try-button" href="../try/index.html" title="Opens this program in the Try it page">Run</a></div>
 <p><code>Current</code> is the name of the tab in front, and a script sets it to bring a tab forward. A tab behind the others keeps what was typed in it.</p>
 <h2 id="two-panes-with-a-divider-splitpane">Two panes with a divider: SplitPane</h2>
 <p>A <code>SplitPane</code> holds two controls with a divider between them that a person can drag.</p>
-<pre><code class="language-vb">Option Explicit
+<div class="example"><pre><code class="language-vb">Option Explicit
 
 Page Explorer
     Title = &quot;Explorer&quot;
@@ -245,7 +246,7 @@ Page Explorer
         lblPath.Caption = path
     End Sub
 End Page
-</code></pre>
+</code></pre><a class="try-button" href="../try/index.html" title="Opens this program in the Try it page">Run</a></div>
 <p>To put several controls into one pane, put a container there, as the <code>Panel</code> on the right.</p>
 <h2 id="names">Names</h2>
 <p>Every control of a form is a member of the form, whatever holds it: <code>txtTown</code> in the first example is <code>txtTown</code> in code, not <code>rowWhere.colTown.txtTown</code>. So names are unique on a form.</p>

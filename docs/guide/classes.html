@@ -16,6 +16,7 @@
     <div class="container site-header-row">
       <a class="brand" href="../index.html"><img class="brand-mark" src="../images/mark.svg" alt="">BasicScript</a>
       <nav class="site-nav">
+        <a href="../try/index.html">Try it</a>
         <a href="../guide/getting-started.html" class="active">Guide</a>
         <a href="../reference/language.html">Reference</a>
         <a href="../samples/index.html">Samples</a>
@@ -65,7 +66,7 @@
 <h1 id="classes-and-objects">Classes and objects</h1>
 <p>A class describes a kind of object: what each one holds, and what it can do. This page goes from a first class to inheritance, interfaces and events. The syntax is VB.NET&#39;s; assigning and calling are Visual Basic&#39;s.</p>
 <h2 id="a-class">A class</h2>
-<pre><code class="language-vb">Option Explicit
+<div class="example"><pre><code class="language-vb">Option Explicit
 
 Class Account
     Public Owner As String              &#39; a field anyone may read and set
@@ -105,7 +106,7 @@ Sub Main()
     Debug.Print first.Balance
     Debug.Print second Is first
 End Sub
-</code></pre>
+</code></pre><a class="try-button" href="../try/index.html" title="Opens this program in the Try it page">Run</a></div>
 <pre><code class="language-text">Ann has 15.50
 Bob has 0.00
 115.5
@@ -119,7 +120,7 @@ True
 </ul>
 <h2 id="properties">Properties</h2>
 <p>A property looks like a field to those who use it, and runs code. <code>Property Get</code> reads it; <code>Property Let</code> assigns a value; <code>Property Set</code> assigns an object. One with only <code>Get</code> cannot be assigned.</p>
-<pre><code class="language-vb">Option Explicit
+<div class="example"><pre><code class="language-vb">Option Explicit
 
 Class Thermometer
     Private kelvin As Double
@@ -147,13 +148,13 @@ Sub Main()
     t.Celsius = -300
     Debug.Print Err.Description
 End Sub
-</code></pre>
+</code></pre><a class="try-button" href="../try/index.html" title="Opens this program in the Try it page">Run</a></div>
 <pre><code class="language-text">20 C is 68 F
 Nothing is colder than -273.15
 </code></pre>
 <h2 id="inheritance">Inheritance</h2>
 <p>A class can stand on another. It has everything the other has, adds to it, and may replace what the other marked <code>Overridable</code>.</p>
-<pre><code class="language-vb">Option Explicit
+<div class="example"><pre><code class="language-vb">Option Explicit
 
 MustInherit Class Shape
     Public Name As String
@@ -206,7 +207,7 @@ Sub Main()
     Next
     Debug.Print TypeName(shapes(1)) &amp; &quot;, a Shape: &quot; &amp; (TypeOf shapes(1) Is Shape)
 End Sub
-</code></pre>
+</code></pre><a class="try-button" href="../try/index.html" title="Opens this program in the Try it page">Run</a></div>
 <pre><code class="language-text">Circle of 3.14
 Square of 4.00, with four corners
 Circle, a Shape: True
@@ -219,7 +220,7 @@ Circle, a Shape: True
 </ul>
 <h2 id="interfaces">Interfaces</h2>
 <p>An interface is a list of members a class promises to have. A variable of the interface holds any object that keeps the promise.</p>
-<pre><code class="language-vb">Option Explicit
+<div class="example"><pre><code class="language-vb">Option Explicit
 
 Interface Printable
     Function Line() As String
@@ -250,14 +251,14 @@ End Sub
 Sub Main()
     PrintAll New Invoice, New Letter
 End Sub
-</code></pre>
+</code></pre><a class="try-button" href="../try/index.html" title="Opens this program in the Try it page">Run</a></div>
 <pre><code class="language-text">Invoice 17
 Dear Ann
 </code></pre>
 <p>A class implements an interface by having public members of its names. There is nothing to write on each member.</p>
 <h2 id="events">Events</h2>
 <p>An object can tell whoever listens that something happened, without knowing who listens. The class declares an <code>Event</code> and raises it; the listener declares a variable <code>WithEvents</code> and writes a procedure named after the variable and the event.</p>
-<pre><code class="language-vb">Option Explicit
+<div class="example"><pre><code class="language-vb">Option Explicit
 
 Class Stock
     Public Event RunningLow(ByVal item As String, ByVal left As Long)
@@ -285,13 +286,13 @@ Sub Main()
     shelf.Take &quot;tea&quot;, 4
     shelf.Take &quot;tea&quot;, 5
 End Sub
-</code></pre>
+</code></pre><a class="try-button" href="../try/index.html" title="Opens this program in the Try it page">Run</a></div>
 <pre><code class="language-text">Order more tea: only 3 left
 </code></pre>
 <p>The procedure runs inside the <code>RaiseEvent</code>, before the line after it. Objects the host hands a script raise events the same way, and a script hears them the same way.</p>
 <h2 id="enums">Enums</h2>
 <p>An <code>Enum</code> gives names to numbers that belong together.</p>
-<pre><code class="language-vb">Option Explicit
+<div class="example"><pre><code class="language-vb">Option Explicit
 
 Enum Level
     Low = 1
@@ -304,7 +305,7 @@ Sub Main()
     now = Level.Middle
     If now &gt; Level.Low Then Debug.Print &quot;Level &quot; &amp; now &amp; &quot; of &quot; &amp; Level.High
 End Sub
-</code></pre>
+</code></pre><a class="try-button" href="../try/index.html" title="Opens this program in the Try it page">Run</a></div>
 <pre><code class="language-text">Level 2 of 3
 </code></pre>
 <h2 id="where-to-go-from-here">Where to go from here</h2>

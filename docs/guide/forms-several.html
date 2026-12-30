@@ -16,6 +16,7 @@
     <div class="container site-header-row">
       <a class="brand" href="../index.html"><img class="brand-mark" src="../images/mark.svg" alt="">BasicScript</a>
       <nav class="site-nav">
+        <a href="../try/index.html">Try it</a>
         <a href="../guide/getting-started.html" class="active">Guide</a>
         <a href="../reference/language.html">Reference</a>
         <a href="../samples/index.html">Samples</a>
@@ -231,7 +232,7 @@ End Sub
 <p>The form uses <code>AddressBox</code> like any control: it writes it in its first part, calls its procedures, and hears its event as <code>addrHome_Changed</code>.</p>
 <h2 id="controls-added-while-the-program-runs">Controls added while the program runs</h2>
 <p>A form, and any container, can be given controls by code: <code>Add(type, name)</code> makes one, and <code>Remove name</code> takes it away. A control added this way is reached through the form, as <code>Me.lblNote</code>, since its name is not in the text.</p>
-<pre><code class="language-vb">Option Explicit
+<div class="example"><pre><code class="language-vb">Option Explicit
 
 Page Notes
     Title = &quot;Notes&quot;
@@ -251,7 +252,7 @@ Page Notes
         note.Caption = &quot;Note &quot; &amp; count
     End Sub
 End Page
-</code></pre>
+</code></pre><a class="try-button" href="../try/index.html" title="Opens this program in the Try it page">Run</a></div>
 <h2 id="where-to-go-from-here">Where to go from here</h2>
 <ul>
 <li><a href="../reference/forms.html">The forms reference</a> has every control.</li>

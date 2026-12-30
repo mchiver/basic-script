@@ -16,6 +16,7 @@
     <div class="container site-header-row">
       <a class="brand" href="../index.html"><img class="brand-mark" src="../images/mark.svg" alt="">BasicScript</a>
       <nav class="site-nav">
+        <a href="../try/index.html">Try it</a>
         <a href="../guide/getting-started.html" class="active">Guide</a>
         <a href="../reference/language.html">Reference</a>
         <a href="../samples/index.html">Samples</a>
@@ -65,7 +66,7 @@
 <h1 id="errors">Errors</h1>
 <p>When something goes wrong while a script runs, an error is raised: a number and a description. An error that nothing handles ends the program, and the host is told where. A script that expects trouble handles it with <code>On Error</code>.</p>
 <h2 id="an-error-that-nothing-handles">An error that nothing handles</h2>
-<pre><code class="language-vb">Option Explicit
+<div class="example"><pre><code class="language-vb">Option Explicit
 
 Sub Main()
     Dim parts As Variant
@@ -74,7 +75,7 @@ Sub Main()
     Debug.Print parts(5)
     Debug.Print &quot;never printed&quot;
 End Sub
-</code></pre>
+</code></pre><a class="try-button" href="../try/index.html" title="Opens this program in the Try it page">Run</a></div>
 <pre><code class="language-text">a
 Main.bas:7:5: runtime error 9: Subscript out of range
     at Main (Main.bas:7)
@@ -82,7 +83,7 @@ Main.bas:7:5: runtime error 9: Subscript out of range
 <p>The last two lines are what the command-line runner says of it: the file, the line and the column, the number and the description, and the procedures that were running. In the Studio the line is marked.</p>
 <h2 id="handling-an-error">Handling an error</h2>
 <p><code>On Error GoTo</code> names a place in the procedure where the program goes on when a line fails. <code>Err</code> says what happened.</p>
-<pre><code class="language-vb">Option Explicit
+<div class="example"><pre><code class="language-vb">Option Explicit
 
 Function ReadNumber(ByVal text As String) As Double
     On Error GoTo Failed
@@ -98,7 +99,7 @@ Sub Main()
     Debug.Print ReadNumber(&quot;12.5&quot;)
     Debug.Print ReadNumber(&quot;twelve&quot;)
 End Sub
-</code></pre>
+</code></pre><a class="try-button" href="../try/index.html" title="Opens this program in the Try it page">Run</a></div>
 <pre><code class="language-text">12.5
 &#39;twelve&#39; is no number (error 13: Type mismatch)
 0
@@ -110,7 +111,7 @@ End Sub
 </ul>
 <h2 id="going-on-after-an-error">Going on after an error</h2>
 <p>From a handler, <code>Resume Next</code> goes on with the line after the one that failed, and <code>Resume</code> tries the same line again.</p>
-<pre><code class="language-vb">Option Explicit
+<div class="example"><pre><code class="language-vb">Option Explicit
 
 Sub Main()
     Dim texts As Variant, text As Variant, total As Double, skipped As Long
@@ -127,12 +128,12 @@ Skip:
     skipped = skipped + 1
     Resume Next
 End Sub
-</code></pre>
+</code></pre><a class="try-button" href="../try/index.html" title="Opens this program in the Try it page">Run</a></div>
 <pre><code class="language-text">Total 12.5, skipped 2
 </code></pre>
 <h2 id="looking-instead-of-jumping">Looking instead of jumping</h2>
 <p><code>On Error Resume Next</code> lets every line that fails be passed over. The script then asks <code>Err.Number</code> where it matters. <code>On Error GoTo 0</code> ends it.</p>
-<pre><code class="language-vb">Option Explicit
+<div class="example"><pre><code class="language-vb">Option Explicit
 
 Sub Main()
     Dim ages As New Dictionary, age As Long
@@ -148,14 +149,14 @@ Sub Main()
 
     Debug.Print ages(&quot;Ann&quot;)
 End Sub
-</code></pre>
+</code></pre><a class="try-button" href="../try/index.html" title="Opens this program in the Try it page">Run</a></div>
 <pre><code class="language-text">Not added: This key is already associated with an element of this collection
 34
 </code></pre>
 <p>Keep such a stretch short. Between <code>On Error Resume Next</code> and <code>On Error GoTo 0</code> every failure is silent, also the ones you did not think of.</p>
 <h2 id="errors-of-your-own">Errors of your own</h2>
 <p><code>Err.Raise</code> raises an error. Give it a number and a description; whoever called the procedure handles it like any other.</p>
-<pre><code class="language-vb">Option Explicit
+<div class="example"><pre><code class="language-vb">Option Explicit
 
 Const NotEnough = 1001 + vbObjectError
 
@@ -189,7 +190,7 @@ Refused:
         Err.Raise Err.Number, Err.Source, Err.Description       &#39; not ours: pass it on
     End If
 End Sub
-</code></pre>
+</code></pre><a class="try-button" href="../try/index.html" title="Opens this program in the Try it page">Run</a></div>
 <pre><code class="language-text">Refused: Only 30 in the account (raised by Account)
 </code></pre>
 <p>Numbers above <code>vbObjectError</code> are free for a program&#39;s own errors. <a href="../reference/language-run-time-error-numbers.html">Run-time error numbers</a> lists the ones the language raises.</p>

@@ -16,6 +16,7 @@
     <div class="container site-header-row">
       <a class="brand" href="../index.html"><img class="brand-mark" src="../images/mark.svg" alt="">BasicScript</a>
       <nav class="site-nav">
+        <a href="../try/index.html">Try it</a>
         <a href="../guide/getting-started.html">Guide</a>
         <a href="../reference/language.html" class="active">Reference</a>
         <a href="../samples/index.html">Samples</a>
@@ -52,7 +53,7 @@
 <p>A run-time error has a number and a description (<a href="language-run-time-error-numbers.html">the numbers</a>). If nothing handles it, the script stops there. Handling is Visual Basic&#39;s <code>On Error</code>; there is no <code>Try ... Catch</code>.</p>
 <h2 id="on-error-goto">On Error GoTo</h2>
 <p><code>On Error GoTo label</code> names the place in the same procedure where execution continues when an error happens. The code there is the error handler. Put <code>Exit Sub</code> or <code>Exit Function</code> before the label, so that the normal path does not run into it.</p>
-<pre><code class="language-vb">Function ReadNumber(ByVal text As String) As Long
+<div class="example"><pre><code class="language-vb">Function ReadNumber(ByVal text As String) As Long
     On Error GoTo Failed
     ReadNumber = CLng(text)
     Exit Function
@@ -63,7 +64,7 @@ End Function
 
 Debug.Print ReadNumber(&quot;42&quot;)
 Debug.Print ReadNumber(&quot;forty-two&quot;)
-</code></pre>
+</code></pre><a class="try-button" href="../try/index.html" title="Opens this program in the Try it page">Run</a></div>
 <pre><code class="language-text">42
 Error 13 in line 3: Type mismatch
 -1
@@ -71,7 +72,7 @@ Error 13 in line 3: Type mismatch
 <p>An error that a procedure does not handle ends the procedure and becomes an error of the statement that called it, in the caller. So a handler also catches errors from everything its procedure calls.</p>
 <h2 id="on-error-resume-next">On Error Resume Next</h2>
 <p><code>On Error Resume Next</code> makes execution continue with the next statement after an error. Test <code>Err.Number</code> afterwards where it matters.</p>
-<pre><code class="language-vb">Sub Risky()
+<div class="example"><pre><code class="language-vb">Sub Risky()
     Debug.Print 1 / 0
 End Sub
 
@@ -87,18 +88,18 @@ Sub Main()
     n = CLng(&quot;twelve&quot;)
     Debug.Print &quot;not reached&quot;
 End Sub
-</code></pre>
+</code></pre><a class="try-button" href="../try/index.html" title="Opens this program in the Try it page">Run</a></div>
 <pre><code class="language-text">After Risky: 11 Division by zero
 Converted: 12
 Error 13 at line 14: Type mismatch
 </code></pre>
 <p>When the statement that fails is the first line of a block, &quot;the next statement&quot; is the first statement <strong>inside</strong> the block, as in Visual Basic. A failed <code>If</code> condition runs the <code>Then</code> part:</p>
-<pre><code class="language-vb">On Error Resume Next
+<div class="example"><pre><code class="language-vb">On Error Resume Next
 If CLng(&quot;x&quot;) &gt; 0 Then
     Debug.Print &quot;This runs, although the condition failed.&quot;
 End If
 Debug.Print Err.Number
-</code></pre>
+</code></pre><a class="try-button" href="../try/index.html" title="Opens this program in the Try it page">Run</a></div>
 <pre><code class="language-text">This runs, although the condition failed.
 13
 </code></pre>
@@ -153,7 +154,7 @@ Debug.Print Err.Number
 </tbody></table></div>
 <p>&quot;The statement that failed&quot; is the statement of this procedure, which may be a call to another procedure in which the error happened.</p>
 <p><code>Resume</code> when no error is being handled is error 20. That is what happens when <code>Exit Sub</code> is forgotten and the normal path runs into the handler.</p>
-<pre><code class="language-vb">Dim attempts As Long
+<div class="example"><pre><code class="language-vb">Dim attempts As Long
 
 Function Fetch() As String
     attempts = attempts + 1
@@ -174,7 +175,7 @@ Failed:
     If Err.Source = &quot;Fetch&quot; Then Resume
     Resume Next
 End Sub
-</code></pre>
+</code></pre><a class="try-button" href="../try/index.html" title="Opens this program in the Try it page">Run</a></div>
 <pre><code class="language-text">Failed: Server busy
 Failed: Server busy
 Got data after 3 attempts
@@ -218,7 +219,7 @@ The end
 <h2 id="raising-errors">Raising errors</h2>
 <p><code>Err.Raise</code> raises an error as if it had happened at that statement. The number is any <code>Long</code> except 0. For errors of your own, Visual Basic&#39;s convention is <code>vbObjectError</code> plus a number of your choosing, which cannot be mistaken for one of the engine&#39;s. Without a description the error gets the standard text for the number, or &quot;Application-defined or object-defined error&quot;.</p>
 <p><code>Error n</code> as a statement is the same as <code>Err.Raise n</code>.</p>
-<pre><code class="language-vb">Const ErrTooOld = vbObjectError + 100
+<div class="example"><pre><code class="language-vb">Const ErrTooOld = vbObjectError + 100
 
 Sub SetAge(ByVal age As Long)
     If age &gt; 150 Then Err.Raise ErrTooOld, &quot;SetAge&quot;, &quot;Nobody is &quot; &amp; age
@@ -237,7 +238,7 @@ Failed:
         Err.Raise Err.Number, Err.Source, Err.Description      &#39; not ours: pass it on
     End If
 End Sub
-</code></pre>
+</code></pre><a class="try-button" href="../try/index.html" title="Opens this program in the Try it page">Run</a></div>
 <pre><code class="language-text">Age set to 30
 SetAge refused: Nobody is 300
 </code></pre>

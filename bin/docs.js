@@ -4,6 +4,14 @@
  *
  *   node bin/docs.js build    renders the markdown into docs/template.html, copies Bootstrap,
  *                             and checks every link and image
+ *                             and makes what the Try it page runs: docs/js/engine.js and
+ *                             docs/js/forms.js (the engine and the forms runtime of this
+ *                             repository, each joined into one file), docs/css/forms.css,
+ *                             and docs/js/try-examples.js (the samples that page offers)
+ *   node bin/docs.js publish [s3://bucket]
+ *                             builds, and sends the site to the bucket with the AWS CLI and the
+ *                             machine's default profile; the markdown sources, the template and
+ *                             docs/specs/ stay behind
  *   node bin/docs.js screenshots [name ...]
  *                             makes the pictures of docs/images/ from the samples, in the Studio
  *                             in a real window, light and dark; with names, only those
@@ -16,6 +24,9 @@
  *   docs/reference/forms.md     the forms reference, one page
  *   samples/README.md           the samples page, docs/samples/index.html
  *
+ * A complete program of a page (a block marked "vb run" or "vb forms" that stands alone)
+ * gets a Run button, which opens it in the Try it page.
+ *
  * Each page is written beside its source, as .html. A link in the markdown to another source
  * becomes a link to its page; a link to anything else of the repository becomes a link to it
  * on GitHub. This file is not part of the npm package.
@@ -24,6 +35,7 @@
 
 const fs = require('fs');
 const os = require('os');
+const childProcess = require('child_process');
 const path = require('path');
 const marked = require('marked');
 
@@ -43,9 +55,34 @@ const RENDERED_FOLDERS = ['guide', 'reference', 'samples'];
 const LANGUAGE_SOURCE = 'docs/reference/language.md';
 const FORMS_SOURCE = 'docs/reference/forms.md';
 const SAMPLES_SOURCE = 'samples/README.md';
+const TRY_PAGE = 'try/index.html';
+
+/* Where the site is published, unless the command names another bucket. */
+const PUBLISH_BUCKET = 's3://basic-script.mchiver.com';
+
+/* What is in docs/ and is not part of the published site. */
+const NOT_PUBLISHED = [/\.md$/i, /^specs\//, /^template\.html$/, /^guide\/pages\.json$/];
+
+/* The programs the Try it page offers: each is one file of a sample. */
+const TRY_EXAMPLES = [
+  { Title: 'Hello: variables, loops, procedures', File: 'samples/language/hello/Hello.bas' },
+  { Title: 'Shapes: classes, inheritance, an interface', File: 'samples/language/shapes/Shapes.bas' },
+  { Title: 'Sorting: arrays, three sorts compared', File: 'samples/language/sorting/Sorting.bas' },
+  { Title: 'Life: an array of two dimensions', File: 'samples/language/life/Life.bas' },
+  { Title: 'A form: a text box, a button, a label', File: 'samples/forms/hello-form/Hello.bas' },
+  { Title: 'A form: a converter that checks what is typed', File: 'samples/forms/converter/Converter.bas' },
+  { Title: 'A form: a to-do list, with controls made as it runs', File: 'samples/forms/to-do/ToDo.bas' },
+  { Title: 'A form: an invoice in a table with a formula and totals', File: 'samples/forms/invoice/Invoice.bas' },
+  { Title: 'A form: a sheet of cells', File: 'samples/forms/sheet/Sheet.bas' }
+];
 
 
 /* ---- Small helpers ---- */
+
+/** Text as it stands inside a code block. */
+function escapeCode(text) {
+  return String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
 
 function escapeHtml(text) {
   return String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
@@ -220,6 +257,21 @@ function makeRenderer(page, site, problems) {
         return this.parser.parseInline(token.tokens) + '\n';
       }
       return '<p>' + this.parser.parseInline(token.tokens) + '</p>\n';
+    },
+    /*
+     * A complete program gets a Run button under it. One that needs other files of its page
+     * (with=), and in the reference one that is a file of several (file=), does not: the
+     * Try it page has one box.
+     */
+    code: function (token) {
+      const words = String(token.lang || '').split(/\s+/).filter(Boolean);
+      const isProgram = words[0] === 'vb' && (words.indexOf('run') > 0 || words.indexOf('forms') > 0);
+      const needsOthers = words.some(function (word) {
+        return word.indexOf('with=') === 0 || (page.section === 'reference' && word.indexOf('file=') === 0);
+      });
+      if (!isProgram || needsOthers) return false;
+      return '<div class="example"><pre><code class="language-vb">' + escapeCode(token.text.replace(/\n$/, '')) + '\n</code></pre>'
+        + '<a class="try-button" href="' + relativeHref(page.out, TRY_PAGE) + '" title="Opens this program in the Try it page">Run</a></div>\n';
     },
     image: function (token) {
       const alt = escapeHtml(token.text || '');
@@ -402,6 +454,31 @@ function checkLinks(folder) {
  * `options.folder` is the folder to build in place of docs/ (the test builds a copy).
  * Returns { pages: [file], problems: [text] }.
  */
+/** The files of a folder joined into one, as the engine's files are written to be. */
+function joined(folder, names) {
+  return names.map(function (name) { return fs.readFileSync(path.join(folder, name), 'utf8'); }).join('\n;\n');
+}
+
+/** What the Try it page runs: the engine and the forms runtime of this repository, and the samples it offers. */
+function writeTryFiles(folder) {
+  const engine = require(path.join(REPOSITORY_FOLDER, 'index.js'));
+  const forms = require(path.join(REPOSITORY_FOLDER, 'forms.js'));
+  const banner = '/* BasicScript ' + engine.version + ': ';
+  const made = ' of the repository, joined into one file by bin/docs.js. */\n';
+  fs.mkdirSync(path.join(folder, 'js'), { recursive: true });
+  fs.mkdirSync(path.join(folder, 'css'), { recursive: true });
+  fs.writeFileSync(path.join(folder, 'js', 'engine.js'), banner + 'the engine' + made + joined(engine.FOLDER, engine.FILES));
+  fs.writeFileSync(path.join(folder, 'js', 'forms.js'), banner + 'the forms runtime' + made + joined(forms.FOLDER, forms.FILES));
+  fs.copyFileSync(path.join(forms.FOLDER, 'forms.css'), path.join(folder, 'css', 'forms.css'));
+  const examples = TRY_EXAMPLES.map(function (example) {
+    const code = fs.readFileSync(path.join(REPOSITORY_FOLDER, example.File), 'utf8').replace(/\r\n/g, '\n');
+    return { Title: example.Title, Code: code };
+  });
+  fs.writeFileSync(path.join(folder, 'js', 'try-examples.js'),
+    '/* The programs the Try it page offers, from samples/, written by bin/docs.js. */\nwindow.BasicScriptExamples = ' + JSON.stringify(examples, null, 1) + ';\n');
+  return ['js/engine.js', 'js/forms.js', 'css/forms.css', 'js/try-examples.js'];
+}
+
 function build(options) {
   const folder = (options && options.folder) || DOCS_FOLDER;
   const problems = [];
@@ -444,8 +521,9 @@ function build(options) {
 
   fs.mkdirSync(path.join(folder, 'css'), { recursive: true });
   fs.copyFileSync(BOOTSTRAP_CSS, path.join(folder, 'css', 'bootstrap.min.css'));
+  const made = writeTryFiles(folder);
 
-  return { pages: written, problems: problems.concat(checkLinks(folder)) };
+  return { pages: written, made: made, problems: problems.concat(checkLinks(folder)) };
 }
 
 
@@ -682,6 +760,49 @@ async function screenshots(names) {
 }
 
 
+/* ---- Publishing ---- */
+
+/** Every file of the site as it is published, as paths from the folder. */
+function publishedFiles(folder) {
+  const found = [];
+  function walk(inside) {
+    fs.readdirSync(path.join(folder, inside), { withFileTypes: true }).forEach(function (entry) {
+      const name = inside ? inside + '/' + entry.name : entry.name;
+      if (entry.isDirectory()) {
+        walk(name);
+        return;
+      }
+      const isLeftOut = NOT_PUBLISHED.some(function (pattern) { return pattern.test(name); });
+      if (!isLeftOut) found.push(name);
+    });
+  }
+  walk('');
+  return found.sort();
+}
+
+/**
+ * Builds the site and sends it to a bucket: what is published is copied to a folder of its
+ * own, and the AWS CLI makes the bucket the same as that folder. Nothing of AWS is kept here.
+ */
+function publish(bucket) {
+  const report = build();
+  if (report.problems.length) throw new Error('not published: ' + report.problems.join('; '));
+  const staging = fs.mkdtempSync(path.join(os.tmpdir(), 'basic-site-'));
+  try {
+    const files = publishedFiles(DOCS_FOLDER);
+    files.forEach(function (name) {
+      fs.mkdirSync(path.dirname(path.join(staging, name)), { recursive: true });
+      fs.copyFileSync(path.join(DOCS_FOLDER, name), path.join(staging, name));
+    });
+    const result = childProcess.spawnSync('aws', ['s3', 'sync', staging, bucket || PUBLISH_BUCKET, '--delete'], { stdio: 'inherit', shell: true });
+    if (result.status !== 0) throw new Error('aws s3 sync ended with ' + result.status);
+    return files.length;
+  } finally {
+    fs.rmSync(staging, { recursive: true, force: true });
+  }
+}
+
+
 function main() {
   const command = process.argv[2];
   if (command === 'build') {
@@ -700,10 +821,19 @@ function main() {
     });
     return;
   }
-  console.log('usage: node bin/docs.js build | screenshots [name ...]');
+  if (command === 'publish') {
+    try {
+      console.log(publish(process.argv[3]) + ' files published to ' + (process.argv[3] || PUBLISH_BUCKET));
+    } catch (error) {
+      console.error(error.message);
+      process.exit(1);
+    }
+    return;
+  }
+  console.log('usage: node bin/docs.js build | screenshots [name ...] | publish [s3://bucket]');
   process.exit(command ? 1 : 0);
 }
 
 if (require.main === module) main();
 
-module.exports = { DOCS_FOLDER, REPOSITORY_URL, PICTURES, THEMES, build, checkLinks, screenshots, slug };
+module.exports = { DOCS_FOLDER, REPOSITORY_URL, PICTURES, PUBLISH_BUCKET, THEMES, TRY_EXAMPLES, build, checkLinks, publish, publishedFiles, screenshots, slug };

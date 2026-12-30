@@ -16,6 +16,7 @@
     <div class="container site-header-row">
       <a class="brand" href="../index.html"><img class="brand-mark" src="../images/mark.svg" alt="">BasicScript</a>
       <nav class="site-nav">
+        <a href="../try/index.html">Try it</a>
         <a href="../guide/getting-started.html" class="active">Guide</a>
         <a href="../reference/language.html">Reference</a>
         <a href="../samples/index.html">Samples</a>
@@ -66,7 +67,7 @@
 <p>A form is a window of a program: boxes to type into, buttons to click, and code that runs when a person does something. In BasicScript a form is written as text, in a <code>Page</code> block. This page writes one and runs it.</p>
 <h2 id="the-form">The form</h2>
 <p>Save this as <code>Hello.bas</code> in a folder of its own:</p>
-<pre><code class="language-vb">Option Explicit
+<div class="example"><pre><code class="language-vb">Option Explicit
 
 Page Hello
     Title = &quot;Hello&quot;
@@ -101,7 +102,7 @@ Sub Main()
     Dim form As New Hello
     form.Show
 End Sub
-</code></pre>
+</code></pre><a class="try-button" href="../try/index.html" title="Opens this program in the Try it page">Run</a></div>
 <h2 id="running-it">Running it</h2>
 <p>A program with forms needs something that draws them. Two things do:</p>
 <ul>

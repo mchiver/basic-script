@@ -16,6 +16,7 @@
     <div class="container site-header-row">
       <a class="brand" href="../index.html"><img class="brand-mark" src="../images/mark.svg" alt="">BasicScript</a>
       <nav class="site-nav">
+        <a href="../try/index.html">Try it</a>
         <a href="../guide/getting-started.html">Guide</a>
         <a href="../reference/language.html" class="active">Reference</a>
         <a href="../samples/index.html">Samples</a>
@@ -67,7 +68,7 @@ If condition Then statement [: statement] ... [Else statement [: statement] ...]
 </code></pre>
 <p>The second form is the single-line <code>If</code>: everything after <code>Then</code> up to <code>Else</code> or the end of the line belongs to it, colons included, and there is no <code>End If</code>.</p>
 <p>A condition is true when it is a non-zero number (so <code>True</code>, which is -1). <code>Null</code> counts as false. Text that is not a number is error 13.</p>
-<pre><code class="language-vb">Dim n
+<div class="example"><pre><code class="language-vb">Dim n
 n = 2
 If n = 1 Then
     Debug.Print &quot;one&quot;
@@ -80,7 +81,7 @@ End If
 If n = 2 Then Debug.Print &quot;a&quot;: Debug.Print &quot;b&quot;
 If n = 3 Then Debug.Print &quot;c&quot;: Debug.Print &quot;d&quot;          &#39; prints nothing: both belong to the If
 If n = 3 Then Debug.Print &quot;e&quot; Else Debug.Print &quot;f&quot;: Debug.Print &quot;g&quot;
-</code></pre>
+</code></pre><a class="try-button" href="../try/index.html" title="Opens this program in the Try it page">Run</a></div>
 <pre><code class="language-text">two
 a
 b
@@ -96,7 +97,7 @@ g
 End Select
 </code></pre>
 <p>Each <code>value</code> is an expression, a range <code>low To high</code>, or a comparison <code>Is &lt; expression</code> (with any comparison operator). The expression after <code>Select Case</code> is evaluated once. The first <code>Case</code> that matches runs, and only that one; there is no fall-through. If nothing matches and there is no <code>Case Else</code>, nothing runs.</p>
-<pre><code class="language-vb">Function Size(ByVal n As Long) As String
+<div class="example"><pre><code class="language-vb">Function Size(ByVal n As Long) As String
     Select Case n
         Case 1, 2, 3
             Size = &quot;small&quot;
@@ -116,7 +117,7 @@ Select Case &quot;pear&quot;
     Case &quot;a&quot; To &quot;m&quot;:      Debug.Print &quot;first half&quot;
     Case Else:            Debug.Print &quot;something else&quot;
 End Select
-</code></pre>
+</code></pre><a class="try-button" href="../try/index.html" title="Opens this program in the Try it page">Run</a></div>
 <pre><code class="language-text">small / medium, or ten / large / none
 fruit
 </code></pre>
@@ -132,7 +133,7 @@ Next [counter]
 <li><code>Exit For</code> leaves the loop at once.</li>
 <li>Write each <code>Next</code> on its own; <code>Next i, j</code> is not supported.</li>
 </ul>
-<pre><code class="language-vb">Dim i, last
+<div class="example"><pre><code class="language-vb">Dim i, last
 last = 3
 For i = 1 To last
     last = 10                &#39; too late: the loop runs to 3
@@ -148,7 +149,7 @@ Debug.Print &quot; then &quot;; i
 For i = 1 To 0
     Debug.Print &quot;never&quot;
 Next
-</code></pre>
+</code></pre><a class="try-button" href="../try/index.html" title="Opens this program in the Try it page">Run</a></div>
 <pre><code class="language-text">123 then 4
 1062 then -2
 </code></pre>
@@ -159,7 +160,7 @@ Next [element]
 </code></pre>
 <p><code>group</code> is an array, a <code>Collection</code> (its items), a <code>Dictionary</code> (its keys), or an object of the host that can be walked. The variable must be a Variant or declared <code>As Object</code>; any other type is a compile error.</p>
 <p>The variable receives a copy of each element. Assigning to it does not change the array.</p>
-<pre><code class="language-vb">Dim prices, p, d As New Dictionary, key
+<div class="example"><pre><code class="language-vb">Dim prices, p, d As New Dictionary, key
 prices = Array(10, 20, 30)
 For Each p In prices
     p = p * 2                &#39; changes p only
@@ -172,7 +173,7 @@ For Each key In d
     If key = &quot;one&quot; Then Exit For
 Next
 Debug.Print
-</code></pre>
+</code></pre><a class="try-button" href="../try/index.html" title="Opens this program in the Try it page">Run</a></div>
 <pre><code class="language-text">10 60
 one=1 
 </code></pre>
@@ -191,7 +192,7 @@ While condition
 Wend
 </code></pre>
 <p>A test after <code>Do</code> is made before each round; a test after <code>Loop</code> is made after each round, so the body runs at least once. <code>Do ... Loop</code> without a test runs until <code>Exit Do</code>. <code>While ... Wend</code> is the same as <code>Do While ... Loop</code> but has no <code>Exit</code>.</p>
-<pre><code class="language-vb">Dim n
+<div class="example"><pre><code class="language-vb">Dim n
 Do While n &lt; 3
     n = n + 1
 Loop
@@ -203,7 +204,7 @@ Do
     If n Mod 5 = 0 Then Exit Do
 Loop
 Debug.Print n
-</code></pre>
+</code></pre><a class="try-button" href="../try/index.html" title="Opens this program in the Try it page">Run</a></div>
 <pre><code class="language-text">25
 </code></pre>
 <p>A long loop does not freeze the host: the engine gives it a turn every few milliseconds. <code>DoEvents</code> is accepted and gives it a turn at once.</p>
@@ -231,24 +232,24 @@ Debug.Print n
 <p>Using one outside the block it belongs to is a compile error.</p>
 <h2 id="with">With</h2>
 <p><code>With object ... End With</code> lets you write <code>.Member</code> for members of that object. The object expression is evaluated once. <code>With</code> blocks nest; a <code>.Member</code> belongs to the innermost one.</p>
-<pre><code class="language-vb">Dim people As New Collection
+<div class="example"><pre><code class="language-vb">Dim people As New Collection
 With people
     .Add &quot;Ann&quot;
     .Add &quot;Bob&quot;
     Debug.Print .Count; &quot; &quot;; .Item(1)
 End With
-</code></pre>
+</code></pre><a class="try-button" href="../try/index.html" title="Opens this program in the Try it page">Run</a></div>
 <pre><code class="language-text">2 Ann
 </code></pre>
 <h2 id="goto-and-labels">GoTo and labels</h2>
 <p>A label is a name followed by a colon at the start of a line. <code>GoTo label</code> jumps to a label in the same procedure (or, in module-level code, in the module-level code of the same file). A <code>GoTo</code> to a label that is not there is a compile error; so is a label defined twice in one procedure.</p>
 <p>Labels are mostly used as the target of <a href="language-error-handling.html"><code>On Error GoTo</code></a>.</p>
-<pre><code class="language-vb">Dim tries
+<div class="example"><pre><code class="language-vb">Dim tries
 Again:
 tries = tries + 1
 If tries &lt; 3 Then GoTo Again
 Debug.Print tries
-</code></pre>
+</code></pre><a class="try-button" href="../try/index.html" title="Opens this program in the Try it page">Run</a></div>
 <pre><code class="language-text">3
 </code></pre>
 <p>Because a name with a colon at the start of a line is always a label, <code>Refresh: Refresh</code> is one label and one call. Line numbers, <code>GoSub</code>, <code>Return</code> and <code>On x GoTo</code> are not supported.</p>
@@ -270,13 +271,13 @@ object.method [argument [, argument] ...]
 <li><code>Debug.Print</code> alone writes an empty line.</li>
 </ul>
 <p>Differs from Visual Basic: numbers are not padded with spaces (<code>Debug.Print 1; 2</code> writes <code>12</code>), and <code>,</code> writes a tab rather than moving to a 14-column print zone. <code>Debug</code> has no other member; plain <code>Print</code> and <code>?</code> are not statements.</p>
-<pre><code class="language-vb">Debug.Print &quot;a&quot;; &quot;b&quot;; 1; 2
+<div class="example"><pre><code class="language-vb">Debug.Print &quot;a&quot;; &quot;b&quot;; 1; 2
 Debug.Print &quot;x = &quot;; 1.50; &quot;, done = &quot;; True; &quot;, on &quot;; #2026-12-14#
 Debug.Print &quot;one &quot;;
 Debug.Print &quot;line&quot;
 Debug.Print
 Debug.Print &quot;[&quot;; Null; &quot;][&quot;; Empty; &quot;]&quot;
-</code></pre>
+</code></pre><a class="try-button" href="../try/index.html" title="Opens this program in the Try it page">Run</a></div>
 <pre><code class="language-text">ab12
 x = 1.5, done = True, on 12/14/2026
 one line
@@ -285,7 +286,7 @@ one line
 </code></pre>
 <h2 id="end">End</h2>
 <p><code>End</code> on its own stops all script code that is under way: the procedure that is running, whatever called it, other procedures that are waiting (for a dialog, say), and module-level code that has not run yet. The program stays loaded, and later calls and events run their procedures as usual. It is seldom needed.</p>
-<pre><code class="language-vb">Sub Check(ByVal ok As Boolean)
+<div class="example"><pre><code class="language-vb">Sub Check(ByVal ok As Boolean)
     If Not ok Then
         Debug.Print &quot;stopping&quot;
         End
@@ -295,16 +296,16 @@ End Sub
 Check True
 Check False
 Debug.Print &quot;not reached&quot;
-</code></pre>
+</code></pre><a class="try-button" href="../try/index.html" title="Opens this program in the Try it page">Run</a></div>
 <pre><code class="language-text">stopping
 </code></pre>
 <p>A host that wants to know, for example to shut the engine down, gives <code>host.ended</code>. It is called once for each <code>End</code> that runs, with <code>{ runtime, run, script, line }</code>, before the call that ran it settles. That call still ends as if it had returned. <code>runtime</code> says which Runtime ran it, which matters when one host serves several (the editor runs unsaved text in a Runtime of its own).</p>
 <h2 id="stop">Stop</h2>
 <p><code>Stop</code> is a breakpoint written into the script. Under a debugger (the editor, or <code>runtime.debug</code>) it holds the script there, to be looked at and continued. Where there is nobody to debug it (no debugger, or the editor&#39;s Runner) it does nothing, so it does not end the program (a compiled Visual Basic program would).</p>
-<pre><code class="language-vb">Debug.Print &quot;before&quot;
+<div class="example"><pre><code class="language-vb">Debug.Print &quot;before&quot;
 Stop
 Debug.Print &quot;after&quot;
-</code></pre>
+</code></pre><a class="try-button" href="../try/index.html" title="Opens this program in the Try it page">Run</a></div>
 <pre><code class="language-text">before
 after
 </code></pre>

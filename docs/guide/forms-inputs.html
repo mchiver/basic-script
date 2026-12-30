@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Inputs and checks - BasicScript</title>
+  <meta name="description" content="BasicScript: Inputs and checks.">
+  <link rel="icon" href="../images/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../css/bootstrap.min.css">
+  <link rel="stylesheet" href="../css/site.css">
+  <script src="../js/site.js"></script>
+</head>
+<body class="guide-page">
+
+  <header class="site-header">
+    <div class="container site-header-row">
+      <a class="brand" href="../index.html"><img class="brand-mark" src="../images/mark.svg" alt="">BasicScript</a>
+      <nav class="site-nav">
+        <a href="../guide/getting-started.html" class="active">Guide</a>
+        <a href="../reference/language.html">Reference</a>
+        <a href="../samples/index.html">Samples</a>
+        <a href="https://github.com/mchiver/basic-script">GitHub</a>
+        <button class="theme-toggle" type="button" data-theme-toggle title="light or dark"><span class="theme-sun" aria-hidden="true">&#9728;</span><span class="theme-moon" aria-hidden="true">&#9790;</span><span class="visually-hidden">Toggle the theme</span></button>
+      </nav>
+    </div>
+  </header>
+
+  <div class="container guide-layout">
+    <aside class="guide-side">
+      <div class="guide-side-title">The guide</div>
+      <nav class="guide-nav">
+        <a class="guide-link" href="getting-started.html">Getting started</a>
+        <div class="guide-group">For script writers</div>
+        <a class="guide-link" href="language-tour.html">The language in ten minutes</a>
+        <a class="guide-link" href="from-visual-basic.html">Coming from Visual Basic</a>
+        <a class="guide-link" href="classes.html">Classes and objects</a>
+        <a class="guide-link" href="errors.html">Errors</a>
+        <a class="guide-link" href="first-form.html">A first form</a>
+        <a class="guide-link" href="forms-layout.html">Laying out a form</a>
+        <a class="guide-link active" href="forms-inputs.html">Inputs and checks</a>
+        <a class="guide-link" href="forms-tables.html">Tables and grids</a>
+        <a class="guide-link" href="forms-several.html">Several forms</a>
+        <div class="guide-group">For hosts</div>
+        <a class="guide-link" href="smallest-host.html">The smallest host</a>
+        <a class="guide-link" href="browser.html">In a browser</a>
+        <a class="guide-link" href="objects.html">Handing objects to scripts</a>
+        <a class="guide-link" href="events.html">Events</a>
+        <a class="guide-link" href="calling.html">Calling into scripts</a>
+        <a class="guide-link" href="limits.html">Limits and scripts that fail</a>
+        <a class="guide-link" href="gate.html">The gate</a>
+        <a class="guide-link" href="debugger.html">A debugger of your own</a>
+        <a class="guide-link" href="studio-on-your-scripts.html">Opening the Studio on your scripts</a>
+        <a class="guide-link" href="forms-in-your-page.html">Forms in your page</a>
+        <a class="guide-link" href="studio-in-your-page.html">The Studio in your page</a>
+        <div class="guide-group">Tools</div>
+        <a class="guide-link" href="command-line.html">The command line</a>
+      </nav>
+    </aside>
+    <main class="guide-main">
+      <article class="guide-article">
+<h1 id="inputs-and-checks">Inputs and checks</h1>
+<p>An input is a control a person puts a value into: a text box, a number box, a date box, a tick box, a list. This page shows them, and how a form checks what was put in before it uses it.</p>
+<h2 id="the-inputs">The inputs</h2>
+<pre><code class="language-vb">Option Explicit
+
+Page Booking
+    Title = &quot;Booking&quot;
+
+    TextBox txtName
+        Label = &quot;Name&quot;
+        Required = True
+    End TextBox
+
+    NumberBox nbxPeople
+        Label = &quot;People&quot;
+        Min = 1
+        Max = 12
+        Value = 2
+    End NumberBox
+
+    DateBox dtbDay
+        Label = &quot;Day&quot;
+        Required = True
+    End DateBox
+
+    ComboBox cboRoom
+        Label = &quot;Room&quot;
+    End ComboBox
+
+    CheckBox chkBreakfast
+        Caption = &quot;With breakfast&quot;
+    End CheckBox
+
+    TextBox txtNotes
+        Label = &quot;Notes&quot;
+        Multiline = True
+        Rows = 3
+    End TextBox
+
+    Button btnBook
+        Caption = &quot;Book&quot;
+        Style = &quot;primary&quot;
+    End Button
+
+    Alert altSaid
+        Text = &quot;&quot;
+        Visible = False
+    End Alert
+
+    Sub Page_Load()
+        cboRoom.List = Array(&quot;Garden&quot;, &quot;Tower&quot;, &quot;Cellar&quot;)
+        cboRoom.ListIndex = 0
+        dtbDay.Min = Date
+    End Sub
+
+    Sub btnBook_Click()
+        If Not Validate() Then Exit Sub
+        altSaid.Text = txtName.Text &amp; &quot;: &quot; &amp; nbxPeople.Value &amp; &quot; in the &quot; &amp; cboRoom.Text &amp; &quot; room on &quot; &amp; Format(dtbDay.Value, &quot;d mmmm&quot;)
+        altSaid.Visible = True
+    End Sub
+End Page
+</code></pre>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Control</th>
+<th>A person</th>
+<th>A script reads</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>TextBox</code></td>
+<td>types text; with <code>Multiline</code> several lines</td>
+<td><code>Text</code></td>
+</tr>
+<tr>
+<td><code>NumberBox</code></td>
+<td>types a number, between <code>Min</code> and <code>Max</code>, with <code>Decimals</code></td>
+<td><code>Value</code></td>
+</tr>
+<tr>
+<td><code>DateBox</code></td>
+<td>types or picks a date, between <code>Min</code> and <code>Max</code></td>
+<td><code>Value</code></td>
+</tr>
+<tr>
+<td><code>CheckBox</code></td>
+<td>ticks</td>
+<td><code>Value</code>, True or False</td>
+</tr>
+<tr>
+<td><code>ComboBox</code></td>
+<td>chooses one item of a drop-down list</td>
+<td><code>Text</code>, <code>ListIndex</code></td>
+</tr>
+<tr>
+<td><code>ListBox</code></td>
+<td>chooses one item of a list that is all shown</td>
+<td><code>Text</code>, <code>ListIndex</code></td>
+</tr>
+</tbody></table></div>
+<p>Every input has <code>Value</code>. A <code>Label</code> property puts a word above the input.</p>
+<h2 id="lists">Lists</h2>
+<p>The items of a <code>ComboBox</code> and a <code>ListBox</code> are set in code: <code>List</code> takes an array, and <code>AddItem</code>, <code>RemoveItem</code> and <code>Clear</code> change it. <code>ListIndex</code> is the place of the chosen item, counted from 0, and -1 when nothing is chosen. <code>ListCount</code> is how many there are.</p>
+<h2 id="when-a-value-changes">When a value changes</h2>
+<p>Every input raises <code>Change</code> when a person changes it. That is the place to keep a form in step with itself:</p>
+<pre><code class="language-vb">Option Explicit
+
+Page Price
+    Title = &quot;Price&quot;
+
+    NumberBox nbxNights
+        Label = &quot;Nights&quot;
+        Min = 1
+        Value = 1
+    End NumberBox
+    CheckBox chkBreakfast
+        Caption = &quot;With breakfast&quot;
+    End CheckBox
+    Label lblTotal
+        Caption = &quot;&quot;
+    End Label
+
+    Private Sub Work()
+        Dim perNight As Double
+        perNight = 80
+        If chkBreakfast.Value Then perNight = perNight + 12
+        lblTotal.Caption = &quot;Total: &quot; &amp; Format(nbxNights.Value * perNight, &quot;0.00&quot;)
+    End Sub
+
+    Sub Page_Load()
+        Work
+    End Sub
+
+    Sub nbxNights_Change()
+        Work
+    End Sub
+
+    Sub chkBreakfast_Change()
+        Work
+    End Sub
+End Page
+</code></pre>
+<p>What a script assigns raises no <code>Change</code>: only what a person does.</p>
+<h2 id="checks-that-are-stated">Checks that are stated</h2>
+<p>Some checks are properties:</p>
+<ul>
+<li><strong><code>Required = True</code></strong>: the input must not be empty.</li>
+<li><strong><code>Min</code> and <code>Max</code></strong> of a <code>NumberBox</code> and a <code>DateBox</code>.</li>
+</ul>
+<p>An input is checked when a person leaves it after changing it. What is wrong is marked, and said beside the input.</p>
+<h2 id="checks-of-your-own">Checks of your own</h2>
+<p>For a rule of the program&#39;s own, write a procedure for the input&#39;s <code>Validating</code> event. It says what is wrong by setting the input&#39;s <code>Error</code>; an empty <code>Error</code> means the value is good.</p>
+<pre><code class="language-vb">Option Explicit
+
+Page SignUp
+    Title = &quot;Sign up&quot;
+
+    TextBox txtEmail
+        Label = &quot;E-mail&quot;
+        Required = True
+    End TextBox
+    TextBox txtPassword
+        Label = &quot;Password&quot;
+        Password = True
+    End TextBox
+    Button btnOK
+        Caption = &quot;Sign up&quot;
+    End Button
+    Label lblSaid
+        Caption = &quot;&quot;
+    End Label
+
+    Sub txtEmail_Validating()
+        txtEmail.Error = &quot;&quot;
+        If InStr(txtEmail.Text, &quot;@&quot;) = 0 Then txtEmail.Error = &quot;An address has an @ in it.&quot;
+    End Sub
+
+    Sub txtPassword_Validating()
+        txtPassword.Error = &quot;&quot;
+        If Len(txtPassword.Text) &lt; 8 Then txtPassword.Error = &quot;At least eight characters.&quot;
+    End Sub
+
+    Sub btnOK_Click()
+        If Not Validate() Then Exit Sub
+        lblSaid.Caption = &quot;Welcome, &quot; &amp; txtEmail.Text
+    End Sub
+End Page
+</code></pre>
+<h2 id="checking-the-whole-form">Checking the whole form</h2>
+<p><code>Validate()</code> of a form checks every input on it, the stated checks and your own, and goes to the first that is wrong. It gives back True when all is good. Call it before the form&#39;s values are used, as <code>btnOK_Click</code> does above. A container has <code>Validate()</code> too, for the inputs inside it.</p>
+<h2 id="other-properties-every-input-has">Other properties every input has</h2>
+<ul>
+<li><strong><code>Locked</code></strong>: the value is shown and cannot be changed.</li>
+<li><strong><code>Modified</code></strong>: whether a person changed it since it was last set.</li>
+<li><strong><code>Reset</code></strong>: puts back the value it had.</li>
+</ul>
+<h2 id="where-to-go-from-here">Where to go from here</h2>
+<ul>
+<li><a href="forms-tables.html">Tables and grids</a>: many values in rows and columns.</li>
+<li><a href="https://github.com/mchiver/basic-script/tree/main/samples/forms/to-do"><code>forms/to-do</code></a> and <a href="https://github.com/mchiver/basic-script/tree/main/samples/forms/settings"><code>forms/settings</code></a> are programs built of inputs and checks.</li>
+</ul>
+
+      </article>
+      <nav class="guide-pager">
+        <a class="guide-previous" href="forms-layout.html">&larr; Laying out a form</a>
+        <a class="guide-next" href="forms-tables.html">Next: Tables and grids &rarr;</a>
+      </nav>
+    </main>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container site-footer-row">
+      <span>BasicScript is free software under the MIT license.</span>
+      <nav>
+        <a href="../guide/getting-started.html">Guide</a>
+        <a href="../reference/language.html">Reference</a>
+        <a href="../samples/index.html">Samples</a>
+        <a href="https://github.com/mchiver/basic-script">Repository</a>
+      </nav>
+    </div>
+  </footer>
+
+  <div class="lightbox" id="lightbox" hidden><img alt=""><button type="button" class="lightbox-close" title="close">&times;</button></div>
+</body>
+</html>

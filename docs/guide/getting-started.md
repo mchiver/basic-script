@@ -102,6 +102,7 @@ What the host did:
 
 ## Where to go from here
 
+- [The language in ten minutes](language-tour.md) begins the pages for those who write scripts, and [A first form](first-form.md) gives a program a window.
 - [The smallest host](smallest-host.md) begins the pages for those who build an application that runs scripts.
 - [The language reference](../reference/language.md) says what the language has and how it is written. Its [five-minute tour](../reference/language.md#a-five-minute-tour) is a program that shows most of it.
 - [The forms reference](../reference/forms.md) says how a program gets windows, and lists every control.

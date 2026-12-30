@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Coming from Visual Basic - BasicScript</title>
+  <meta name="description" content="BasicScript: Coming from Visual Basic.">
+  <link rel="icon" href="../images/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../css/bootstrap.min.css">
+  <link rel="stylesheet" href="../css/site.css">
+  <script src="../js/site.js"></script>
+</head>
+<body class="guide-page">
+
+  <header class="site-header">
+    <div class="container site-header-row">
+      <a class="brand" href="../index.html"><img class="brand-mark" src="../images/mark.svg" alt="">BasicScript</a>
+      <nav class="site-nav">
+        <a href="../guide/getting-started.html" class="active">Guide</a>
+        <a href="../reference/language.html">Reference</a>
+        <a href="../samples/index.html">Samples</a>
+        <a href="https://github.com/mchiver/basic-script">GitHub</a>
+        <button class="theme-toggle" type="button" data-theme-toggle title="light or dark"><span class="theme-sun" aria-hidden="true">&#9728;</span><span class="theme-moon" aria-hidden="true">&#9790;</span><span class="visually-hidden">Toggle the theme</span></button>
+      </nav>
+    </div>
+  </header>
+
+  <div class="container guide-layout">
+    <aside class="guide-side">
+      <div class="guide-side-title">The guide</div>
+      <nav class="guide-nav">
+        <a class="guide-link" href="getting-started.html">Getting started</a>
+        <div class="guide-group">For script writers</div>
+        <a class="guide-link" href="language-tour.html">The language in ten minutes</a>
+        <a class="guide-link active" href="from-visual-basic.html">Coming from Visual Basic</a>
+        <a class="guide-link" href="classes.html">Classes and objects</a>
+        <a class="guide-link" href="errors.html">Errors</a>
+        <a class="guide-link" href="first-form.html">A first form</a>
+        <a class="guide-link" href="forms-layout.html">Laying out a form</a>
+        <a class="guide-link" href="forms-inputs.html">Inputs and checks</a>
+        <a class="guide-link" href="forms-tables.html">Tables and grids</a>
+        <a class="guide-link" href="forms-several.html">Several forms</a>
+        <div class="guide-group">For hosts</div>
+        <a class="guide-link" href="smallest-host.html">The smallest host</a>
+        <a class="guide-link" href="browser.html">In a browser</a>
+        <a class="guide-link" href="objects.html">Handing objects to scripts</a>
+        <a class="guide-link" href="events.html">Events</a>
+        <a class="guide-link" href="calling.html">Calling into scripts</a>
+        <a class="guide-link" href="limits.html">Limits and scripts that fail</a>
+        <a class="guide-link" href="gate.html">The gate</a>
+        <a class="guide-link" href="debugger.html">A debugger of your own</a>
+        <a class="guide-link" href="studio-on-your-scripts.html">Opening the Studio on your scripts</a>
+        <a class="guide-link" href="forms-in-your-page.html">Forms in your page</a>
+        <a class="guide-link" href="studio-in-your-page.html">The Studio in your page</a>
+        <div class="guide-group">Tools</div>
+        <a class="guide-link" href="command-line.html">The command line</a>
+      </nav>
+    </aside>
+    <main class="guide-main">
+      <article class="guide-article">
+<h1 id="coming-from-visual-basic">Coming from Visual Basic</h1>
+<p>BasicScript follows one rule: Visual Basic 5 for statements and procedures, and VB.NET&#39;s syntax for the object-oriented parts that Visual Basic 5 lacks. Whichever of the two you know, most of what you write will work as you expect. This page is the short list of what will surprise you. The reference has the full one: <a href="../reference/language-differences-from-visual-basic.html">Differences from Visual Basic</a>.</p>
+<h2 id="if-you-know-visual-basic-5-or-6-or-vba">If you know Visual Basic 5 or 6, or VBA</h2>
+<p><strong>A program is plain text files.</strong> There is no project file, and there are no <code>.frm</code> or <code>.cls</code> files. A class is a <code>Class ... End Class</code> block in any file, and a form is a <code>Page</code> block. Statements may stand outside procedures, and run when the program is loaded.</p>
+<p><strong>A class has a constructor with arguments</strong>, and can inherit:</p>
+<pre><code class="language-vb">Option Explicit
+
+Class Animal
+    Public Name As String
+
+    Public Sub New(ByVal name As String)
+        Me.Name = name
+    End Sub
+
+    Public Overridable Function Sound() As String
+        Sound = &quot;...&quot;
+    End Function
+End Class
+
+Class Dog
+    Inherits Animal
+
+    Public Sub New(ByVal name As String)
+        MyBase.New name
+    End Sub
+
+    Public Overrides Function Sound() As String
+        Sound = &quot;Woof&quot;
+    End Function
+End Class
+
+Sub Main()
+    Dim pet As Animal
+    Set pet = New Dog(&quot;Rex&quot;)
+    Debug.Print pet.Name &amp; &quot; says &quot; &amp; pet.Sound
+End Sub
+</code></pre>
+<pre><code class="language-text">Rex says Woof
+</code></pre>
+<p><code>Class_Initialize</code> still works. There is no <code>Class_Terminate</code>: give the class a method that its owner calls when done.</p>
+<p><strong>What is different in small things:</strong></p>
+<ul>
+<li><code>Debug.Print</code> does not pad numbers with spaces, and a comma writes a tab.</li>
+<li><code>Dim x As New Thing</code> makes the object at once, not at its first use.</li>
+<li><code>Dictionary</code> is built in. There is no <code>CreateObject</code> and no reference to set.</li>
+<li><code>Implements</code> works by names: the class has a public member called <code>Area</code>, not <code>IShape_Area</code>.</li>
+<li><code>Erl</code> does not exist; <code>Err.Line</code> gives the line of an error.</li>
+<li>Numbers are double-precision while a calculation runs, so <code>32767 + 1</code> does not overflow. The declared type counts when a value is stored.</li>
+<li>Dates and numbers are read and written one way, whatever the computer&#39;s regional settings.</li>
+</ul>
+<p><strong>What is not there:</strong></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>In Visual Basic</th>
+<th>In BasicScript</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>Type ... End Type</code></td>
+<td>A <code>Class</code> with public fields.</td>
+</tr>
+<tr>
+<td><code>Open</code>, <code>Print #</code>, <code>Close</code>, <code>Dir</code>, <code>Kill</code></td>
+<td>Objects the host hands the script. The language reaches no file by itself.</td>
+</tr>
+<tr>
+<td><code>GoSub</code>, <code>On ... GoTo</code>, line numbers</td>
+<td>A <code>Sub</code>, <code>Select Case</code>, labels.</td>
+</tr>
+<tr>
+<td><code>Declare</code></td>
+<td>Nothing: a script calls no DLL.</td>
+</tr>
+<tr>
+<td><code>CreateObject</code>, <code>GetObject</code>, <code>Shell</code></td>
+<td>Objects the host hands the script.</td>
+</tr>
+<tr>
+<td>Control arrays, <code>Load</code> and <code>Unload</code></td>
+<td>Controls added by code: <code>Add(&quot;Label&quot;, &quot;lblNote&quot;)</code>.</td>
+</tr>
+<tr>
+<td>The <code>Mid</code> statement</td>
+<td><code>Left</code>, <code>Mid</code> and <code>Right</code> as functions.</td>
+</tr>
+<tr>
+<td>Fixed-length strings</td>
+<td><code>String</code>.</td>
+</tr>
+</tbody></table></div>
+<p><code>MsgBox</code> and <code>InputBox</code> exist where the host provides them: they are the host&#39;s to show.</p>
+<h2 id="if-you-know-vbnet">If you know VB.NET</h2>
+<p>The statements are Visual Basic 5&#39;s, and that is where VB.NET habits fail.</p>
+<pre><code class="language-vb">Option Explicit
+
+Class Account
+    Private money As Double
+
+    Public Property Get Balance() As Double
+        Balance = money
+    End Property
+
+    Public Property Let Balance(ByVal value As Double)
+        If value &lt; 0 Then Err.Raise 5, , &quot;A balance is not below zero&quot;
+        money = value
+    End Property
+End Class
+
+Function Twice(ByVal n As Long) As Long
+    Twice = n * 2                   &#39; not: Return n * 2
+End Function
+
+Sub Main()
+    Dim account As Account          &#39; not: Dim account As New Account() = ...
+    Dim total As Long
+    Set account = New Account       &#39; Set, for an object
+    account.Balance = 50
+    total = total + Twice(4)        &#39; not: total += Twice(4)
+
+    On Error Resume Next            &#39; not: Try ... Catch
+    account.Balance = -1
+    If Err.Number &lt;&gt; 0 Then Debug.Print &quot;Refused: &quot; &amp; Err.Description
+    On Error GoTo 0
+
+    Debug.Print account.Balance &amp; &quot; and &quot; &amp; total &amp; &quot;, &quot; &amp; Len(&quot;text&quot;) &amp; &quot; characters&quot;
+End Sub
+</code></pre>
+<pre><code class="language-text">Refused: A balance is not below zero
+50 and 8, 4 characters
+</code></pre>
+<ul>
+<li><strong>Objects are assigned with <code>Set</code>.</strong></li>
+<li><strong>Arguments are <code>ByRef</code> unless you write <code>ByVal</code>.</strong></li>
+<li><strong>A function returns by assigning to its own name.</strong> There is no <code>Return</code>.</li>
+<li><strong>A variable cannot be given a value on its <code>Dim</code> line.</strong></li>
+<li><strong>Properties are <code>Property Get</code>, <code>Property Let</code> and <code>Property Set</code> procedures.</strong></li>
+<li><strong>Errors are handled with <code>On Error</code></strong>, and raised with <code>Err.Raise</code>. There is no <code>Try</code>, <code>Catch</code> or <code>Throw</code>.</li>
+<li><strong><code>Integer</code> is 16 bits and <code>Long</code> is 32</strong>, as in Visual Basic 5.</li>
+<li><strong>Text and numbers have no methods</strong>: <code>Len(s)</code>, <code>UCase(s)</code>, <code>Mid(s, 2)</code>. There is no <code>Console</code>, <code>Math</code> or <code>String</code> class.</li>
+<li><strong>Events are connected by name</strong>: a <code>WithEvents</code> variable and a procedure <code>variable_Event</code>. There is no <code>Handles</code> and no <code>AddHandler</code>.</li>
+<li>There is no <code>AndAlso</code>, <code>OrElse</code>, <code>+=</code>, <code>Continue</code>, generics, overloading, <code>Shared</code>, <code>Imports</code> or <code>Structure</code>. <code>While</code> ends with <code>Wend</code>.</li>
+</ul>
+<p>What works as you expect: <code>Class</code>, <code>Inherits</code>, <code>MustInherit</code>, <code>MustOverride</code>, <code>Overridable</code>, <code>Overrides</code>, <code>MyBase</code>, <code>Me</code>, <code>Interface</code>, <code>Sub New</code> with <code>MyBase.New</code>, <code>Protected</code>, <code>Event</code> and <code>RaiseEvent</code>, <code>TypeOf ... Is</code>, <code>Optional</code> parameters with defaults, <code>ParamArray</code>, <code>Enum</code>.</p>
+<h2 id="when-the-compiler-says-no">When the compiler says no</h2>
+<p>What is not supported is refused when the file is compiled, with a message that says so and often says what to use:</p>
+<pre><code class="language-vb">Sub Main()
+    Dim count As Long = 5
+End Sub
+</code></pre>
+<pre><code class="language-text">Main.bas:2:23: A variable cannot be given a value where it is declared; assign it on its own line
+</code></pre>
+<p>The table <a href="../reference/language-differences-from-visual-basic.html#not-supported">Not supported</a> lists each of them with its message.</p>
+<h2 id="samples">Samples</h2>
+<ul>
+<li><a href="https://github.com/mchiver/basic-script/tree/main/samples/language/like-vb"><code>language/like-vb</code></a>: one small task, a stock list, with the way Visual Basic 5 would write it in a comment above each part.</li>
+</ul>
+
+      </article>
+      <nav class="guide-pager">
+        <a class="guide-previous" href="language-tour.html">&larr; The language in ten minutes</a>
+        <a class="guide-next" href="classes.html">Next: Classes and objects &rarr;</a>
+      </nav>
+    </main>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container site-footer-row">
+      <span>BasicScript is free software under the MIT license.</span>
+      <nav>
+        <a href="../guide/getting-started.html">Guide</a>
+        <a href="../reference/language.html">Reference</a>
+        <a href="../samples/index.html">Samples</a>
+        <a href="https://github.com/mchiver/basic-script">Repository</a>
+      </nav>
+    </div>
+  </footer>
+
+  <div class="lightbox" id="lightbox" hidden><img alt=""><button type="button" class="lightbox-close" title="close">&times;</button></div>
+</body>
+</html>

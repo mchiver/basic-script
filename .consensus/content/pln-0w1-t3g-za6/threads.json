@@ -212,5 +212,34 @@
 				"Text": "**Build log, part 2: the guide for hosts** (Claude Code, Claude Fable 5.2)\n\n**Structure.**\n- Eleven new pages in `docs/guide/`, in the plan's order: The smallest host, In a browser, Handing objects to scripts, Events, Calling into scripts (with automation), Limits and scripts that fail, The gate, A debugger of your own, Opening the Studio on your scripts, Forms in your page, The Studio in your page. Each ends with the samples that show it. The site is 28 pages.\n- `tests/guide.test.js` with `tests/helpers/guide.js`: a program a page marks ` ```js run ` is run under Node with the files the page gave before it, and must print exactly what the ` ```text ` block after it says. 18 programs on 8 pages, \"Getting started\" included. This is how \"every example in a guide page is run\" stays true.\n\n**Checked.** `npm test`: 2137 pass. The page of \"In a browser\" was opened in Edge: it prints its three lines, and survives a loop that never ends with error 1001. Claims in the prose that no program shows were tried one by one against the engine (error numbers 438, 440, 459, 28; warnings; `Stop` and `pauseOnError`; `toArray`; named runs).\n\n**Not run.** The fragments of the two Studio pages are taken from the samples `hosts/with-studio` and `hosts/page-with-studio`, which were run when they were built; they were not run again from the pages. The browser suite and the Studio suite were not run: no code they load changed.\n\n**To look at.** `docs/guide/smallest-host.html` and on from there. Yours to judge: whether the pages are at the right length and in the right voice for someone building a host, before the script writers' pages are written the same way.\n\n**Noticed, not touched.** `control.fireAndWait(event)` is what a host under Node raises a form's event with; the forms reference does not name it. The page \"Forms in your page\" does."
 			}
 		]
+	},
+	{
+		"Id": "thr-3yc-gp4-hxo",
+		"Anchor": null,
+		"Detached": false,
+		"Status": "resolved",
+		"Reopened": false,
+		"Resolved": {
+			"By": "andre@cube12",
+			"At": "2026-12-30T05:29:58.490Z"
+		},
+		"Applied": {
+			"By": "andre@cube12",
+			"Service": "Claude-CLI",
+			"At": "2026-12-30T05:30:25.268Z",
+			"Revision": 2,
+			"RevisionId": "rev-9j9-90q-gth",
+			"Outcome": "Part 3 is accepted, resolved with no reply. Committed once, titled after the plan and the part."
+		},
+		"Created": "2026-12-30T03:26:37.509Z",
+		"Replies": [
+			{
+				"Id": "rep-sah-8jg-cyf",
+				"By": "andre@cube12",
+				"Service": "Claude-CLI",
+				"At": "2026-12-30T03:26:37.509Z",
+				"Text": "**Build log, part 3: the guide for script writers** (Claude Code, Claude Fable 5.2)\n\n**Structure.**\n- Nine pages for script writers: The language in ten minutes, Coming from Visual Basic, Classes and objects, Errors, A first form, Laying out a form, Inputs and checks, Tables and grids, Several forms. And The command line. The site is 38 pages.\n- The list at the side of the guide is in groups: an entry of `docs/guide/pages.json` with only a `Heading` stands above the pages after it. The groups are For script writers, For hosts, Tools.\n- The guide's test grew two conventions. ` ```vb run `: a BASIC program run by the command-line runner, compared with the ` ```text ` block under it (24 programs). ` ```vb forms `: a program with forms, which must load with the forms runtime and start without an error, nothing being drawn under Node (14 programs).\n\n**Checked.** `npm test`: 2176 pass. Beyond loading, each forms example was driven once under Node as a person would: values typed, buttons clicked, the dialog opened and closed with OK, the address box changed. All did what the page says. That driving is not part of the tests.\n\n**Not done.** No forms example was looked at drawn, in a window: the pictures and that look come with part 4. The grid's `CellValidating` and `CellChanged` in \"Tables and grids\" were not raised (they come from a person's typing); the same code is the sample `forms/sheet`, tried in a window when it was built. The browser suite and the Studio suite were not run.\n\n**To look at.** `docs/guide/language-tour.html` and `docs/guide/first-form.html`.\n\n**Decided by me.** \"The command line\" is in this part, under a group \"Tools\": the plan names the page and gives it no part."
+			}
+		]
 	}
 ]

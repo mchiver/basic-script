@@ -35,6 +35,7 @@ test('the build renders every page, and every link and image leads somewhere', f
   assert.deepEqual(report.problems, []);
   const guide = JSON.parse(fs.readFileSync(path.join(copy, 'guide', 'pages.json'), 'utf8'));
   guide.forEach(function (entry) {
+    if (!entry.File) return;
     assert.ok(report.pages.indexOf('guide/' + entry.File.replace(/\.md$/, '.html')) >= 0, entry.File + ' is rendered');
   });
   assert.ok(report.pages.indexOf('reference/language.html') >= 0);
@@ -60,6 +61,7 @@ test('a guide page has its title, the list of pages with itself marked, and its 
   assert.match(html, /<a class="guide-link active" href="getting-started.html">Getting started<\/a>/);
   assert.match(html, /<a href="..\/guide\/getting-started.html" class="active">Guide<\/a>/);
   assert.match(html, /<h2 id="a-first-script">A first script<\/h2>/);
+  assert.match(html, /<div class="guide-group">For hosts<\/div>\s*<a class="guide-link" href="smallest-host.html">/, 'a heading of pages.json stands above the page that follows it');
 });
 
 test('the language reference is one page a chapter, and its headings are one level up', function () {

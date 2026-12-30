@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Errors - BasicScript</title>
+  <meta name="description" content="BasicScript: Errors.">
+  <link rel="icon" href="../images/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../css/bootstrap.min.css">
+  <link rel="stylesheet" href="../css/site.css">
+  <script src="../js/site.js"></script>
+</head>
+<body class="guide-page">
+
+  <header class="site-header">
+    <div class="container site-header-row">
+      <a class="brand" href="../index.html"><img class="brand-mark" src="../images/mark.svg" alt="">BasicScript</a>
+      <nav class="site-nav">
+        <a href="../guide/getting-started.html" class="active">Guide</a>
+        <a href="../reference/language.html">Reference</a>
+        <a href="../samples/index.html">Samples</a>
+        <a href="https://github.com/mchiver/basic-script">GitHub</a>
+        <button class="theme-toggle" type="button" data-theme-toggle title="light or dark"><span class="theme-sun" aria-hidden="true">&#9728;</span><span class="theme-moon" aria-hidden="true">&#9790;</span><span class="visually-hidden">Toggle the theme</span></button>
+      </nav>
+    </div>
+  </header>
+
+  <div class="container guide-layout">
+    <aside class="guide-side">
+      <div class="guide-side-title">The guide</div>
+      <nav class="guide-nav">
+        <a class="guide-link" href="getting-started.html">Getting started</a>
+        <div class="guide-group">For script writers</div>
+        <a class="guide-link" href="language-tour.html">The language in ten minutes</a>
+        <a class="guide-link" href="from-visual-basic.html">Coming from Visual Basic</a>
+        <a class="guide-link" href="classes.html">Classes and objects</a>
+        <a class="guide-link active" href="errors.html">Errors</a>
+        <a class="guide-link" href="first-form.html">A first form</a>
+        <a class="guide-link" href="forms-layout.html">Laying out a form</a>
+        <a class="guide-link" href="forms-inputs.html">Inputs and checks</a>
+        <a class="guide-link" href="forms-tables.html">Tables and grids</a>
+        <a class="guide-link" href="forms-several.html">Several forms</a>
+        <div class="guide-group">For hosts</div>
+        <a class="guide-link" href="smallest-host.html">The smallest host</a>
+        <a class="guide-link" href="browser.html">In a browser</a>
+        <a class="guide-link" href="objects.html">Handing objects to scripts</a>
+        <a class="guide-link" href="events.html">Events</a>
+        <a class="guide-link" href="calling.html">Calling into scripts</a>
+        <a class="guide-link" href="limits.html">Limits and scripts that fail</a>
+        <a class="guide-link" href="gate.html">The gate</a>
+        <a class="guide-link" href="debugger.html">A debugger of your own</a>
+        <a class="guide-link" href="studio-on-your-scripts.html">Opening the Studio on your scripts</a>
+        <a class="guide-link" href="forms-in-your-page.html">Forms in your page</a>
+        <a class="guide-link" href="studio-in-your-page.html">The Studio in your page</a>
+        <div class="guide-group">Tools</div>
+        <a class="guide-link" href="command-line.html">The command line</a>
+      </nav>
+    </aside>
+    <main class="guide-main">
+      <article class="guide-article">
+<h1 id="errors">Errors</h1>
+<p>When something goes wrong while a script runs, an error is raised: a number and a description. An error that nothing handles ends the program, and the host is told where. A script that expects trouble handles it with <code>On Error</code>.</p>
+<h2 id="an-error-that-nothing-handles">An error that nothing handles</h2>
+<pre><code class="language-vb">Option Explicit
+
+Sub Main()
+    Dim parts As Variant
+    parts = Split(&quot;a,b&quot;, &quot;,&quot;)
+    Debug.Print parts(0)
+    Debug.Print parts(5)
+    Debug.Print &quot;never printed&quot;
+End Sub
+</code></pre>
+<pre><code class="language-text">a
+Main.bas:7:5: runtime error 9: Subscript out of range
+    at Main (Main.bas:7)
+</code></pre>
+<p>The last two lines are what the command-line runner says of it: the file, the line and the column, the number and the description, and the procedures that were running. In the Studio the line is marked.</p>
+<h2 id="handling-an-error">Handling an error</h2>
+<p><code>On Error GoTo</code> names a place in the procedure where the program goes on when a line fails. <code>Err</code> says what happened.</p>
+<pre><code class="language-vb">Option Explicit
+
+Function ReadNumber(ByVal text As String) As Double
+    On Error GoTo Failed
+    ReadNumber = CDbl(text)
+    Exit Function                   &#39; so that a good run does not fall into the handler
+
+Failed:
+    Debug.Print &quot;&#39;&quot; &amp; text &amp; &quot;&#39; is no number (error &quot; &amp; Err.Number &amp; &quot;: &quot; &amp; Err.Description &amp; &quot;)&quot;
+    ReadNumber = 0
+End Function
+
+Sub Main()
+    Debug.Print ReadNumber(&quot;12.5&quot;)
+    Debug.Print ReadNumber(&quot;twelve&quot;)
+End Sub
+</code></pre>
+<pre><code class="language-text">12.5
+&#39;twelve&#39; is no number (error 13: Type mismatch)
+0
+</code></pre>
+<ul>
+<li><strong><code>Err.Number</code></strong> and <strong><code>Err.Description</code></strong> say what the error is. <strong><code>Err.Line</code></strong> is the line it happened on.</li>
+<li><strong><code>Exit Function</code></strong> before the label keeps a run without an error out of the handler.</li>
+<li>A handler belongs to its procedure. An error in a procedure that has none goes to the procedure that called it, and so on up.</li>
+</ul>
+<h2 id="going-on-after-an-error">Going on after an error</h2>
+<p>From a handler, <code>Resume Next</code> goes on with the line after the one that failed, and <code>Resume</code> tries the same line again.</p>
+<pre><code class="language-vb">Option Explicit
+
+Sub Main()
+    Dim texts As Variant, text As Variant, total As Double, skipped As Long
+    texts = Array(&quot;10&quot;, &quot;x&quot;, &quot;2.5&quot;, &quot;&quot;)
+
+    On Error GoTo Skip
+    For Each text In texts
+        total = total + CDbl(text)
+    Next
+    Debug.Print &quot;Total &quot; &amp; total &amp; &quot;, skipped &quot; &amp; skipped
+    Exit Sub
+
+Skip:
+    skipped = skipped + 1
+    Resume Next
+End Sub
+</code></pre>
+<pre><code class="language-text">Total 12.5, skipped 2
+</code></pre>
+<h2 id="looking-instead-of-jumping">Looking instead of jumping</h2>
+<p><code>On Error Resume Next</code> lets every line that fails be passed over. The script then asks <code>Err.Number</code> where it matters. <code>On Error GoTo 0</code> ends it.</p>
+<pre><code class="language-vb">Option Explicit
+
+Sub Main()
+    Dim ages As New Dictionary, age As Long
+    ages.Add &quot;Ann&quot;, 34
+
+    On Error Resume Next
+    ages.Add &quot;Ann&quot;, 35
+    If Err.Number &lt;&gt; 0 Then
+        Debug.Print &quot;Not added: &quot; &amp; Err.Description
+        Err.Clear
+    End If
+    On Error GoTo 0
+
+    Debug.Print ages(&quot;Ann&quot;)
+End Sub
+</code></pre>
+<pre><code class="language-text">Not added: This key is already associated with an element of this collection
+34
+</code></pre>
+<p>Keep such a stretch short. Between <code>On Error Resume Next</code> and <code>On Error GoTo 0</code> every failure is silent, also the ones you did not think of.</p>
+<h2 id="errors-of-your-own">Errors of your own</h2>
+<p><code>Err.Raise</code> raises an error. Give it a number and a description; whoever called the procedure handles it like any other.</p>
+<pre><code class="language-vb">Option Explicit
+
+Const NotEnough = 1001 + vbObjectError
+
+Class Account
+    Private money As Double
+
+    Public Sub Deposit(ByVal amount As Double)
+        money = money + amount
+    End Sub
+
+    Public Sub Withdraw(ByVal amount As Double)
+        If amount &gt; money Then Err.Raise NotEnough, &quot;Account&quot;, &quot;Only &quot; &amp; money &amp; &quot; in the account&quot;
+        money = money - amount
+    End Sub
+End Class
+
+Sub Main()
+    Dim account As New Account
+    account.Deposit 50
+
+    On Error GoTo Refused
+    account.Withdraw 20
+    account.Withdraw 80
+    Debug.Print &quot;never printed&quot;
+    Exit Sub
+
+Refused:
+    If Err.Number = NotEnough Then
+        Debug.Print &quot;Refused: &quot; &amp; Err.Description &amp; &quot; (raised by &quot; &amp; Err.Source &amp; &quot;)&quot;
+    Else
+        Err.Raise Err.Number, Err.Source, Err.Description       &#39; not ours: pass it on
+    End If
+End Sub
+</code></pre>
+<pre><code class="language-text">Refused: Only 30 in the account (raised by Account)
+</code></pre>
+<p>Numbers above <code>vbObjectError</code> are free for a program&#39;s own errors. <a href="../reference/language-run-time-error-numbers.html">Run-time error numbers</a> lists the ones the language raises.</p>
+<h2 id="what-a-script-cannot-handle">What a script cannot handle</h2>
+<p>A host may limit how long a script runs. A script that reaches such a limit is ended, with error 1001 or 1002, and <code>On Error</code> does not catch it: a script cannot keep itself alive against its host.</p>
+<h2 id="mistakes-found-before-anything-runs">Mistakes found before anything runs</h2>
+<p>Many mistakes never become run-time errors, because the compiler finds them first: a misspelt variable under <code>Option Explicit</code>, a call to a procedure that does not exist, a member a class does not have. All files of a program are compiled before anything runs, and nothing runs while one of them has such a mistake.</p>
+<h2 id="where-to-go-from-here">Where to go from here</h2>
+<ul>
+<li><a href="../reference/language-error-handling.html">Error handling</a> in the reference has every form of <code>On Error</code> and <code>Resume</code>.</li>
+<li><a href="https://github.com/mchiver/basic-script/tree/main/samples/language/careful"><code>language/careful</code></a> is a program that expects trouble at every step.</li>
+</ul>
+
+      </article>
+      <nav class="guide-pager">
+        <a class="guide-previous" href="classes.html">&larr; Classes and objects</a>
+        <a class="guide-next" href="first-form.html">Next: A first form &rarr;</a>
+      </nav>
+    </main>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container site-footer-row">
+      <span>BasicScript is free software under the MIT license.</span>
+      <nav>
+        <a href="../guide/getting-started.html">Guide</a>
+        <a href="../reference/language.html">Reference</a>
+        <a href="../samples/index.html">Samples</a>
+        <a href="https://github.com/mchiver/basic-script">Repository</a>
+      </nav>
+    </div>
+  </footer>
+
+  <div class="lightbox" id="lightbox" hidden><img alt=""><button type="button" class="lightbox-close" title="close">&times;</button></div>
+</body>
+</html>

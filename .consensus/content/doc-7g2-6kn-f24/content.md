@@ -1,5 +1,12 @@
 # Changes
 
+## 2026-12-30: Documentation, part 3: the guide for script writers (accepted; one commit titled after the plan and the part; the plan stays Working)
+
+- **What:** nine pages in `docs/guide/` for someone who writes scripts: the language in ten minutes, coming from Visual Basic, classes and objects, errors, a first form, laying out a form, inputs and checks, tables and grids, several forms. And a page on the command line. The guide's list is in groups (For script writers, For hosts, Tools): an entry of `pages.json` with only a `Heading`. `tests/guide.test.js` now also runs the BASIC programs of a page with the command-line runner (` ```vb run `, 24 programs) and loads and starts the programs with forms (` ```vb forms `, 14 programs). The site is 38 pages.
+- **Why:** the plan "Documentation".
+- **How checked:** root `npm test` 2176 pass; each forms example driven once under Node as a person would. Not looked at drawn in a window (part 4). Not run: the browser suite and the Studio suite.
+- **Model:** Claude Fable 5.2 (`claude-fable-5-2`).
+
 ## 2026-12-30: Documentation, part 2: the guide for hosts (accepted; one commit titled after the plan and the part; the plan stays Working)
 
 - **What:** eleven pages in `docs/guide/` for someone who builds an application that runs scripts: the smallest host, in a browser, handing objects to scripts, events, calling into scripts and automation, limits and scripts that fail, the gate, a debugger of your own, opening the Studio on your scripts, forms in your page, the Studio in your page. `tests/guide.test.js` (with `tests/helpers/guide.js`) runs every program a page marks ` ```js run ` and compares what it prints with the block under it: 18 programs. The site is 28 pages.

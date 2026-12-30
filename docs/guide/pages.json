@@ -1,5 +1,16 @@
 [
   { "File": "getting-started.md", "Title": "Getting started" },
+  { "Heading": "For script writers" },
+  { "File": "language-tour.md", "Title": "The language in ten minutes" },
+  { "File": "from-visual-basic.md", "Title": "Coming from Visual Basic" },
+  { "File": "classes.md", "Title": "Classes and objects" },
+  { "File": "errors.md", "Title": "Errors" },
+  { "File": "first-form.md", "Title": "A first form" },
+  { "File": "forms-layout.md", "Title": "Laying out a form" },
+  { "File": "forms-inputs.md", "Title": "Inputs and checks" },
+  { "File": "forms-tables.md", "Title": "Tables and grids" },
+  { "File": "forms-several.md", "Title": "Several forms" },
+  { "Heading": "For hosts" },
   { "File": "smallest-host.md", "Title": "The smallest host" },
   { "File": "browser.md", "Title": "In a browser" },
   { "File": "objects.md", "Title": "Handing objects to scripts" },
@@ -10,5 +21,7 @@
   { "File": "debugger.md", "Title": "A debugger of your own" },
   { "File": "studio-on-your-scripts.md", "Title": "Opening the Studio on your scripts" },
   { "File": "forms-in-your-page.md", "Title": "Forms in your page" },
-  { "File": "studio-in-your-page.md", "Title": "The Studio in your page" }
+  { "File": "studio-in-your-page.md", "Title": "The Studio in your page" },
+  { "Heading": "Tools" },
+  { "File": "command-line.md", "Title": "The command line" }
 ]

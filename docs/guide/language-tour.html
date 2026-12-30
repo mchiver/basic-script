@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The language in ten minutes - BasicScript</title>
+  <meta name="description" content="BasicScript: The language in ten minutes.">
+  <link rel="icon" href="../images/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../css/bootstrap.min.css">
+  <link rel="stylesheet" href="../css/site.css">
+  <script src="../js/site.js"></script>
+</head>
+<body class="guide-page">
+
+  <header class="site-header">
+    <div class="container site-header-row">
+      <a class="brand" href="../index.html"><img class="brand-mark" src="../images/mark.svg" alt="">BasicScript</a>
+      <nav class="site-nav">
+        <a href="../guide/getting-started.html" class="active">Guide</a>
+        <a href="../reference/language.html">Reference</a>
+        <a href="../samples/index.html">Samples</a>
+        <a href="https://github.com/mchiver/basic-script">GitHub</a>
+        <button class="theme-toggle" type="button" data-theme-toggle title="light or dark"><span class="theme-sun" aria-hidden="true">&#9728;</span><span class="theme-moon" aria-hidden="true">&#9790;</span><span class="visually-hidden">Toggle the theme</span></button>
+      </nav>
+    </div>
+  </header>
+
+  <div class="container guide-layout">
+    <aside class="guide-side">
+      <div class="guide-side-title">The guide</div>
+      <nav class="guide-nav">
+        <a class="guide-link" href="getting-started.html">Getting started</a>
+        <div class="guide-group">For script writers</div>
+        <a class="guide-link active" href="language-tour.html">The language in ten minutes</a>
+        <a class="guide-link" href="from-visual-basic.html">Coming from Visual Basic</a>
+        <a class="guide-link" href="classes.html">Classes and objects</a>
+        <a class="guide-link" href="errors.html">Errors</a>
+        <a class="guide-link" href="first-form.html">A first form</a>
+        <a class="guide-link" href="forms-layout.html">Laying out a form</a>
+        <a class="guide-link" href="forms-inputs.html">Inputs and checks</a>
+        <a class="guide-link" href="forms-tables.html">Tables and grids</a>
+        <a class="guide-link" href="forms-several.html">Several forms</a>
+        <div class="guide-group">For hosts</div>
+        <a class="guide-link" href="smallest-host.html">The smallest host</a>
+        <a class="guide-link" href="browser.html">In a browser</a>
+        <a class="guide-link" href="objects.html">Handing objects to scripts</a>
+        <a class="guide-link" href="events.html">Events</a>
+        <a class="guide-link" href="calling.html">Calling into scripts</a>
+        <a class="guide-link" href="limits.html">Limits and scripts that fail</a>
+        <a class="guide-link" href="gate.html">The gate</a>
+        <a class="guide-link" href="debugger.html">A debugger of your own</a>
+        <a class="guide-link" href="studio-on-your-scripts.html">Opening the Studio on your scripts</a>
+        <a class="guide-link" href="forms-in-your-page.html">Forms in your page</a>
+        <a class="guide-link" href="studio-in-your-page.html">The Studio in your page</a>
+        <div class="guide-group">Tools</div>
+        <a class="guide-link" href="command-line.html">The command line</a>
+      </nav>
+    </aside>
+    <main class="guide-main">
+      <article class="guide-article">
+<h1 id="the-language-in-ten-minutes">The language in ten minutes</h1>
+<p>BasicScript is Visual Basic 5 for statements and procedures. If you have written Visual Basic, VBA or VBScript, you can read every line of this page already; <a href="from-visual-basic.html">Coming from Visual Basic</a> says what differs. If you have not, this page is the language from the top, each piece with a program you can run.</p>
+<p>To run one, save it as a <code>.bas</code> file and give it to the command-line runner, as <a href="getting-started.html">Getting started</a> shows, or press F5 on it in the Studio.</p>
+<h2 id="a-program">A program</h2>
+<pre><code class="language-vb">Option Explicit
+
+Sub Main()
+    Dim name As String
+    name = &quot;world&quot;
+    Debug.Print &quot;Hello, &quot; &amp; name &amp; &quot;!&quot;
+End Sub
+</code></pre>
+<pre><code class="language-text">Hello, world!
+</code></pre>
+<ul>
+<li><strong><code>Sub Main()</code> ... <code>End Sub</code></strong> is a procedure. Most hosts call <code>Main</code> to start a program.</li>
+<li><strong><code>Dim name As String</code></strong> declares a variable and says what it holds.</li>
+<li><strong><code>&amp;</code></strong> joins text. <strong><code>Debug.Print</code></strong> writes a line.</li>
+<li><strong><code>Option Explicit</code></strong> at the top makes a variable that was never declared a mistake the compiler finds. Write it in every file.</li>
+<li>Capitals do not matter: <code>NAME</code>, <code>Name</code> and <code>name</code> are one variable. A comment starts with <code>&#39;</code>.</li>
+</ul>
+<h2 id="values-and-variables">Values and variables</h2>
+<pre><code class="language-vb">Option Explicit
+
+Sub Main()
+    Dim count As Long, price As Double, label As String
+    Dim paid As Boolean, due As Date, anything As Variant
+
+    count = 3
+    price = 4.25
+    label = &quot;tea&quot;
+    paid = True
+    due = #2027-03-01#
+    anything = count * price
+
+    Debug.Print count &amp; &quot; &quot; &amp; label &amp; &quot; cost &quot; &amp; anything
+    Debug.Print &quot;Paid: &quot; &amp; paid &amp; &quot;, due &quot; &amp; Format(due, &quot;d mmmm yyyy&quot;)
+    Debug.Print TypeName(label) &amp; &quot;, &quot; &amp; TypeName(paid) &amp; &quot;, &quot; &amp; TypeName(due)
+
+    Const Rate = 0.2
+    Debug.Print &quot;With tax: &quot; &amp; Format(anything * (1 + Rate), &quot;0.00&quot;)
+End Sub
+</code></pre>
+<pre><code class="language-text">3 tea cost 12.75
+Paid: True, due 1 March 2027
+String, Boolean, Date
+With tax: 15.30
+</code></pre>
+<p>The types you will use: <code>Long</code> for whole numbers, <code>Double</code> for numbers with a fraction, <code>String</code> for text, <code>Boolean</code>, <code>Date</code>, and <code>Variant</code>, which holds anything. A variable declared without <code>As</code> is a <code>Variant</code>. <code>Const</code> names a value that does not change.</p>
+<h2 id="deciding">Deciding</h2>
+<pre><code class="language-vb">Option Explicit
+
+Function Describe(ByVal degrees As Double) As String
+    If degrees &lt; 0 Then
+        Describe = &quot;freezing&quot;
+    ElseIf degrees &lt; 15 Then
+        Describe = &quot;cool&quot;
+    Else
+        Describe = &quot;warm&quot;
+    End If
+End Function
+
+Function Kind(ByVal mark As Variant) As String
+    Select Case mark
+        Case 1 To 3
+            Kind = &quot;low&quot;
+        Case 4, 5
+            Kind = &quot;middle&quot;
+        Case Is &gt; 5
+            Kind = &quot;high&quot;
+        Case Else
+            Kind = &quot;none&quot;
+    End Select
+End Function
+
+Sub Main()
+    Debug.Print Describe(-4) &amp; &quot;, &quot; &amp; Describe(12.5) &amp; &quot;, &quot; &amp; Describe(21)
+    Debug.Print Kind(2) &amp; &quot;, &quot; &amp; Kind(5) &amp; &quot;, &quot; &amp; Kind(9) &amp; &quot;, &quot; &amp; Kind(0)
+    If 3 &gt; 2 And Not (1 = 2) Then Debug.Print &quot;And, Or and Not join conditions&quot;
+End Sub
+</code></pre>
+<pre><code class="language-text">freezing, cool, warm
+low, middle, high, none
+And, Or and Not join conditions
+</code></pre>
+<p>A <code>Function</code> gives a value back by assigning to its own name. <code>=</code> compares as well as assigns; <code>&lt;&gt;</code> is &quot;not equal&quot;.</p>
+<h2 id="repeating">Repeating</h2>
+<pre><code class="language-vb">Option Explicit
+
+Sub Main()
+    Dim i As Long, total As Long, word As Variant, line As String
+
+    For i = 1 To 5
+        total = total + i
+    Next
+    Debug.Print &quot;1 to 5 add up to &quot; &amp; total
+
+    For i = 10 To 0 Step -5
+        line = line &amp; i &amp; &quot; &quot;
+    Next
+    Debug.Print line
+
+    For Each word In Array(&quot;one&quot;, &quot;two&quot;, &quot;three&quot;)
+        If word = &quot;two&quot; Then Exit For
+        Debug.Print word
+    Next
+
+    i = 1
+    Do While i &lt; 100
+        i = i * 2
+    Loop
+    Debug.Print &quot;The first power of two over 100 is &quot; &amp; i
+End Sub
+</code></pre>
+<pre><code class="language-text">1 to 5 add up to 15
+10 5 0 
+one
+The first power of two over 100 is 128
+</code></pre>
+<p><code>For ... Next</code> counts, <code>For Each ... Next</code> walks a list, and <code>Do ... Loop</code> repeats while, or until, something holds: <code>Do While</code>, <code>Do Until</code>, or the test at the end with <code>Loop While</code> and <code>Loop Until</code>. <code>Exit For</code> and <code>Exit Do</code> leave early.</p>
+<h2 id="procedures">Procedures</h2>
+<pre><code class="language-vb">Option Explicit
+
+Function Area(ByVal width As Double, Optional ByVal height As Double = 1) As Double
+    Area = width * height
+End Function
+
+Sub MakeDouble(ByRef number As Long)
+    number = number * 2
+End Sub
+
+Function Sum(ParamArray numbers() As Variant) As Double
+    Dim number As Variant
+    For Each number In numbers
+        Sum = Sum + number
+    Next
+End Function
+
+Sub Main()
+    Dim n As Long
+    Debug.Print Area(3, 4) &amp; &quot; and &quot; &amp; Area(3)
+    Debug.Print Area(height:=5, width:=2)
+
+    n = 21
+    MakeDouble n
+    Debug.Print n
+
+    Debug.Print Sum(1, 2, 3.5)
+End Sub
+</code></pre>
+<pre><code class="language-text">12 and 3
+10
+42
+6.5
+</code></pre>
+<ul>
+<li>A <strong><code>Sub</code></strong> does something; a <strong><code>Function</code></strong> also gives a value back.</li>
+<li><strong><code>ByVal</code></strong> hands a procedure a copy. <strong><code>ByRef</code></strong> hands it the caller&#39;s variable, which it can change. Without either word an argument is <code>ByRef</code>, as in Visual Basic.</li>
+<li><strong><code>Optional</code></strong> arguments may be left out, and arguments may be given by name with <code>:=</code>. <strong><code>ParamArray</code></strong> takes as many as come.</li>
+<li>A <code>Sub</code> is called without brackets: <code>MakeDouble n</code>. A <code>Function</code> whose value is used has them: <code>Area(3, 4)</code>.</li>
+</ul>
+<h2 id="text">Text</h2>
+<pre><code class="language-vb">Option Explicit
+
+Sub Main()
+    Dim text As String, parts As Variant
+    text = &quot;  The quick brown fox  &quot;
+
+    Debug.Print &quot;[&quot; &amp; Trim(text) &amp; &quot;]&quot;
+    Debug.Print Len(Trim(text)) &amp; &quot; characters&quot;
+    Debug.Print UCase(Left(Trim(text), 3)) &amp; &quot; ... &quot; &amp; Right(Trim(text), 3)
+    Debug.Print Mid(Trim(text), 5, 5)
+    Debug.Print InStr(text, &quot;brown&quot;)
+    Debug.Print Replace(Trim(text), &quot;quick&quot;, &quot;slow&quot;)
+
+    parts = Split(Trim(text), &quot; &quot;)
+    Debug.Print UBound(parts) + 1 &amp; &quot; words, the last is &quot; &amp; parts(UBound(parts))
+    Debug.Print Join(parts, &quot;-&quot;)
+
+    Debug.Print &quot;fox&quot; Like &quot;f?x&quot;, &quot;fox&quot; Like &quot;[a-c]*&quot;
+    Debug.Print Format(1234.5, &quot;#,##0.00&quot;) &amp; &quot; and &quot; &amp; Format(0.256, &quot;0.0%&quot;)
+End Sub
+</code></pre>
+<pre><code class="language-text">[The quick brown fox]
+19 characters
+THE ... fox
+quick
+13
+The slow brown fox
+4 words, the last is fox
+The-quick-brown-fox
+True	False
+1,234.50 and 25.6%
+</code></pre>
+<p>Text has no methods: <code>Len(text)</code>, not <code>text.Length</code>. Positions in text count from 1. <a href="../reference/language-built-in-functions.html">Built-in functions</a> lists them all, each with an example.</p>
+<h2 id="lists">Lists</h2>
+<pre><code class="language-vb">Option Explicit
+
+Sub Main()
+    &#39; An array: a fixed row of values, counted from 0.
+    Dim days(2) As String, i As Long
+    days(0) = &quot;Mon&quot;: days(1) = &quot;Tue&quot;: days(2) = &quot;Wed&quot;
+    For i = LBound(days) To UBound(days)
+        Debug.Print i &amp; &quot;: &quot; &amp; days(i)
+    Next
+
+    &#39; An array that grows.
+    Dim scores() As Long
+    ReDim scores(1)
+    scores(0) = 70: scores(1) = 85
+    ReDim Preserve scores(2)
+    scores(2) = 90
+    Debug.Print &quot;Scores: &quot; &amp; UBound(scores) + 1
+
+    &#39; A Collection: a list that grows by itself, counted from 1.
+    Dim names As New Collection, name As Variant
+    names.Add &quot;Ann&quot;
+    names.Add &quot;Bob&quot;
+    names.Add &quot;Cy&quot;
+    names.Remove 2
+    For Each name In names
+        Debug.Print name
+    Next
+    Debug.Print names.Count &amp; &quot; names, the first is &quot; &amp; names(1)
+
+    &#39; A Dictionary: values found by a key.
+    Dim ages As New Dictionary, key As Variant
+    ages(&quot;Ann&quot;) = 34
+    ages(&quot;Cy&quot;) = 41
+    If ages.Exists(&quot;Ann&quot;) Then Debug.Print &quot;Ann is &quot; &amp; ages(&quot;Ann&quot;)
+    For Each key In ages.Keys
+        Debug.Print key &amp; &quot;: &quot; &amp; ages(key)
+    Next
+End Sub
+</code></pre>
+<pre><code class="language-text">0: Mon
+1: Tue
+2: Wed
+Scores: 3
+Ann
+Cy
+2 names, the first is Ann
+Ann is 34
+Ann: 34
+Cy: 41
+</code></pre>
+<p><code>Dim days(2)</code> has three places, 0 to 2. A <code>Collection</code> and a <code>Dictionary</code> are objects: <code>New</code> makes one, and a dot reaches what it can do.</p>
+<h2 id="objects">Objects</h2>
+<p>A class describes a kind of object: what it holds, and what it can do. <code>New</code> makes one, and <code>Set</code> puts an object into a variable.</p>
+<pre><code class="language-vb">Option Explicit
+
+Class Counter
+    Public Name As String
+    Private count As Long
+
+    Public Sub New(ByVal name As String)
+        Me.Name = name
+    End Sub
+
+    Public Sub Add(Optional ByVal howMany As Long = 1)
+        count = count + howMany
+    End Sub
+
+    Public Property Get Total() As Long
+        Total = count
+    End Property
+End Class
+
+Sub Main()
+    Dim visits As Counter
+    Set visits = New Counter(&quot;visits&quot;)
+    visits.Add
+    visits.Add 4
+    Debug.Print visits.Name &amp; &quot;: &quot; &amp; visits.Total
+End Sub
+</code></pre>
+<pre><code class="language-text">visits: 5
+</code></pre>
+<p><a href="classes.html">Classes and objects</a> goes on from here: properties, inheritance, interfaces and events.</p>
+<h2 id="when-something-goes-wrong">When something goes wrong</h2>
+<pre><code class="language-vb">Option Explicit
+
+Function Share(ByVal total As Double, ByVal people As Long) As Double
+    On Error GoTo Failed
+    Share = total / people
+    Exit Function
+Failed:
+    Debug.Print &quot;Could not share: &quot; &amp; Err.Description
+    Share = 0
+End Function
+
+Sub Main()
+    Debug.Print Share(90, 4)
+    Debug.Print Share(90, 0)
+End Sub
+</code></pre>
+<pre><code class="language-text">22.5
+Could not share: Division by zero
+0
+</code></pre>
+<p>An error that nothing handles ends the program, and the host is told the line. <code>On Error GoTo</code> sends it to a part of the procedure that deals with it. <a href="errors.html">Errors</a> has the rest.</p>
+<h2 id="several-files">Several files</h2>
+<p>A program may be several files. What a file declares <code>Public</code>, or without a word of access, the other files see: a procedure in one file is called from another by its name. Which files make a program is the host&#39;s to say; in the Studio it is the folder.</p>
+<h2 id="where-to-go-from-here">Where to go from here</h2>
+<ul>
+<li><a href="../reference/language.html">The language reference</a> has every statement and function, with examples that are run by the tests.</li>
+<li><a href="first-form.html">A first form</a> gives a program a window.</li>
+<li>The samples under <a href="https://github.com/mchiver/basic-script/tree/main/samples/language"><code>language/</code></a> are whole programs, from <code>hello</code> to a calculator.</li>
+</ul>
+
+      </article>
+      <nav class="guide-pager">
+        <a class="guide-previous" href="getting-started.html">&larr; Getting started</a>
+        <a class="guide-next" href="from-visual-basic.html">Next: Coming from Visual Basic &rarr;</a>
+      </nav>
+    </main>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container site-footer-row">
+      <span>BasicScript is free software under the MIT license.</span>
+      <nav>
+        <a href="../guide/getting-started.html">Guide</a>
+        <a href="../reference/language.html">Reference</a>
+        <a href="../samples/index.html">Samples</a>
+        <a href="https://github.com/mchiver/basic-script">Repository</a>
+      </nav>
+    </div>
+  </footer>
+
+  <div class="lightbox" id="lightbox" hidden><img alt=""><button type="button" class="lightbox-close" title="close">&times;</button></div>
+</body>
+</html>

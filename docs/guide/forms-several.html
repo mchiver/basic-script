@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Several forms - BasicScript</title>
+  <meta name="description" content="BasicScript: Several forms.">
+  <link rel="icon" href="../images/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../css/bootstrap.min.css">
+  <link rel="stylesheet" href="../css/site.css">
+  <script src="../js/site.js"></script>
+</head>
+<body class="guide-page">
+
+  <header class="site-header">
+    <div class="container site-header-row">
+      <a class="brand" href="../index.html"><img class="brand-mark" src="../images/mark.svg" alt="">BasicScript</a>
+      <nav class="site-nav">
+        <a href="../guide/getting-started.html" class="active">Guide</a>
+        <a href="../reference/language.html">Reference</a>
+        <a href="../samples/index.html">Samples</a>
+        <a href="https://github.com/mchiver/basic-script">GitHub</a>
+        <button class="theme-toggle" type="button" data-theme-toggle title="light or dark"><span class="theme-sun" aria-hidden="true">&#9728;</span><span class="theme-moon" aria-hidden="true">&#9790;</span><span class="visually-hidden">Toggle the theme</span></button>
+      </nav>
+    </div>
+  </header>
+
+  <div class="container guide-layout">
+    <aside class="guide-side">
+      <div class="guide-side-title">The guide</div>
+      <nav class="guide-nav">
+        <a class="guide-link" href="getting-started.html">Getting started</a>
+        <div class="guide-group">For script writers</div>
+        <a class="guide-link" href="language-tour.html">The language in ten minutes</a>
+        <a class="guide-link" href="from-visual-basic.html">Coming from Visual Basic</a>
+        <a class="guide-link" href="classes.html">Classes and objects</a>
+        <a class="guide-link" href="errors.html">Errors</a>
+        <a class="guide-link" href="first-form.html">A first form</a>
+        <a class="guide-link" href="forms-layout.html">Laying out a form</a>
+        <a class="guide-link" href="forms-inputs.html">Inputs and checks</a>
+        <a class="guide-link" href="forms-tables.html">Tables and grids</a>
+        <a class="guide-link active" href="forms-several.html">Several forms</a>
+        <div class="guide-group">For hosts</div>
+        <a class="guide-link" href="smallest-host.html">The smallest host</a>
+        <a class="guide-link" href="browser.html">In a browser</a>
+        <a class="guide-link" href="objects.html">Handing objects to scripts</a>
+        <a class="guide-link" href="events.html">Events</a>
+        <a class="guide-link" href="calling.html">Calling into scripts</a>
+        <a class="guide-link" href="limits.html">Limits and scripts that fail</a>
+        <a class="guide-link" href="gate.html">The gate</a>
+        <a class="guide-link" href="debugger.html">A debugger of your own</a>
+        <a class="guide-link" href="studio-on-your-scripts.html">Opening the Studio on your scripts</a>
+        <a class="guide-link" href="forms-in-your-page.html">Forms in your page</a>
+        <a class="guide-link" href="studio-in-your-page.html">The Studio in your page</a>
+        <div class="guide-group">Tools</div>
+        <a class="guide-link" href="command-line.html">The command line</a>
+      </nav>
+    </aside>
+    <main class="guide-main">
+      <article class="guide-article">
+<h1 id="several-forms">Several forms</h1>
+<p>A program can have many forms: a main one, and others it opens. This page shows a form that opens another and waits for it, how the two hand values to each other, and how a piece of a form is written once and used many times.</p>
+<h2 id="a-dialog">A dialog</h2>
+<p>A dialog is a form shown in front of another, which cannot be used until the dialog is closed. <code>Show vbModal</code> does that: the statement after it runs when the form has closed.</p>
+<p>A form is a class, so it can have procedures of its own. The dialog below has one, <code>Ask</code>, that fills its inputs, shows itself, waits, and gives back whether it was closed with OK.</p>
+<pre><code class="language-vb">Option Explicit
+
+Page NameDialog
+    Title = &quot;Name&quot;
+
+    TextBox txtName
+        Label = &quot;Name&quot;
+        Required = True
+    End TextBox
+
+    Row rowButtons
+        Column colOK
+            Width = 2
+            Button btnOK
+                Caption = &quot;OK&quot;
+                Style = &quot;primary&quot;
+            End Button
+        End Column
+        Column colCancel
+            Width = 2
+            Button btnCancel
+                Caption = &quot;Cancel&quot;
+                Style = &quot;secondary&quot;
+            End Button
+        End Column
+    End Row
+
+    Private accepted As Boolean
+
+    &#39; Shows the name, waits until the form is closed, and gives back True
+    &#39; when it was closed with OK. The name is then in Answer.
+    Public Function Ask(ByVal name As String) As Boolean
+        txtName.Text = name
+        accepted = False
+        Me.Show vbModal
+        Ask = accepted
+    End Function
+
+    Public Property Get Answer() As String
+        Answer = Trim(txtName.Text)
+    End Property
+
+    Sub btnOK_Click()
+        If Not Validate() Then Exit Sub
+        accepted = True
+        Me.Close
+    End Sub
+
+    Sub btnCancel_Click()
+        Me.Close
+    End Sub
+End Page
+</code></pre>
+<p>The main form makes the dialog, asks, and uses the answer:</p>
+<pre><code class="language-vb">Option Explicit
+
+Page Greeter
+    Title = &quot;Greeter&quot;
+
+    Label lblName
+        Caption = &quot;Hello, stranger.&quot;
+    End Label
+    Button btnChange
+        Caption = &quot;Change the name...&quot;
+    End Button
+
+    Private known As String
+
+    Sub btnChange_Click()
+        Dim dialog As New NameDialog
+        If dialog.Ask(known) Then
+            known = dialog.Answer
+            lblName.Caption = &quot;Hello, &quot; &amp; known &amp; &quot;.&quot;
+        End If
+    End Sub
+End Page
+
+Sub Main()
+    Dim form As New Greeter
+    form.Show
+End Sub
+</code></pre>
+<ul>
+<li><strong><code>Me.Show vbModal</code></strong> waits. When the dialog has closed, its object is still there, with its controls and what was typed, to be asked.</li>
+<li><strong><code>Me.Close</code></strong> closes the form from its own code.</li>
+<li>A form talks to another through public procedures and properties, as any two objects do. The main form never touches the dialog&#39;s controls.</li>
+</ul>
+<p>Without <code>vbModal</code>, <code>Show</code> opens the form and goes on at once, and both forms can be used.</p>
+<h2 id="when-the-program-ends">When the program ends</h2>
+<p>In the Studio and the Runner each form has a window. The program ends when <code>Main</code> has returned and the last form is closed.</p>
+<h2 id="a-control-of-your-own">A control of your own</h2>
+<p>A <code>Control</code> block makes a new type of control out of others. What is inside belongs to it and not to the form, so it can stand on a form twice without its names clashing. It can have properties, procedures and events of its own.</p>
+<pre><code class="language-vb">Option Explicit
+
+Control AddressBox
+    TextBox txtStreet
+        Label = &quot;Street&quot;
+    End TextBox
+    TextBox txtTown
+        Label = &quot;Town&quot;
+    End TextBox
+
+    Public Event Changed()
+
+    Public Property Get Text() As String
+        Text = txtStreet.Text &amp; &quot;, &quot; &amp; txtTown.Text
+    End Property
+
+    Public Sub Fill(ByVal street As String, ByVal town As String)
+        txtStreet.Text = street
+        txtTown.Text = town
+    End Sub
+
+    Sub txtStreet_Change()
+        RaiseEvent Changed
+    End Sub
+
+    Sub txtTown_Change()
+        RaiseEvent Changed
+    End Sub
+End Control
+</code></pre>
+<pre><code class="language-vb">Option Explicit
+
+Page Customer
+    Title = &quot;Customer&quot;
+
+    Panel pnlHome
+        Caption = &quot;Home&quot;
+        AddressBox addrHome
+        End AddressBox
+    End Panel
+
+    Panel pnlWork
+        Caption = &quot;Work&quot;
+        AddressBox addrWork
+        End AddressBox
+    End Panel
+
+    Label lblSaid
+        Caption = &quot;&quot;
+    End Label
+
+    Sub Page_Load()
+        addrHome.Fill &quot;1 Mill Lane&quot;, &quot;Ashby&quot;
+    End Sub
+
+    Sub addrHome_Changed()
+        lblSaid.Caption = &quot;Home: &quot; &amp; addrHome.Text
+    End Sub
+
+    Sub addrWork_Changed()
+        lblSaid.Caption = &quot;Work: &quot; &amp; addrWork.Text
+    End Sub
+End Page
+
+Sub Main()
+    Dim form As New Customer
+    form.Show
+End Sub
+</code></pre>
+<p>The form uses <code>AddressBox</code> like any control: it writes it in its first part, calls its procedures, and hears its event as <code>addrHome_Changed</code>.</p>
+<h2 id="controls-added-while-the-program-runs">Controls added while the program runs</h2>
+<p>A form, and any container, can be given controls by code: <code>Add(type, name)</code> makes one, and <code>Remove name</code> takes it away. A control added this way is reached through the form, as <code>Me.lblNote</code>, since its name is not in the text.</p>
+<pre><code class="language-vb">Option Explicit
+
+Page Notes
+    Title = &quot;Notes&quot;
+
+    Button btnAdd
+        Caption = &quot;Add a note&quot;
+    End Button
+    Panel pnlNotes
+    End Panel
+
+    Private count As Long
+
+    Sub btnAdd_Click()
+        Dim note As Object
+        count = count + 1
+        Set note = pnlNotes.Add(&quot;Label&quot;, &quot;lblNote&quot; &amp; count)
+        note.Caption = &quot;Note &quot; &amp; count
+    End Sub
+End Page
+</code></pre>
+<h2 id="where-to-go-from-here">Where to go from here</h2>
+<ul>
+<li><a href="../reference/forms.html">The forms reference</a> has every control.</li>
+<li><a href="https://github.com/mchiver/basic-script/tree/main/samples/forms/settings"><code>forms/settings</code></a> and <a href="https://github.com/mchiver/basic-script/tree/main/samples/forms/address-book"><code>forms/address-book</code></a> open dialogs; <a href="https://github.com/mchiver/basic-script/tree/main/samples/forms/address-box"><code>forms/address-box</code></a> is a control of its own; <a href="https://github.com/mchiver/basic-script/tree/main/samples/forms/tic-tac-toe"><code>forms/tic-tac-toe</code></a> and <a href="https://github.com/mchiver/basic-script/tree/main/samples/forms/to-do"><code>forms/to-do</code></a> add controls by code.</li>
+</ul>
+
+      </article>
+      <nav class="guide-pager">
+        <a class="guide-previous" href="forms-tables.html">&larr; Tables and grids</a>
+        <a class="guide-next" href="smallest-host.html">Next: The smallest host &rarr;</a>
+      </nav>
+    </main>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container site-footer-row">
+      <span>BasicScript is free software under the MIT license.</span>
+      <nav>
+        <a href="../guide/getting-started.html">Guide</a>
+        <a href="../reference/language.html">Reference</a>
+        <a href="../samples/index.html">Samples</a>
+        <a href="https://github.com/mchiver/basic-script">Repository</a>
+      </nav>
+    </div>
+  </footer>
+
+  <div class="lightbox" id="lightbox" hidden><img alt=""><button type="button" class="lightbox-close" title="close">&times;</button></div>
+</body>
+</html>

@@ -454,6 +454,14 @@ figure.shot figcaption {
   margin-bottom: 0.5rem;
 }
 
+.guide-group {
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--site-muted);
+  margin: 1rem 0 0.25rem;
+}
+
 .guide-nav {
   display: flex;
   flex-direction: column;

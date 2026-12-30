@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tables and grids - BasicScript</title>
+  <meta name="description" content="BasicScript: Tables and grids.">
+  <link rel="icon" href="../images/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../css/bootstrap.min.css">
+  <link rel="stylesheet" href="../css/site.css">
+  <script src="../js/site.js"></script>
+</head>
+<body class="guide-page">
+
+  <header class="site-header">
+    <div class="container site-header-row">
+      <a class="brand" href="../index.html"><img class="brand-mark" src="../images/mark.svg" alt="">BasicScript</a>
+      <nav class="site-nav">
+        <a href="../guide/getting-started.html" class="active">Guide</a>
+        <a href="../reference/language.html">Reference</a>
+        <a href="../samples/index.html">Samples</a>
+        <a href="https://github.com/mchiver/basic-script">GitHub</a>
+        <button class="theme-toggle" type="button" data-theme-toggle title="light or dark"><span class="theme-sun" aria-hidden="true">&#9728;</span><span class="theme-moon" aria-hidden="true">&#9790;</span><span class="visually-hidden">Toggle the theme</span></button>
+      </nav>
+    </div>
+  </header>
+
+  <div class="container guide-layout">
+    <aside class="guide-side">
+      <div class="guide-side-title">The guide</div>
+      <nav class="guide-nav">
+        <a class="guide-link" href="getting-started.html">Getting started</a>
+        <div class="guide-group">For script writers</div>
+        <a class="guide-link" href="language-tour.html">The language in ten minutes</a>
+        <a class="guide-link" href="from-visual-basic.html">Coming from Visual Basic</a>
+        <a class="guide-link" href="classes.html">Classes and objects</a>
+        <a class="guide-link" href="errors.html">Errors</a>
+        <a class="guide-link" href="first-form.html">A first form</a>
+        <a class="guide-link" href="forms-layout.html">Laying out a form</a>
+        <a class="guide-link" href="forms-inputs.html">Inputs and checks</a>
+        <a class="guide-link active" href="forms-tables.html">Tables and grids</a>
+        <a class="guide-link" href="forms-several.html">Several forms</a>
+        <div class="guide-group">For hosts</div>
+        <a class="guide-link" href="smallest-host.html">The smallest host</a>
+        <a class="guide-link" href="browser.html">In a browser</a>
+        <a class="guide-link" href="objects.html">Handing objects to scripts</a>
+        <a class="guide-link" href="events.html">Events</a>
+        <a class="guide-link" href="calling.html">Calling into scripts</a>
+        <a class="guide-link" href="limits.html">Limits and scripts that fail</a>
+        <a class="guide-link" href="gate.html">The gate</a>
+        <a class="guide-link" href="debugger.html">A debugger of your own</a>
+        <a class="guide-link" href="studio-on-your-scripts.html">Opening the Studio on your scripts</a>
+        <a class="guide-link" href="forms-in-your-page.html">Forms in your page</a>
+        <a class="guide-link" href="studio-in-your-page.html">The Studio in your page</a>
+        <div class="guide-group">Tools</div>
+        <a class="guide-link" href="command-line.html">The command line</a>
+      </nav>
+    </aside>
+    <main class="guide-main">
+      <article class="guide-article">
+<h1 id="tables-and-grids">Tables and grids</h1>
+<p>Two controls hold many values in rows and columns. A <code>Grid</code> is a sheet of cells, as in a spreadsheet. A <code>Table</code> is a list of records, with a named column for each field. A person works in both as in a spreadsheet: arrows, typing, copy and paste, undo.</p>
+<h2 id="a-table">A table</h2>
+<p>A table&#39;s columns are written inside it, each a <code>TableColumn</code>.</p>
+<pre><code class="language-vb">Option Explicit
+
+Page Invoice
+    Title = &quot;Invoice&quot;
+
+    Table tblLines
+        AllowAddRows = True
+        AllowDeleteRows = True
+
+        TableColumn colItem
+            Caption = &quot;Item&quot;
+            Required = True
+        End TableColumn
+        TableColumn colQty
+            Caption = &quot;Quantity&quot;
+            Kind = &quot;Number&quot;
+            Min = 0
+        End TableColumn
+        TableColumn colPrice
+            Caption = &quot;Price&quot;
+            Kind = &quot;Money&quot;
+        End TableColumn
+        TableColumn colSum
+            Caption = &quot;Sum&quot;
+            Kind = &quot;Money&quot;
+            Formula = &quot;colQty * colPrice&quot;
+            Total = &quot;Sum&quot;
+        End TableColumn
+    End Table
+
+    Button btnCheck
+        Caption = &quot;Check&quot;
+    End Button
+    Label lblSaid
+        Caption = &quot;&quot;
+    End Label
+
+    Sub Page_Load()
+        tblLines.AddRow &quot;Nails&quot;, 200, 0.02
+        tblLines.AddRow &quot;Hammer&quot;, 1, 12.5
+    End Sub
+
+    Sub btnCheck_Click()
+        If Not tblLines.Validate() Then Exit Sub
+        lblSaid.Caption = tblLines.RowCount &amp; &quot; lines, &quot; &amp; Format(tblLines.TotalOf(&quot;colSum&quot;), &quot;0.00&quot;) &amp; &quot; in all&quot;
+    End Sub
+End Page
+</code></pre>
+<p>What a column says:</p>
+<ul>
+<li><strong><code>Kind</code></strong>: what its cells hold. <code>&quot;Text&quot;</code>, <code>&quot;Number&quot;</code>, <code>&quot;Money&quot;</code>, <code>&quot;Date&quot;</code>, <code>&quot;Check&quot;</code> (a tick box) or <code>&quot;Choice&quot;</code> (one of <code>Choices</code>).</li>
+<li><strong><code>Required</code>, <code>Min</code>, <code>Max</code></strong>: checks. What fails one is marked.</li>
+<li><strong><code>Formula</code></strong>: a BASIC expression over the other columns of the row, by their names. A column with a formula is worked out and cannot be typed in. A formula may call functions of the program.</li>
+<li><strong><code>Total</code></strong>: what the line at the bottom shows for the column: <code>&quot;Sum&quot;</code>, <code>&quot;Average&quot;</code>, <code>&quot;Count&quot;</code>, <code>&quot;Min&quot;</code> or <code>&quot;Max&quot;</code>.</li>
+<li><strong><code>Locked</code></strong>: a person can read the column and not change it.</li>
+</ul>
+<p><code>AllowAddRows</code> shows an empty row at the end that becomes a record when a person types in it, and <code>AllowDeleteRows</code> lets Ctrl+Delete remove the selected rows.</p>
+<h2 id="working-with-a-table-in-code">Working with a table in code</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>To do this</th>
+<th>Write</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Add a record</td>
+<td><code>tblLines.AddRow &quot;Nails&quot;, 200, 0.02</code>: the values for the columns in order, without those that have a formula.</td>
+</tr>
+<tr>
+<td>Remove one, or all</td>
+<td><code>tblLines.RemoveRow 2</code>, <code>tblLines.Clear</code></td>
+</tr>
+<tr>
+<td>Read and assign a cell</td>
+<td><code>tblLines.Cells(1, &quot;colQty&quot;)</code>, by the column&#39;s name or its number. Rows count from 1.</td>
+</tr>
+<tr>
+<td>How many records</td>
+<td><code>tblLines.RowCount</code></td>
+</tr>
+<tr>
+<td>A column&#39;s total</td>
+<td><code>tblLines.TotalOf(&quot;colSum&quot;)</code></td>
+</tr>
+<tr>
+<td>The current cell</td>
+<td><code>tblLines.CurrentRow</code>, <code>tblLines.CurrentColumn</code>, <code>tblLines.SelectCell 1, 2</code></td>
+</tr>
+<tr>
+<td>Sort</td>
+<td><code>tblLines.SortBy &quot;colItem&quot;</code>, and <code>tblLines.SortBy &quot;&quot;</code> for the order of the row numbers.</td>
+</tr>
+</tbody></table></div>
+<p>Sorting changes what is shown; row numbers stay. A person sorts with a click on a heading.</p>
+<h2 id="a-grid">A grid</h2>
+<p>A <code>Grid</code> has rows and columns by number, and <code>Headings</code>.</p>
+<pre><code class="language-vb">Option Explicit
+
+Page Costs
+    Title = &quot;Costs&quot;
+
+    Grid grdCosts
+        RowCount = 4
+        ColumnCount = 4
+        Headings = &quot;Cost, January, February, March&quot;
+        FrozenColumns = 1
+    End Grid
+
+    Label lblTotal
+        Caption = &quot;&quot;
+    End Label
+
+    Private Sub Work()
+        Dim row As Long, column As Long, total As Double, value As Variant
+        For row = 1 To grdCosts.RowCount
+            For column = 2 To grdCosts.ColumnCount
+                value = grdCosts.Cells(row, column)
+                If IsNumeric(value) And Not IsEmpty(value) Then total = total + value
+            Next
+        Next
+        lblTotal.Caption = &quot;Total: &quot; &amp; Format(total, &quot;0.00&quot;)
+    End Sub
+
+    Sub Page_Load()
+        grdCosts.Cells(1, 1) = &quot;Rent&quot;
+        grdCosts.Cells(1, 2) = 900
+        grdCosts.Cells(1, 3) = 900
+        grdCosts.Cells(2, 1) = &quot;Power&quot;
+        grdCosts.Cells(2, 2) = 85.5
+        Work
+    End Sub
+
+    &#39; A check of the script&#39;s own: asked for each cell a person changed.
+    Sub grdCosts_CellValidating(row As Long, column As Long)
+        Dim value As Variant
+        value = grdCosts.Cells(row, column)
+        If column = 1 Or IsEmpty(value) Then Exit Sub
+        If Not IsNumeric(value) Then
+            grdCosts.CellErrors(row, column) = &quot;An amount is a number.&quot;
+        ElseIf value &lt; 0 Then
+            grdCosts.CellErrors(row, column) = &quot;Not below zero.&quot;
+        End If
+    End Sub
+
+    Sub grdCosts_CellChanged(row As Long, column As Long)
+        Work
+    End Sub
+End Page
+</code></pre>
+<ul>
+<li><strong><code>Cells(row, column)</code></strong> reads and assigns a cell. A cell holds text, a number, a date, True or False, or nothing. What a person types that reads as a number or a date is one.</li>
+<li><strong><code>CellValidating(row, column)</code></strong> is raised for each cell a person changed. A script refuses the cell by saying what is wrong: <code>CellErrors(row, column) = &quot;...&quot;</code>. The cell is then marked.</li>
+<li><strong><code>CellChanged(row, column)</code></strong> is raised after it. What a script assigns raises neither.</li>
+<li><strong><code>Value</code></strong> is the whole content as text, a line for each row with tabs between the cells, as a spreadsheet copies it.</li>
+<li><strong><code>Undo</code></strong> and <strong><code>Redo</code></strong> take back and do again what a person did, as Ctrl+Z and Ctrl+Y do.</li>
+</ul>
+<h2 id="which-to-use">Which to use</h2>
+<p>Use a <code>Table</code> when every row is a record of the same kind: lines of an invoice, people, tasks. The columns then carry the kinds, the checks, the formulas and the totals. Use a <code>Grid</code> when the cells are free: a sheet a person fills as they like.</p>
+<h2 id="where-to-go-from-here">Where to go from here</h2>
+<ul>
+<li><a href="forms-several.html">Several forms</a>: dialogs, and controls of your own.</li>
+<li><a href="https://github.com/mchiver/basic-script/tree/main/samples/forms/invoice"><code>forms/invoice</code></a>, <a href="https://github.com/mchiver/basic-script/tree/main/samples/forms/sheet"><code>forms/sheet</code></a> and <a href="https://github.com/mchiver/basic-script/tree/main/samples/forms/address-book"><code>forms/address-book</code></a> are built on tables and grids.</li>
+</ul>
+
+      </article>
+      <nav class="guide-pager">
+        <a class="guide-previous" href="forms-inputs.html">&larr; Inputs and checks</a>
+        <a class="guide-next" href="forms-several.html">Next: Several forms &rarr;</a>
+      </nav>
+    </main>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container site-footer-row">
+      <span>BasicScript is free software under the MIT license.</span>
+      <nav>
+        <a href="../guide/getting-started.html">Guide</a>
+        <a href="../reference/language.html">Reference</a>
+        <a href="../samples/index.html">Samples</a>
+        <a href="https://github.com/mchiver/basic-script">Repository</a>
+      </nav>
+    </div>
+  </footer>
+
+  <div class="lightbox" id="lightbox" hidden><img alt=""><button type="button" class="lightbox-close" title="close">&times;</button></div>
+</body>
+</html>

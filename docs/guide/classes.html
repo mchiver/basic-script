@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Classes and objects - BasicScript</title>
+  <meta name="description" content="BasicScript: Classes and objects.">
+  <link rel="icon" href="../images/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../css/bootstrap.min.css">
+  <link rel="stylesheet" href="../css/site.css">
+  <script src="../js/site.js"></script>
+</head>
+<body class="guide-page">
+
+  <header class="site-header">
+    <div class="container site-header-row">
+      <a class="brand" href="../index.html"><img class="brand-mark" src="../images/mark.svg" alt="">BasicScript</a>
+      <nav class="site-nav">
+        <a href="../guide/getting-started.html" class="active">Guide</a>
+        <a href="../reference/language.html">Reference</a>
+        <a href="../samples/index.html">Samples</a>
+        <a href="https://github.com/mchiver/basic-script">GitHub</a>
+        <button class="theme-toggle" type="button" data-theme-toggle title="light or dark"><span class="theme-sun" aria-hidden="true">&#9728;</span><span class="theme-moon" aria-hidden="true">&#9790;</span><span class="visually-hidden">Toggle the theme</span></button>
+      </nav>
+    </div>
+  </header>
+
+  <div class="container guide-layout">
+    <aside class="guide-side">
+      <div class="guide-side-title">The guide</div>
+      <nav class="guide-nav">
+        <a class="guide-link" href="getting-started.html">Getting started</a>
+        <div class="guide-group">For script writers</div>
+        <a class="guide-link" href="language-tour.html">The language in ten minutes</a>
+        <a class="guide-link" href="from-visual-basic.html">Coming from Visual Basic</a>
+        <a class="guide-link active" href="classes.html">Classes and objects</a>
+        <a class="guide-link" href="errors.html">Errors</a>
+        <a class="guide-link" href="first-form.html">A first form</a>
+        <a class="guide-link" href="forms-layout.html">Laying out a form</a>
+        <a class="guide-link" href="forms-inputs.html">Inputs and checks</a>
+        <a class="guide-link" href="forms-tables.html">Tables and grids</a>
+        <a class="guide-link" href="forms-several.html">Several forms</a>
+        <div class="guide-group">For hosts</div>
+        <a class="guide-link" href="smallest-host.html">The smallest host</a>
+        <a class="guide-link" href="browser.html">In a browser</a>
+        <a class="guide-link" href="objects.html">Handing objects to scripts</a>
+        <a class="guide-link" href="events.html">Events</a>
+        <a class="guide-link" href="calling.html">Calling into scripts</a>
+        <a class="guide-link" href="limits.html">Limits and scripts that fail</a>
+        <a class="guide-link" href="gate.html">The gate</a>
+        <a class="guide-link" href="debugger.html">A debugger of your own</a>
+        <a class="guide-link" href="studio-on-your-scripts.html">Opening the Studio on your scripts</a>
+        <a class="guide-link" href="forms-in-your-page.html">Forms in your page</a>
+        <a class="guide-link" href="studio-in-your-page.html">The Studio in your page</a>
+        <div class="guide-group">Tools</div>
+        <a class="guide-link" href="command-line.html">The command line</a>
+      </nav>
+    </aside>
+    <main class="guide-main">
+      <article class="guide-article">
+<h1 id="classes-and-objects">Classes and objects</h1>
+<p>A class describes a kind of object: what each one holds, and what it can do. This page goes from a first class to inheritance, interfaces and events. The syntax is VB.NET&#39;s; assigning and calling are Visual Basic&#39;s.</p>
+<h2 id="a-class">A class</h2>
+<pre><code class="language-vb">Option Explicit
+
+Class Account
+    Public Owner As String              &#39; a field anyone may read and set
+    Private money As Double             &#39; a field only the class sees
+
+    &#39; The constructor: runs when New makes an object.
+    Public Sub New(ByVal owner As String, Optional ByVal opening As Double = 0)
+        Me.Owner = owner
+        money = opening
+    End Sub
+
+    &#39; A property: read like a field, with code behind it.
+    Public Property Get Balance() As Double
+        Balance = money
+    End Property
+
+    Public Sub Deposit(ByVal amount As Double)
+        money = money + amount
+    End Sub
+
+    Public Function Describe() As String
+        Describe = Owner &amp; &quot; has &quot; &amp; Format(money, &quot;0.00&quot;)
+    End Function
+End Class
+
+Sub Main()
+    Dim first As Account, second As Account
+    Set first = New Account(&quot;Ann&quot;, 10)
+    Set second = New Account(&quot;Bob&quot;)
+    first.Deposit 5.5
+    Debug.Print first.Describe
+    Debug.Print second.Describe
+
+    &#39; Two variables, one object.
+    Set second = first
+    second.Deposit 100
+    Debug.Print first.Balance
+    Debug.Print second Is first
+End Sub
+</code></pre>
+<pre><code class="language-text">Ann has 15.50
+Bob has 0.00
+115.5
+True
+</code></pre>
+<ul>
+<li><strong><code>Set</code></strong> puts an object into a variable. Without it the line is an error.</li>
+<li><strong>A variable holds a reference</strong>, not a copy: <code>second</code> and <code>first</code> are the same account after <code>Set second = first</code>. <code>Is</code> asks whether two variables hold the same object, and <code>Nothing</code> is no object.</li>
+<li><strong><code>Me</code></strong> is the object the code runs in.</li>
+<li><strong><code>Public</code></strong> members are seen by everyone, <strong><code>Private</code></strong> by the class alone, <strong><code>Protected</code></strong> by the class and those that inherit from it.</li>
+</ul>
+<h2 id="properties">Properties</h2>
+<p>A property looks like a field to those who use it, and runs code. <code>Property Get</code> reads it; <code>Property Let</code> assigns a value; <code>Property Set</code> assigns an object. One with only <code>Get</code> cannot be assigned.</p>
+<pre><code class="language-vb">Option Explicit
+
+Class Thermometer
+    Private kelvin As Double
+
+    Public Property Get Celsius() As Double
+        Celsius = kelvin - 273.15
+    End Property
+
+    Public Property Let Celsius(ByVal degrees As Double)
+        If degrees &lt; -273.15 Then Err.Raise 5, , &quot;Nothing is colder than -273.15&quot;
+        kelvin = degrees + 273.15
+    End Property
+
+    Public Property Get Fahrenheit() As Double
+        Fahrenheit = Celsius * 9 / 5 + 32
+    End Property
+End Class
+
+Sub Main()
+    Dim t As New Thermometer
+    t.Celsius = 20
+    Debug.Print t.Celsius &amp; &quot; C is &quot; &amp; t.Fahrenheit &amp; &quot; F&quot;
+
+    On Error Resume Next
+    t.Celsius = -300
+    Debug.Print Err.Description
+End Sub
+</code></pre>
+<pre><code class="language-text">20 C is 68 F
+Nothing is colder than -273.15
+</code></pre>
+<h2 id="inheritance">Inheritance</h2>
+<p>A class can stand on another. It has everything the other has, adds to it, and may replace what the other marked <code>Overridable</code>.</p>
+<pre><code class="language-vb">Option Explicit
+
+MustInherit Class Shape
+    Public Name As String
+
+    Public MustOverride Function Area() As Double
+
+    Public Overridable Function Describe() As String
+        Describe = Name &amp; &quot; of &quot; &amp; Format(Area(), &quot;0.00&quot;)
+    End Function
+End Class
+
+Class Circle
+    Inherits Shape
+    Private radius As Double
+
+    Public Sub New(ByVal radius As Double)
+        Name = &quot;Circle&quot;
+        Me.radius = radius
+    End Sub
+
+    Public Overrides Function Area() As Double
+        Area = 3.14159265 * radius * radius
+    End Function
+End Class
+
+Class Square
+    Inherits Shape
+    Private side As Double
+
+    Public Sub New(ByVal side As Double)
+        Name = &quot;Square&quot;
+        Me.side = side
+    End Sub
+
+    Public Overrides Function Area() As Double
+        Area = side * side
+    End Function
+
+    Public Overrides Function Describe() As String
+        Describe = MyBase.Describe() &amp; &quot;, with four corners&quot;
+    End Function
+End Class
+
+Sub Main()
+    Dim shapes As New Collection, shape As Variant
+    shapes.Add New Circle(1)
+    shapes.Add New Square(2)
+    For Each shape In shapes
+        Debug.Print shape.Describe
+    Next
+    Debug.Print TypeName(shapes(1)) &amp; &quot;, a Shape: &quot; &amp; (TypeOf shapes(1) Is Shape)
+End Sub
+</code></pre>
+<pre><code class="language-text">Circle of 3.14
+Square of 4.00, with four corners
+Circle, a Shape: True
+</code></pre>
+<ul>
+<li><strong><code>Inherits</code></strong> names the class this one stands on. A class inherits from one class.</li>
+<li><strong><code>Overridable</code></strong> lets a class that inherits replace a member; <strong><code>Overrides</code></strong> replaces it; <strong><code>MyBase</code></strong> reaches the one that was replaced.</li>
+<li><strong><code>MustInherit</code></strong> is a class that only serves to be inherited from, and <strong><code>MustOverride</code></strong> a member each such class must write.</li>
+<li>A constructor calls the one below it with <code>MyBase.New</code>, where that takes arguments.</li>
+</ul>
+<h2 id="interfaces">Interfaces</h2>
+<p>An interface is a list of members a class promises to have. A variable of the interface holds any object that keeps the promise.</p>
+<pre><code class="language-vb">Option Explicit
+
+Interface Printable
+    Function Line() As String
+End Interface
+
+Class Invoice
+    Implements Printable
+    Public Function Line() As String
+        Line = &quot;Invoice 17&quot;
+    End Function
+End Class
+
+Class Letter
+    Implements Printable
+    Public Function Line() As String
+        Line = &quot;Dear Ann&quot;
+    End Function
+End Class
+
+Sub PrintAll(ParamArray things() As Variant)
+    Dim thing As Variant, item As Printable
+    For Each thing In things
+        Set item = thing
+        Debug.Print item.Line
+    Next
+End Sub
+
+Sub Main()
+    PrintAll New Invoice, New Letter
+End Sub
+</code></pre>
+<pre><code class="language-text">Invoice 17
+Dear Ann
+</code></pre>
+<p>A class implements an interface by having public members of its names. There is nothing to write on each member.</p>
+<h2 id="events">Events</h2>
+<p>An object can tell whoever listens that something happened, without knowing who listens. The class declares an <code>Event</code> and raises it; the listener declares a variable <code>WithEvents</code> and writes a procedure named after the variable and the event.</p>
+<pre><code class="language-vb">Option Explicit
+
+Class Stock
+    Public Event RunningLow(ByVal item As String, ByVal left As Long)
+    Private amounts As New Dictionary
+
+    Public Sub Put(ByVal item As String, ByVal amount As Long)
+        amounts(item) = amounts(item) + amount
+    End Sub
+
+    Public Sub Take(ByVal item As String, ByVal amount As Long)
+        amounts(item) = amounts(item) - amount
+        If amounts(item) &lt; 5 Then RaiseEvent RunningLow(item, amounts(item))
+    End Sub
+End Class
+
+Dim WithEvents shelf As Stock
+
+Sub shelf_RunningLow(ByVal item As String, ByVal left As Long)
+    Debug.Print &quot;Order more &quot; &amp; item &amp; &quot;: only &quot; &amp; left &amp; &quot; left&quot;
+End Sub
+
+Sub Main()
+    Set shelf = New Stock
+    shelf.Put &quot;tea&quot;, 12
+    shelf.Take &quot;tea&quot;, 4
+    shelf.Take &quot;tea&quot;, 5
+End Sub
+</code></pre>
+<pre><code class="language-text">Order more tea: only 3 left
+</code></pre>
+<p>The procedure runs inside the <code>RaiseEvent</code>, before the line after it. Objects the host hands a script raise events the same way, and a script hears them the same way.</p>
+<h2 id="enums">Enums</h2>
+<p>An <code>Enum</code> gives names to numbers that belong together.</p>
+<pre><code class="language-vb">Option Explicit
+
+Enum Level
+    Low = 1
+    Middle
+    High
+End Enum
+
+Sub Main()
+    Dim now As Level
+    now = Level.Middle
+    If now &gt; Level.Low Then Debug.Print &quot;Level &quot; &amp; now &amp; &quot; of &quot; &amp; Level.High
+End Sub
+</code></pre>
+<pre><code class="language-text">Level 2 of 3
+</code></pre>
+<h2 id="where-to-go-from-here">Where to go from here</h2>
+<ul>
+<li><a href="../reference/language-classes-and-objects.html">Classes and objects</a> in the reference has every rule, with <code>Collection</code> and <code>Dictionary</code>.</li>
+<li><a href="https://github.com/mchiver/basic-script/tree/main/samples/language/bank"><code>language/bank</code></a> and <a href="https://github.com/mchiver/basic-script/tree/main/samples/language/shapes"><code>language/shapes</code></a> are programs built of classes.</li>
+</ul>
+
+      </article>
+      <nav class="guide-pager">
+        <a class="guide-previous" href="from-visual-basic.html">&larr; Coming from Visual Basic</a>
+        <a class="guide-next" href="errors.html">Next: Errors &rarr;</a>
+      </nav>
+    </main>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container site-footer-row">
+      <span>BasicScript is free software under the MIT license.</span>
+      <nav>
+        <a href="../guide/getting-started.html">Guide</a>
+        <a href="../reference/language.html">Reference</a>
+        <a href="../samples/index.html">Samples</a>
+        <a href="https://github.com/mchiver/basic-script">Repository</a>
+      </nav>
+    </div>
+  </footer>
+
+  <div class="lightbox" id="lightbox" hidden><img alt=""><button type="button" class="lightbox-close" title="close">&times;</button></div>
+</body>
+</html>

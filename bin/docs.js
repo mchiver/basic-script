@@ -7,7 +7,8 @@
  *
  * What is rendered, and from where:
  *
- *   docs/guide/*.md             the guide, one page a file, in the order of docs/guide/pages.json
+ *   docs/guide/*.md             the guide, one page a file, in the order of docs/guide/pages.json;
+ *                               an entry there with only a Heading begins a group in the list at the side
  *   docs/reference/language.md  the language reference, one page a chapter (cut at its "## " headings)
  *   docs/reference/forms.md     the forms reference, one page
  *   samples/README.md           the samples page, docs/samples/index.html
@@ -116,16 +117,26 @@ function readSource(folder, source) {
 
 function guidePages(folder) {
   const list = JSON.parse(fs.readFileSync(path.join(folder, 'guide', 'pages.json'), 'utf8'));
-  return list.map(function (entry) {
+  const pages = [];
+  /* A heading stands above the page that follows it. */
+  let heading = '';
+  list.forEach(function (entry) {
+    if (!entry.File) {
+      heading = entry.Heading || '';
+      return;
+    }
     const source = 'docs/guide/' + entry.File;
-    return {
+    pages.push({
+      heading: heading,
       section: 'guide',
       out: 'guide/' + entry.File.replace(/\.md$/, '.html'),
       source: source,
       title: entry.Title,
       markdown: readSource(folder, source)
-    };
+    });
+    heading = '';
   });
+  return pages;
 }
 
 /**
@@ -284,6 +295,7 @@ function navigation(page, pages) {
     });
   } else {
     pages.forEach(function (other) {
+      if (other.heading) links.push('<div class="guide-group">' + escapeHtml(other.heading) + '</div>');
       const active = (other === page) ? ' active' : '';
       links.push('<a class="guide-link' + active + '" href="' + relativeHref(page.out, other.out) + '">' + escapeHtml(other.title) + '</a>');
     });

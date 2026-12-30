@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>A first form - BasicScript</title>
+  <meta name="description" content="BasicScript: A first form.">
+  <link rel="icon" href="../images/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../css/bootstrap.min.css">
+  <link rel="stylesheet" href="../css/site.css">
+  <script src="../js/site.js"></script>
+</head>
+<body class="guide-page">
+
+  <header class="site-header">
+    <div class="container site-header-row">
+      <a class="brand" href="../index.html"><img class="brand-mark" src="../images/mark.svg" alt="">BasicScript</a>
+      <nav class="site-nav">
+        <a href="../guide/getting-started.html" class="active">Guide</a>
+        <a href="../reference/language.html">Reference</a>
+        <a href="../samples/index.html">Samples</a>
+        <a href="https://github.com/mchiver/basic-script">GitHub</a>
+        <button class="theme-toggle" type="button" data-theme-toggle title="light or dark"><span class="theme-sun" aria-hidden="true">&#9728;</span><span class="theme-moon" aria-hidden="true">&#9790;</span><span class="visually-hidden">Toggle the theme</span></button>
+      </nav>
+    </div>
+  </header>
+
+  <div class="container guide-layout">
+    <aside class="guide-side">
+      <div class="guide-side-title">The guide</div>
+      <nav class="guide-nav">
+        <a class="guide-link" href="getting-started.html">Getting started</a>
+        <div class="guide-group">For script writers</div>
+        <a class="guide-link" href="language-tour.html">The language in ten minutes</a>
+        <a class="guide-link" href="from-visual-basic.html">Coming from Visual Basic</a>
+        <a class="guide-link" href="classes.html">Classes and objects</a>
+        <a class="guide-link" href="errors.html">Errors</a>
+        <a class="guide-link active" href="first-form.html">A first form</a>
+        <a class="guide-link" href="forms-layout.html">Laying out a form</a>
+        <a class="guide-link" href="forms-inputs.html">Inputs and checks</a>
+        <a class="guide-link" href="forms-tables.html">Tables and grids</a>
+        <a class="guide-link" href="forms-several.html">Several forms</a>
+        <div class="guide-group">For hosts</div>
+        <a class="guide-link" href="smallest-host.html">The smallest host</a>
+        <a class="guide-link" href="browser.html">In a browser</a>
+        <a class="guide-link" href="objects.html">Handing objects to scripts</a>
+        <a class="guide-link" href="events.html">Events</a>
+        <a class="guide-link" href="calling.html">Calling into scripts</a>
+        <a class="guide-link" href="limits.html">Limits and scripts that fail</a>
+        <a class="guide-link" href="gate.html">The gate</a>
+        <a class="guide-link" href="debugger.html">A debugger of your own</a>
+        <a class="guide-link" href="studio-on-your-scripts.html">Opening the Studio on your scripts</a>
+        <a class="guide-link" href="forms-in-your-page.html">Forms in your page</a>
+        <a class="guide-link" href="studio-in-your-page.html">The Studio in your page</a>
+        <div class="guide-group">Tools</div>
+        <a class="guide-link" href="command-line.html">The command line</a>
+      </nav>
+    </aside>
+    <main class="guide-main">
+      <article class="guide-article">
+<h1 id="a-first-form">A first form</h1>
+<p>A form is a window of a program: boxes to type into, buttons to click, and code that runs when a person does something. In BasicScript a form is written as text, in a <code>Page</code> block. This page writes one and runs it.</p>
+<h2 id="the-form">The form</h2>
+<p>Save this as <code>Hello.bas</code> in a folder of its own:</p>
+<pre><code class="language-vb">Option Explicit
+
+Page Hello
+    Title = &quot;Hello&quot;
+
+    TextBox txtName
+        Label = &quot;Your name&quot;
+        Placeholder = &quot;Type it here&quot;
+    End TextBox
+
+    Button btnGreet
+        Caption = &quot;Greet&quot;
+        Style = &quot;primary&quot;
+    End Button
+
+    Label lblGreeting
+        Caption = &quot;&quot;
+    End Label
+
+    Private greetings As Long
+
+    Sub Page_Load()
+        txtName.SetFocus
+    End Sub
+
+    Sub btnGreet_Click()
+        greetings = greetings + 1
+        lblGreeting.Caption = &quot;Hello, &quot; &amp; txtName.Text &amp; &quot;! (greeting &quot; &amp; greetings &amp; &quot;)&quot;
+    End Sub
+End Page
+
+Sub Main()
+    Dim form As New Hello
+    form.Show
+End Sub
+</code></pre>
+<h2 id="running-it">Running it</h2>
+<p>A program with forms needs something that draws them. Two things do:</p>
+<ul>
+<li><strong>The Studio.</strong> Open the folder (File, Open Folder) and press F5. The form opens in a window of its own.</li>
+<li><strong>The Runner</strong>, which is the Studio without the editor. In the folder <code>editor</code> of the repository: <code>npm run runner -- --folder</code> and the folder of the program.</li>
+</ul>
+<p>Type a name, click <strong>Greet</strong>, and the label below says hello. Closing the window ends the program.</p>
+<p>The command-line runner does not draw forms. An application that runs scripts can draw them in its own page: <a href="forms-in-your-page.html">Forms in your page</a>.</p>
+<h2 id="what-the-text-says">What the text says</h2>
+<p>A <code>Page</code> block has two parts.</p>
+<p><strong>The first part says what is on the form.</strong> <code>Title = &quot;Hello&quot;</code> sets a property of the form itself. Then each control is a block of its own: its type, its name, and its properties.</p>
+<pre><code class="language-vb">TextBox txtName
+    Label = &quot;Your name&quot;
+End TextBox
+</code></pre>
+<p>The controls stand on the form in the order they are written, one below the other.</p>
+<p><strong>The rest is code</strong>, as in a class: variables of the form, and procedures. Each form that is made has its own variables.</p>
+<h2 id="events">Events</h2>
+<p>A procedure whose name is a control&#39;s name, an underscore, and an event is called when that happens to that control:</p>
+<ul>
+<li><strong><code>btnGreet_Click</code></strong> runs when the button is clicked.</li>
+<li><strong><code>Page_Load</code></strong> runs when the form is shown. The form itself is <code>Page</code> in such names.</li>
+</ul>
+<p>A control is used in code by its name: <code>txtName.Text</code> is what was typed, and assigning <code>lblGreeting.Caption</code> changes what the label says at once.</p>
+<p>Events most controls have: <code>Click</code>, <code>DblClick</code>, <code>GotFocus</code>, <code>LostFocus</code>, <code>KeyDown</code>. A control a person puts a value into also has <code>Change</code>. A text box has <code>Enter</code>, for the Enter key.</p>
+<h2 id="showing-and-closing">Showing and closing</h2>
+<p>A form is an object. <code>New</code> makes it, <code>Show</code> opens it, and <code>Close</code> closes it.</p>
+<pre><code class="language-vb">Dim form As New Hello
+form.Show
+</code></pre>
+<p>Inside the form&#39;s own code, write <code>Me.Close</code> to close it.</p>
+<h2 id="the-studio-draws-it-for-you">The Studio draws it for you</h2>
+<p>The text is the form, and you never have to write it by hand. In the Studio a file with a <code>Page</code> block shows its form beside the code. Controls are dragged from a toolbox and their properties set in a list, and each thing you do there changes the text. A double click on a control writes its event procedure.</p>
+<h2 id="where-to-go-from-here">Where to go from here</h2>
+<ul>
+<li><a href="forms-layout.html">Laying out a form</a>: controls side by side, in boxes, on tabs.</li>
+<li><a href="../reference/forms.html">The forms reference</a> lists every control with its properties, methods and events.</li>
+<li><a href="https://github.com/mchiver/basic-script/tree/main/samples/forms/hello-form"><code>forms/hello-form</code></a> is this page as a sample.</li>
+</ul>
+
+      </article>
+      <nav class="guide-pager">
+        <a class="guide-previous" href="errors.html">&larr; Errors</a>
+        <a class="guide-next" href="forms-layout.html">Next: Laying out a form &rarr;</a>
+      </nav>
+    </main>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container site-footer-row">
+      <span>BasicScript is free software under the MIT license.</span>
+      <nav>
+        <a href="../guide/getting-started.html">Guide</a>
+        <a href="../reference/language.html">Reference</a>
+        <a href="../samples/index.html">Samples</a>
+        <a href="https://github.com/mchiver/basic-script">Repository</a>
+      </nav>
+    </div>
+  </footer>
+
+  <div class="lightbox" id="lightbox" hidden><img alt=""><button type="button" class="lightbox-close" title="close">&times;</button></div>
+</body>
+</html>

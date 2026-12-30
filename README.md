@@ -191,7 +191,7 @@ The browser tests use Playwright (`npm install`, then `npx playwright install ch
 | `bin/basic.js` | The command-line runner. |
 | `bin/docs.js` | Builds the website in `docs/`. Not in the npm package. |
 | `docs/` | The website: the landing page `index.html`, `template.html`, the style and script, and every page rendered beside its markdown. |
-| `docs/guide/` | The guide. `pages.json` holds the order of its pages. The programs of its pages are run by `tests/guide.test.js`. |
+| `docs/guide/` | The guide. `pages.json` holds the order of its pages and the headings of their groups. The programs of its pages, JavaScript and BASIC, are run by `tests/guide.test.js`; those with forms are loaded and started. |
 | `docs/reference/language.md` | The language reference. On the website it is one page a chapter. |
 | `docs/reference/forms.md` | How a program turns forms on, and the palette. |
 | `docs/specs/basic-spec.md`, `basic-spec-objects.md`, `basic-spec-designer.md` | The specifications the engine was built from. |

@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Laying out a form - BasicScript</title>
+  <meta name="description" content="BasicScript: Laying out a form.">
+  <link rel="icon" href="../images/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../css/bootstrap.min.css">
+  <link rel="stylesheet" href="../css/site.css">
+  <script src="../js/site.js"></script>
+</head>
+<body class="guide-page">
+
+  <header class="site-header">
+    <div class="container site-header-row">
+      <a class="brand" href="../index.html"><img class="brand-mark" src="../images/mark.svg" alt="">BasicScript</a>
+      <nav class="site-nav">
+        <a href="../guide/getting-started.html" class="active">Guide</a>
+        <a href="../reference/language.html">Reference</a>
+        <a href="../samples/index.html">Samples</a>
+        <a href="https://github.com/mchiver/basic-script">GitHub</a>
+        <button class="theme-toggle" type="button" data-theme-toggle title="light or dark"><span class="theme-sun" aria-hidden="true">&#9728;</span><span class="theme-moon" aria-hidden="true">&#9790;</span><span class="visually-hidden">Toggle the theme</span></button>
+      </nav>
+    </div>
+  </header>
+
+  <div class="container guide-layout">
+    <aside class="guide-side">
+      <div class="guide-side-title">The guide</div>
+      <nav class="guide-nav">
+        <a class="guide-link" href="getting-started.html">Getting started</a>
+        <div class="guide-group">For script writers</div>
+        <a class="guide-link" href="language-tour.html">The language in ten minutes</a>
+        <a class="guide-link" href="from-visual-basic.html">Coming from Visual Basic</a>
+        <a class="guide-link" href="classes.html">Classes and objects</a>
+        <a class="guide-link" href="errors.html">Errors</a>
+        <a class="guide-link" href="first-form.html">A first form</a>
+        <a class="guide-link active" href="forms-layout.html">Laying out a form</a>
+        <a class="guide-link" href="forms-inputs.html">Inputs and checks</a>
+        <a class="guide-link" href="forms-tables.html">Tables and grids</a>
+        <a class="guide-link" href="forms-several.html">Several forms</a>
+        <div class="guide-group">For hosts</div>
+        <a class="guide-link" href="smallest-host.html">The smallest host</a>
+        <a class="guide-link" href="browser.html">In a browser</a>
+        <a class="guide-link" href="objects.html">Handing objects to scripts</a>
+        <a class="guide-link" href="events.html">Events</a>
+        <a class="guide-link" href="calling.html">Calling into scripts</a>
+        <a class="guide-link" href="limits.html">Limits and scripts that fail</a>
+        <a class="guide-link" href="gate.html">The gate</a>
+        <a class="guide-link" href="debugger.html">A debugger of your own</a>
+        <a class="guide-link" href="studio-on-your-scripts.html">Opening the Studio on your scripts</a>
+        <a class="guide-link" href="forms-in-your-page.html">Forms in your page</a>
+        <a class="guide-link" href="studio-in-your-page.html">The Studio in your page</a>
+        <div class="guide-group">Tools</div>
+        <a class="guide-link" href="command-line.html">The command line</a>
+      </nav>
+    </aside>
+    <main class="guide-main">
+      <article class="guide-article">
+<h1 id="laying-out-a-form">Laying out a form</h1>
+<p>Controls on a form follow each other from top to bottom. To put them side by side, in a box, in a grid of cells or on tabs, they go into a <strong>container</strong>: a control that holds others. A container is written around what it holds.</p>
+<h2 id="side-by-side-row-and-column">Side by side: Row and Column</h2>
+<p>A <code>Row</code> lays its <code>Column</code>s out side by side, and each column holds controls one below the other.</p>
+<pre><code class="language-vb">Option Explicit
+
+Page Person
+    Title = &quot;Person&quot;
+
+    TextBox txtName
+        Label = &quot;Name&quot;
+    End TextBox
+
+    Row rowWhere
+        Column colTown
+            Width = 8
+            TextBox txtTown
+                Label = &quot;Town&quot;
+            End TextBox
+        End Column
+        Column colCode
+            Width = 4
+            TextBox txtCode
+                Label = &quot;Post code&quot;
+            End TextBox
+        End Column
+    End Row
+
+    Row rowButtons
+        Column colOK
+            Width = 2
+            Button btnOK
+                Caption = &quot;OK&quot;
+                Style = &quot;primary&quot;
+            End Button
+        End Column
+        Column colCancel
+            Width = 2
+            Button btnCancel
+                Caption = &quot;Cancel&quot;
+                Style = &quot;secondary&quot;
+            End Button
+        End Column
+    End Row
+End Page
+</code></pre>
+<p>A column&#39;s <code>Width</code> is in twelfths of the row: 8 and 4 share it two to one. Columns without a width share the space evenly. Two narrow columns, as for the buttons, leave the rest of the row empty.</p>
+<h2 id="in-a-box-panel">In a box: Panel</h2>
+<p>A <code>Panel</code> groups controls. With a <code>Caption</code> it is a box with a heading.</p>
+<pre><code class="language-vb">Option Explicit
+
+Page Order
+    Title = &quot;Order&quot;
+
+    Panel pnlDelivery
+        Caption = &quot;Delivery&quot;
+        TextBox txtStreet
+            Label = &quot;Street&quot;
+        End TextBox
+        CheckBox chkExpress
+            Caption = &quot;Express&quot;
+        End CheckBox
+    End Panel
+
+    Panel pnlPayment
+        Caption = &quot;Payment&quot;
+        ComboBox cboHow
+            Label = &quot;Pay by&quot;
+        End ComboBox
+    End Panel
+
+    Sub Page_Load()
+        cboHow.List = Array(&quot;Card&quot;, &quot;Invoice&quot;, &quot;Cash&quot;)
+        cboHow.ListIndex = 0
+    End Sub
+
+    Sub chkExpress_Change()
+        pnlPayment.Enabled = Not chkExpress.Value
+    End Sub
+End Page
+</code></pre>
+<p>A container&#39;s <code>Visible</code> and <code>Enabled</code> count for everything in it: the example switches the whole payment box off with one line.</p>
+<h2 id="in-cells-layout">In cells: Layout</h2>
+<p>A <code>Layout</code> is a grid of columns and rows, and each control in it says which cell it fills. Columns are lettered and rows numbered, as in a spreadsheet.</p>
+<pre><code class="language-vb">Option Explicit
+
+Page Converter
+    Title = &quot;Converter&quot;
+
+    Layout layMain
+        Columns = &quot;120, *, 80&quot;
+        Rows = &quot;auto, auto, *&quot;
+
+        Label lblFrom
+            Caption = &quot;Celsius&quot;
+            Cell = &quot;A1&quot;
+        End Label
+        NumberBox nbxFrom
+            Cell = &quot;B1&quot;
+        End NumberBox
+        Button btnConvert
+            Caption = &quot;Convert&quot;
+            Cell = &quot;C1&quot;
+        End Button
+
+        Label lblTo
+            Caption = &quot;Fahrenheit&quot;
+            Cell = &quot;A2&quot;
+        End Label
+        Label lblResult
+            Caption = &quot;&quot;
+            Cell = &quot;B2:C2&quot;
+        End Label
+    End Layout
+
+    Sub btnConvert_Click()
+        lblResult.Caption = Format(nbxFrom.Value * 9 / 5 + 32, &quot;0.0&quot;)
+    End Sub
+End Page
+</code></pre>
+<ul>
+<li><strong><code>Columns</code> and <code>Rows</code></strong> give the sizes, separated by commas: a number of pixels, <code>auto</code> for as much as the content needs, a percentage, or <code>*</code> for a share of what is left (<code>2*</code> is two shares).</li>
+<li><strong><code>Cell</code></strong> is a cell (<code>&quot;B1&quot;</code>) or a range of them (<code>&quot;B2:C2&quot;</code>). A control that names none takes the next free cell.</li>
+<li>A control can also be given an exact place, with <code>X</code>, <code>Y</code>, <code>Width</code> and <code>Height</code>.</li>
+</ul>
+<h2 id="one-behind-the-other-tabs">One behind the other: Tabs</h2>
+<p><code>Tabs</code> holds <code>Tab</code>s: sheets one behind the other, with a row of captions to choose from.</p>
+<pre><code class="language-vb">Option Explicit
+
+Page Options
+    Title = &quot;Options&quot;
+
+    Tabs tabsMain
+        Tab tabYou
+            Caption = &quot;You&quot;
+            TextBox txtName
+                Label = &quot;Name&quot;
+            End TextBox
+        End Tab
+        Tab tabLook
+            Caption = &quot;Look&quot;
+            CheckBox chkDark
+                Caption = &quot;Dark&quot;
+            End CheckBox
+        End Tab
+    End Tabs
+
+    Sub tabsMain_TabChanged()
+        Title = &quot;Options: &quot; &amp; tabsMain.Current
+    End Sub
+End Page
+</code></pre>
+<p><code>Current</code> is the name of the tab in front, and a script sets it to bring a tab forward. A tab behind the others keeps what was typed in it.</p>
+<h2 id="two-panes-with-a-divider-splitpane">Two panes with a divider: SplitPane</h2>
+<p>A <code>SplitPane</code> holds two controls with a divider between them that a person can drag.</p>
+<pre><code class="language-vb">Option Explicit
+
+Page Explorer
+    Title = &quot;Explorer&quot;
+
+    SplitPane splMain
+        Direction = &quot;Horizontal&quot;
+        Position = &quot;30%&quot;
+        Height = 300
+
+        Tree treFiles
+        End Tree
+        Panel pnlDetail
+            Label lblPath
+                Caption = &quot;Choose a file.&quot;
+            End Label
+        End Panel
+    End SplitPane
+
+    Sub Page_Load()
+        treFiles.Items = Array(&quot;pages/about.html&quot;, &quot;pages/index.html&quot;, &quot;readme.txt&quot;)
+    End Sub
+
+    Sub treFiles_ItemSelected(path As String)
+        lblPath.Caption = path
+    End Sub
+End Page
+</code></pre>
+<p>To put several controls into one pane, put a container there, as the <code>Panel</code> on the right.</p>
+<h2 id="names">Names</h2>
+<p>Every control of a form is a member of the form, whatever holds it: <code>txtTown</code> in the first example is <code>txtTown</code> in code, not <code>rowWhere.colTown.txtTown</code>. So names are unique on a form.</p>
+<h2 id="where-to-go-from-here">Where to go from here</h2>
+<ul>
+<li><a href="forms-inputs.html">Inputs and checks</a>: the controls a person puts values into.</li>
+<li><a href="https://github.com/mchiver/basic-script/tree/main/samples/forms/converter"><code>forms/converter</code></a>, <a href="https://github.com/mchiver/basic-script/tree/main/samples/forms/explorer"><code>forms/explorer</code></a> and <a href="https://github.com/mchiver/basic-script/tree/main/samples/forms/settings"><code>forms/settings</code></a> lay their forms out these ways.</li>
+</ul>
+
+      </article>
+      <nav class="guide-pager">
+        <a class="guide-previous" href="first-form.html">&larr; A first form</a>
+        <a class="guide-next" href="forms-inputs.html">Next: Inputs and checks &rarr;</a>
+      </nav>
+    </main>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container site-footer-row">
+      <span>BasicScript is free software under the MIT license.</span>
+      <nav>
+        <a href="../guide/getting-started.html">Guide</a>
+        <a href="../reference/language.html">Reference</a>
+        <a href="../samples/index.html">Samples</a>
+        <a href="https://github.com/mchiver/basic-script">Repository</a>
+      </nav>
+    </div>
+  </footer>
+
+  <div class="lightbox" id="lightbox" hidden><img alt=""><button type="button" class="lightbox-close" title="close">&times;</button></div>
+</body>
+</html>

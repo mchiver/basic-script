@@ -12,4 +12,4 @@ node bin/basic.js --call Main samples/language/bank/Account.bas samples/language
 
 What it prints is in `expected.txt`.
 
-**Read more:** "Classes and objects", "Events" and "Error handling" in `docs/language.md`.
+**Read more:** "Classes and objects", "Events" and "Error handling" in `docs/reference/language.md`.

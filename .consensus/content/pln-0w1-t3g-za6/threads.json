@@ -1,0 +1,187 @@
+[
+	{
+		"Id": "thr-6s8-6c0-9dc",
+		"Anchor": {
+			"Text": "The site is a folder of the repository, with its sources beside what is rendered from them",
+			"Prefix": " the repository. How it is made ",
+			"Suffix": ", and the rendered pages are com"
+		},
+		"Detached": true,
+		"Status": "resolved",
+		"Reopened": false,
+		"Resolved": {
+			"By": "andre@cube12",
+			"At": "2026-12-29T23:23:02.170Z"
+		},
+		"Applied": {
+			"By": "andre@cube12",
+			"Service": "Claude-CLI",
+			"At": "2026-12-29T23:24:44.733Z",
+			"Revision": 2,
+			"RevisionId": "rev-9j9-90q-gth",
+			"Outcome": "B. `docs/` becomes the website, laid out as in Consensus. The references move to `docs/reference/`, the specifications and notes to `docs/specs/`; the npm package, the tests and the links follow. This is the first thing part 1 does."
+		},
+		"Created": "2026-12-29T20:33:40.104Z",
+		"Replies": [
+			{
+				"Id": "rep-p8o-rao-cs6",
+				"By": "andre@cube12",
+				"Service": "Claude-CLI",
+				"At": "2026-12-29T20:33:40.104Z",
+				"Text": "**Question.** Which folder is the website? `docs/` already holds the reference and the specifications as markdown, and the npm package carries five of those files.\n\n**Choices.**\nA. A new folder `site/`. `docs/` stays as it is, and the site renders `docs/language.md` and `docs/forms.md` from there.\nB. `docs/` becomes the website, as in Consensus: the guide in `docs/guide/`, the reference in `docs/reference/`, the specifications in a folder beside them.\n\n**Weight.** Medium. It is hard to change once links to the site and into the repository exist.\n\n**Detail.** With A nothing that exists moves: the npm package, the tests that read `docs/language.md`, and every link into `docs/` stay true, and there are two folders with a clear difference: `docs/` is what is written, `site/` is what is published. With B the repository looks like Consensus, and there is one place for everything a person reads; the cost is that five files of the npm package get new paths, the tests and READMEs follow, and HTML and pictures sit in a folder the package draws from.\n\n**Recommendation.** A.\n\n**This is wrong if:** you want the two repositories to be laid out alike more than you want what exists here to stay in place."
+			},
+			{
+				"Id": "rep-zd6-pep-hfv",
+				"By": "andre@cube12",
+				"At": "2026-12-29T23:23:02.170Z",
+				"Text": "B"
+			}
+		]
+	},
+	{
+		"Id": "thr-h7r-36i-bs9",
+		"Anchor": {
+			"Text": "What the build needs is a development dependency of the repository.",
+			"Prefix": "ine stays without a dependency. ",
+			"Suffix": " The root README.md stays the pa"
+		},
+		"Detached": true,
+		"Status": "resolved",
+		"Reopened": false,
+		"Resolved": {
+			"By": "andre@cube12",
+			"At": "2026-12-29T23:23:39.424Z"
+		},
+		"Applied": {
+			"By": "andre@cube12",
+			"Service": "Claude-CLI",
+			"At": "2026-12-29T23:24:44.740Z",
+			"Revision": 2,
+			"RevisionId": "rev-9j9-90q-gth",
+			"Outcome": "A. `marked` and `bootstrap` as development dependencies at the root; the template and style start from Consensus-AI's site, with BasicScript's own mark and colours."
+		},
+		"Created": "2026-12-29T20:33:40.115Z",
+		"Replies": [
+			{
+				"Id": "rep-ekw-2x1-5ga",
+				"By": "andre@cube12",
+				"Service": "Claude-CLI",
+				"At": "2026-12-29T20:33:40.115Z",
+				"Text": "**Question.** Is the site made with the same tools and the same look as Consensus-AI's: `marked` for the markdown and Bootstrap under a style sheet of its own?\n\n**Choices.**\nA. The same: `marked` and `bootstrap` as development dependencies at the root, and the template and style of Consensus's site as the starting point, with BasicScript's own mark and colours.\nB. `marked` only, and a style sheet written for this site.\nC. No dependency: a small markdown renderer of our own, and a style sheet written for this site.\n\n**Weight.** Medium. It is the first dependency at the root beside Playwright, and it is how the site looks.\n\n**Detail.** The engine is not touched by any of them: a development dependency is not installed with the package. A gets a site that works and belongs visibly to the same family, for the least work; the two sites then share a design that is kept in two places. B is lighter by one dependency and looks like nothing else of yours. C keeps the root free of new dependencies and costs a renderer that must handle the tables and code blocks of a 2500-line reference.\n\n**Recommendation.** A. The reason for the two dependencies: a renderer and a grid that are already proven on your other site.\n\n**This is wrong if:** you want BasicScript to have a look of its own, or no new dependency at the root at all."
+			},
+			{
+				"Id": "rep-v8u-sq5-94f",
+				"By": "andre@cube12",
+				"At": "2026-12-29T23:23:39.424Z",
+				"Text": "A"
+			}
+		]
+	},
+	{
+		"Id": "thr-jt1-h5v-0at",
+		"Anchor": {
+			"Text": "A landing page.",
+			"Prefix": "t is alive. What the site holds ",
+			"Suffix": " What BasicScript is in a few li"
+		},
+		"Detached": false,
+		"Status": "resolved",
+		"Reopened": false,
+		"Resolved": {
+			"By": "andre@cube12",
+			"At": "2026-12-29T23:21:57.481Z"
+		},
+		"Applied": {
+			"By": "andre@cube12",
+			"Service": "Claude-CLI",
+			"At": "2026-12-29T23:24:44.749Z",
+			"Revision": 2,
+			"RevisionId": "rev-9j9-90q-gth",
+			"Outcome": "C. A Try it page, and Run buttons on the examples that open them there, forms included. Built in part 5."
+		},
+		"Created": "2026-12-29T20:33:40.124Z",
+		"Replies": [
+			{
+				"Id": "rep-p96-yl8-0pc",
+				"By": "andre@cube12",
+				"Service": "Claude-CLI",
+				"At": "2026-12-29T20:33:40.124Z",
+				"Text": "**Question.** BasicScript runs in a browser. Should the site run scripts, so that a reader can try an example where it stands?\n\n**Choices.**\nA. No. The pages are read, as on Consensus's site.\nB. One page, \"Try it\": a box of BASIC, a Run button and what it prints, with a few programs to choose from.\nC. B, and a Run button on the examples of the guide and the reference, which opens the example in that page. Forms too: a form is drawn in the page.\n\n**Weight.** Medium. It is the difference between a site that describes the language and one that shows it; it is also more to build and keep.\n\n**Detail.** The engine is nine script files with no build step, and the sample `hosts/drawing-board` already is such a page. The site would carry a copy of the engine and of the forms runtime, made by the build from the repository. Scripts on such a page reach nothing: they have no host objects, and limits stop one that never ends. The examples of `docs/language.md` are already marked as runnable for the tests, so the Run buttons of C cost little once B exists.\n\n**Recommendation.** C, built in part 5 after the pages are written, so that it holds nothing up.\n\n**This is wrong if:** you want the site to stay plain pages with no script of ours running in the reader's browser."
+			},
+			{
+				"Id": "rep-wzh-qoa-ifo",
+				"By": "andre@cube12",
+				"At": "2026-12-29T23:21:57.481Z",
+				"Text": "C"
+			}
+		]
+	},
+	{
+		"Id": "thr-k4a-cfp-mby",
+		"Anchor": {
+			"Text": "The landing page in full, and publishing.",
+			"Prefix": "cript that makes every picture. ",
+			"Suffix": " Each part is built, logged and "
+		},
+		"Detached": true,
+		"Status": "resolved",
+		"Reopened": false,
+		"Resolved": {
+			"By": "andre@cube12",
+			"At": "2026-12-29T23:23:55.448Z"
+		},
+		"Applied": {
+			"By": "andre@cube12",
+			"Service": "Claude-CLI",
+			"At": "2026-12-29T23:24:44.757Z",
+			"Revision": 2,
+			"RevisionId": "rev-9j9-90q-gth",
+			"Outcome": "A. An S3 bucket of the owner's. The bucket and address were not named in the answer: the owner names them before part 5, and the plan assumes `basic-script.mchiver.com` until then. Published only on the owner's word each time."
+		},
+		"Created": "2026-12-29T20:33:40.134Z",
+		"Replies": [
+			{
+				"Id": "rep-gyq-pke-y1b",
+				"By": "andre@cube12",
+				"Service": "Claude-CLI",
+				"At": "2026-12-29T20:33:40.134Z",
+				"Text": "**Question.** Where is the site published, and under which address?\n\n**Choices.**\nA. An S3 bucket of yours, as Consensus-AI's is: you name the bucket and the address (for example `basic-script.mchiver.com`).\nB. GitHub Pages of the repository `mchiver/basic-script`.\nC. Not decided now. The plan builds the site and the publish command, and the address is filled in when you have one.\n\n**Weight.** Small for the build, since nothing but one line of the script depends on it. It is yours because it is outside the machine.\n\n**Detail.** Whatever the answer, I run the publish command only on your word each time, as with npm. With B the rendered pages must be in a folder GitHub serves (`docs/` or a branch), which touches the first thread.\n\n**Recommendation.** A, if you have or want a bucket for it; otherwise C.\n\n**This is wrong if:** you would rather not keep a second bucket and are content with an address under github.io."
+			},
+			{
+				"Id": "rep-ibl-g2q-ez7",
+				"By": "andre@cube12",
+				"At": "2026-12-29T23:23:55.448Z",
+				"Text": "A"
+			}
+		]
+	},
+	{
+		"Id": "thr-dkz-jiv-nf5",
+		"Anchor": null,
+		"Detached": false,
+		"Status": "resolved",
+		"Reopened": false,
+		"Resolved": {
+			"By": "andre@cube12",
+			"At": "2026-12-30T02:54:05.503Z"
+		},
+		"Applied": {
+			"By": "andre@cube12",
+			"Service": "Claude-CLI",
+			"At": "2026-12-30T02:54:44.644Z",
+			"Revision": 2,
+			"RevisionId": "rev-9j9-90q-gth",
+			"Outcome": "Part 1 is accepted, resolved with no reply. Committed once, titled after the plan and the part."
+		},
+		"Created": "2026-12-29T23:48:30.908Z",
+		"Replies": [
+			{
+				"Id": "rep-oi6-jtu-izz",
+				"By": "andre@cube12",
+				"Service": "Claude-CLI",
+				"At": "2026-12-29T23:48:30.908Z",
+				"Text": "**Build log, part 1: the frame** (Claude Code, Claude Fable 5.2)\n\n**Structure.**\n- `docs/` is the website. The references moved to `docs/reference/`, the specifications and notes to `docs/specs/`. Every file that named an old path names the new one: the npm package's list, the tests, both READMEs, `editor/PROTOCOL.md`, the samples' READMEs, comments, and two lines of `CLAUDE.md`.\n- `bin/docs.js build` renders the guide (`docs/guide/pages.json`), the language reference as 14 pages (one a chapter, the source still one file), the forms reference, and the samples page from `samples/README.md`; 17 pages. A link in the markdown to another document becomes a link to its page; a link to anything else of the repository becomes a link to it on GitHub. The check covers every link, image and named heading.\n- `docs/template.html`, `css/site.css`, `js/site.js`, `index.html` (words only), `404.html`, a mark of its own (`images/mark.svg`), indigo and green in place of Consensus's blue and violet.\n- `marked` 18.0.14 and `bootstrap` 5.3.8 as development dependencies, at the versions Consensus uses. The npm package now lists `bin/basic.js` in place of `bin`; it holds the same 30 files as before.\n- `npm run docs`, and `tests/site.test.js` (10 tests), which builds a copy and also fails when a committed page is not what the build makes.\n\n**Beyond the plan's words.** One guide page, \"Getting started\" (take it, a first script from the command line, the same script in a host), so the guide exists and the frame is exercised. Its Studio half comes with part 4. Publishing is not in the script yet (part 5).\n\n**Checked.** `npm test`: 2118 pass. The two programs of the guide page were run and print what the page says. The site was opened in Edge, light and dark, at 1280 and 420 wide: no errors, nothing wider than the window.\n\n**To look at.** Open `docs/index.html` in a browser. Yours to judge: the mark and the colours, and the headline \"Visual Basic, inside your JavaScript program.\"\n\n**Not done.** The browser suite and the Studio suite were not run: nothing they load changed but a comment in `engine/vm.js`. Three files I wrote this turn were corrected a second time by script after the first look (`bin/docs.js`, `docs/css/site.css`, `tests/site.test.js`), against the one-edit rule."
+			}
+		]
+	}
+]

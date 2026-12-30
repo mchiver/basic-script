@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Operators - BasicScript</title>
+  <meta name="description" content="BasicScript: Operators.">
+  <link rel="icon" href="../images/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../css/bootstrap.min.css">
+  <link rel="stylesheet" href="../css/site.css">
+  <script src="../js/site.js"></script>
+</head>
+<body class="guide-page">
+
+  <header class="site-header">
+    <div class="container site-header-row">
+      <a class="brand" href="../index.html"><img class="brand-mark" src="../images/mark.svg" alt="">BasicScript</a>
+      <nav class="site-nav">
+        <a href="../guide/getting-started.html">Guide</a>
+        <a href="../reference/language.html" class="active">Reference</a>
+        <a href="../samples/index.html">Samples</a>
+        <a href="https://github.com/mchiver/basic-script">GitHub</a>
+        <button class="theme-toggle" type="button" data-theme-toggle title="light or dark"><span class="theme-sun" aria-hidden="true">&#9728;</span><span class="theme-moon" aria-hidden="true">&#9790;</span><span class="visually-hidden">Toggle the theme</span></button>
+      </nav>
+    </div>
+  </header>
+
+  <div class="container guide-layout">
+    <aside class="guide-side">
+      <div class="guide-side-title">The reference</div>
+      <nav class="guide-nav">
+        <a class="guide-link" href="language.html">The language</a>
+        <a class="guide-link" href="language-how-to-read-this-reference.html">How to read this reference</a>
+        <a class="guide-link" href="language-a-five-minute-tour.html">A five-minute tour</a>
+        <a class="guide-link" href="language-program-structure.html">Program structure</a>
+        <a class="guide-link" href="language-values-and-types.html">Values and types</a>
+        <a class="guide-link" href="language-variables-constants-and-arrays.html">Variables, constants and arrays</a>
+        <a class="guide-link active" href="language-operators.html">Operators</a>
+        <a class="guide-link" href="language-statements.html">Statements</a>
+        <a class="guide-link" href="language-procedures.html">Procedures</a>
+        <a class="guide-link" href="language-classes-and-objects.html">Classes and objects</a>
+        <a class="guide-link" href="language-error-handling.html">Error handling</a>
+        <a class="guide-link" href="language-built-in-functions.html">Built-in functions</a>
+        <a class="guide-link" href="language-differences-from-visual-basic.html">Differences from Visual Basic</a>
+        <a class="guide-link" href="language-run-time-error-numbers.html">Run-time error numbers</a>
+        <a class="guide-link" href="forms.html">Forms</a>
+      </nav>
+    </aside>
+    <main class="guide-main">
+      <article class="guide-article">
+<h1 id="operators">Operators</h1>
+<h2 id="precedence">Precedence</h2>
+<p>Highest first. Operators on one row are evaluated left to right, <code>^</code> included.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Level</th>
+<th>Operators</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1</td>
+<td><code>^</code></td>
+<td>power</td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>-</code> <code>+</code> (one operand)</td>
+<td>negation</td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>*</code> <code>/</code></td>
+<td>multiply, divide</td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>\</code></td>
+<td>whole-number division</td>
+</tr>
+<tr>
+<td>5</td>
+<td><code>Mod</code></td>
+<td>remainder</td>
+</tr>
+<tr>
+<td>6</td>
+<td><code>+</code> <code>-</code></td>
+<td>add, subtract</td>
+</tr>
+<tr>
+<td>7</td>
+<td><code>&amp;</code></td>
+<td>join text</td>
+</tr>
+<tr>
+<td>8</td>
+<td><code>=</code> <code>&lt;&gt;</code> <code>&lt;</code> <code>&gt;</code> <code>&lt;=</code> <code>&gt;=</code> <code>Like</code> <code>Is</code></td>
+<td>compare</td>
+</tr>
+<tr>
+<td>9</td>
+<td><code>Not</code></td>
+<td></td>
+</tr>
+<tr>
+<td>10</td>
+<td><code>And</code></td>
+<td></td>
+</tr>
+<tr>
+<td>11</td>
+<td><code>Or</code></td>
+<td></td>
+</tr>
+<tr>
+<td>12</td>
+<td><code>Xor</code></td>
+<td></td>
+</tr>
+<tr>
+<td>13</td>
+<td><code>Eqv</code></td>
+<td></td>
+</tr>
+<tr>
+<td>14</td>
+<td><code>Imp</code></td>
+<td></td>
+</tr>
+</tbody></table></div>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Example</th>
+<th>Result</th>
+<th>Because</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>2 + 3 * 4</code></td>
+<td><code>14</code></td>
+<td><code>*</code> before <code>+</code></td>
+</tr>
+<tr>
+<td><code>-2 ^ 2</code></td>
+<td><code>-4</code></td>
+<td><code>^</code> before negation: -(2 ^ 2)</td>
+</tr>
+<tr>
+<td><code>2 ^ 3 ^ 2</code></td>
+<td><code>64</code></td>
+<td>left to right: (2 ^ 3) ^ 2</td>
+</tr>
+<tr>
+<td><code>8 \ 2 * 2</code></td>
+<td><code>2</code></td>
+<td><code>*</code> before <code>\</code>: 8 \ 4</td>
+</tr>
+<tr>
+<td><code>10 Mod 3 * 2</code></td>
+<td><code>4</code></td>
+<td><code>*</code> before <code>Mod</code>: 10 Mod 6</td>
+</tr>
+<tr>
+<td><code>1 + 2 &amp; 3</code></td>
+<td><code>33</code></td>
+<td><code>+</code> before <code>&amp;</code></td>
+</tr>
+<tr>
+<td><code>&quot;a&quot; &amp; &quot;b&quot; = &quot;ab&quot;</code></td>
+<td><code>True</code></td>
+<td><code>&amp;</code> before <code>=</code></td>
+</tr>
+<tr>
+<td><code>Not 1 = 2</code></td>
+<td><code>True</code></td>
+<td><code>=</code> before <code>Not</code>: Not (1 = 2)</td>
+</tr>
+<tr>
+<td><code>1 + 1 = 2 And 3 &gt; 2</code></td>
+<td><code>True</code></td>
+<td>comparisons before <code>And</code></td>
+</tr>
+</tbody></table></div>
+<h2 id="arithmetic">Arithmetic</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Operator</th>
+<th>Does</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>+</code> <code>-</code> <code>*</code></td>
+<td>add, subtract, multiply</td>
+<td>a result too large for a double is error 6</td>
+</tr>
+<tr>
+<td><code>/</code></td>
+<td>divide</td>
+<td>always gives the exact quotient: <code>7 / 2</code> is 3.5</td>
+</tr>
+<tr>
+<td><code>\</code></td>
+<td>divide whole numbers</td>
+<td>both operands are rounded first; the result is cut towards zero</td>
+</tr>
+<tr>
+<td><code>Mod</code></td>
+<td>remainder</td>
+<td>both operands are rounded first; the result has the sign of the left operand</td>
+</tr>
+<tr>
+<td><code>^</code></td>
+<td>power</td>
+<td>a negative base with a fractional exponent is error 5</td>
+</tr>
+</tbody></table></div>
+<p>Dividing by zero with <code>/</code>, <code>\</code> or <code>Mod</code> is error 11.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Example</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>7 / 2</code></td>
+<td><code>3.5</code></td>
+</tr>
+<tr>
+<td><code>7 \ 2</code></td>
+<td><code>3</code></td>
+</tr>
+<tr>
+<td><code>-7 \ 2</code></td>
+<td><code>-3</code></td>
+</tr>
+<tr>
+<td><code>7.5 \ 2</code></td>
+<td><code>4</code></td>
+</tr>
+<tr>
+<td><code>6.5 \ 2</code></td>
+<td><code>3</code></td>
+</tr>
+<tr>
+<td><code>7 Mod 3</code></td>
+<td><code>1</code></td>
+</tr>
+<tr>
+<td><code>-7 Mod 3</code></td>
+<td><code>-1</code></td>
+</tr>
+<tr>
+<td><code>7.5 Mod 2</code></td>
+<td><code>0</code></td>
+</tr>
+<tr>
+<td><code>1 Mod 0.4</code></td>
+<td>error 11</td>
+</tr>
+<tr>
+<td><code>2 ^ 0.5</code></td>
+<td><code>1.4142135623731</code></td>
+</tr>
+<tr>
+<td><code>2 ^ -1</code></td>
+<td><code>0.5</code></td>
+</tr>
+<tr>
+<td><code>(-8) ^ (1 / 3)</code></td>
+<td>error 5</td>
+</tr>
+<tr>
+<td><code>1 / 0</code></td>
+<td>error 11</td>
+</tr>
+</tbody></table></div>
+<h2 id="text--and-">Text: &amp; and +</h2>
+<p><code>&amp;</code> converts both sides to text and joins them. Use it for joining.</p>
+<p><code>+</code> joins only when both sides are text. With text on one side and a number on the other it adds, and the text must be a number.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Example</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>&quot;Total: &quot; &amp; 5</code></td>
+<td><code>Total: 5</code></td>
+</tr>
+<tr>
+<td><code>1 &amp; 2</code></td>
+<td><code>12</code></td>
+</tr>
+<tr>
+<td><code>&quot;1&quot; + &quot;2&quot;</code></td>
+<td><code>12</code></td>
+</tr>
+<tr>
+<td><code>&quot;1&quot; + 2</code></td>
+<td><code>3</code></td>
+</tr>
+<tr>
+<td><code>&quot;a&quot; + 1</code></td>
+<td>error 13</td>
+</tr>
+<tr>
+<td><code>&quot;a&quot; &amp; Null &amp; &quot;b&quot;</code></td>
+<td><code>ab</code></td>
+</tr>
+</tbody></table></div>
+<p>A <code>&amp;</code> written directly after a name, with something other than an operand after it, is taken as a type character. Put spaces around <code>&amp;</code> and the question never arises.</p>
+<h2 id="comparison">Comparison</h2>
+<p><code>=</code> <code>&lt;&gt;</code> <code>&lt;</code> <code>&gt;</code> <code>&lt;=</code> <code>&gt;=</code> give <code>True</code> or <code>False</code> (or <code>Null</code> if either side is <code>Null</code>).</p>
+<ul>
+<li><strong>Two texts</strong> are compared character by character. Capitals and small letters differ, and all capitals come before all small letters, unless the file says <code>Option Compare Text</code>.</li>
+<li><strong>A text and a number, date or Boolean</strong>: the text is first converted to the kind of value it faces, and the two are then compared as numbers. Text that does not convert is error 13. (Visual Basic&#39;s rules for this case are more involved.)</li>
+<li><code>Empty</code> compares as 0 or as <code>&quot;&quot;</code>.</li>
+</ul>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Example</th>
+<th>Result</th>
+<th>Because</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>&quot;abc&quot; = &quot;ABC&quot;</code></td>
+<td><code>False</code></td>
+<td>case matters</td>
+</tr>
+<tr>
+<td><code>&quot;Z&quot; &lt; &quot;a&quot;</code></td>
+<td><code>True</code></td>
+<td>capitals come first</td>
+</tr>
+<tr>
+<td><code>&quot;10&quot; &lt; &quot;9&quot;</code></td>
+<td><code>True</code></td>
+<td>two texts: character by character</td>
+</tr>
+<tr>
+<td><code>&quot;10&quot; &lt; 9</code></td>
+<td><code>False</code></td>
+<td>the text is converted to a number</td>
+</tr>
+<tr>
+<td><code>&quot;x&quot; = 1</code></td>
+<td>error 13</td>
+<td><code>&quot;x&quot;</code> is not a number</td>
+</tr>
+<tr>
+<td><code>#2026-01-01# = &quot;1/1/2026&quot;</code></td>
+<td><code>True</code></td>
+<td>the text is converted to a date</td>
+</tr>
+<tr>
+<td><code>&quot;True&quot; = True</code></td>
+<td><code>True</code></td>
+<td>the text is converted to a Boolean</td>
+</tr>
+<tr>
+<td><code>1 = True</code></td>
+<td><code>False</code></td>
+<td><code>True</code> is -1</td>
+</tr>
+<tr>
+<td><code>0.1 + 0.2 = 0.3</code></td>
+<td><code>False</code></td>
+<td>doubles are not exact, although both print as 0.3</td>
+</tr>
+<tr>
+<td><code>1 &lt; 2 &lt; 3</code></td>
+<td><code>True</code></td>
+<td><code>(1 &lt; 2) &lt; 3</code> is <code>True &lt; 3</code>, that is -1 &lt; 3</td>
+</tr>
+<tr>
+<td><code>3 &gt; 2 &gt; 1</code></td>
+<td><code>False</code></td>
+<td><code>True &gt; 1</code>, that is -1 &gt; 1</td>
+</tr>
+</tbody></table></div>
+<h2 id="like">Like</h2>
+<p><code>text Like pattern</code> is <code>True</code> when the whole text fits the pattern. It follows <code>Option Compare</code>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>In the pattern</th>
+<th>Matches</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>?</code></td>
+<td>any one character</td>
+</tr>
+<tr>
+<td><code>*</code></td>
+<td>any run of characters, also none</td>
+</tr>
+<tr>
+<td><code>#</code></td>
+<td>one digit</td>
+</tr>
+<tr>
+<td><code>[abc]</code> <code>[a-z]</code></td>
+<td>one of the characters listed, or in the range</td>
+</tr>
+<tr>
+<td><code>[!abc]</code></td>
+<td>one character that is not listed</td>
+</tr>
+<tr>
+<td><code>[*]</code> <code>[?]</code> <code>[#]</code> <code>[[]</code></td>
+<td>that character itself</td>
+</tr>
+</tbody></table></div>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Example</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>&quot;File12.txt&quot; Like &quot;File##.*&quot;</code></td>
+<td><code>True</code></td>
+</tr>
+<tr>
+<td><code>&quot;abc&quot; Like &quot;a?c&quot;</code></td>
+<td><code>True</code></td>
+</tr>
+<tr>
+<td><code>&quot;abc&quot; Like &quot;a&quot;</code></td>
+<td><code>False</code></td>
+</tr>
+<tr>
+<td><code>&quot;b&quot; Like &quot;[a-c]&quot;</code></td>
+<td><code>True</code></td>
+</tr>
+<tr>
+<td><code>&quot;d&quot; Like &quot;[!a-c]&quot;</code></td>
+<td><code>True</code></td>
+</tr>
+<tr>
+<td><code>&quot;a*c&quot; Like &quot;a[*]c&quot;</code></td>
+<td><code>True</code></td>
+</tr>
+<tr>
+<td><code>&quot;ABC&quot; Like &quot;a*&quot;</code></td>
+<td><code>False</code></td>
+</tr>
+</tbody></table></div>
+<h2 id="is-and-typeof">Is and TypeOf</h2>
+<p><code>a Is b</code> is <code>True</code> when both refer to the same object. <code>a Is Nothing</code> tests for no object. Both sides must be object references.</p>
+<p><code>TypeOf a Is Name</code> is <code>True</code> when the object is an instance of that class, of a class derived from it, of a class that implements that interface, or of that type of the host. <code>TypeOf Nothing Is Name</code> is error 91.</p>
+<h2 id="logical-operators">Logical operators</h2>
+<p><code>Not</code>, <code>And</code>, <code>Or</code>, <code>Xor</code>, <code>Eqv</code> and <code>Imp</code> give a Boolean when every operand is a Boolean. With numbers they work bit by bit on the operands rounded to whole numbers.</p>
+<p><strong>Both sides are always evaluated.</strong> There is no short-circuit, and no <code>AndAlso</code> or <code>OrElse</code>. A test that must come first goes in its own <code>If</code>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Example</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>True And False</code></td>
+<td><code>False</code></td>
+</tr>
+<tr>
+<td><code>True Xor True</code></td>
+<td><code>False</code></td>
+</tr>
+<tr>
+<td><code>Not True</code></td>
+<td><code>False</code></td>
+</tr>
+<tr>
+<td><code>Not 5</code></td>
+<td><code>-6</code></td>
+</tr>
+<tr>
+<td><code>6 And 3</code></td>
+<td><code>2</code></td>
+</tr>
+<tr>
+<td><code>6 Or 3</code></td>
+<td><code>7</code></td>
+</tr>
+<tr>
+<td><code>6 Xor 3</code></td>
+<td><code>5</code></td>
+</tr>
+<tr>
+<td><code>True And 5</code></td>
+<td><code>5</code></td>
+</tr>
+<tr>
+<td><code>1 Or 2 = 2</code></td>
+<td><code>-1</code></td>
+</tr>
+</tbody></table></div>
+<pre><code class="language-vb">Dim list As Collection           &#39; Nothing so far
+
+Function Safe() As Boolean
+    If list Is Nothing Then Exit Function
+    Safe = list.Count &gt; 0
+End Function
+
+Debug.Print Safe()
+If Not list Is Nothing And list.Count &gt; 0 Then Debug.Print &quot;has items&quot;
+</code></pre>
+<pre><code class="language-text">False
+Error 91 at line 9: Object variable not set
+</code></pre>
+<p>The last line fails because <code>list.Count</code> is evaluated although the first test is already <code>False</code>.</p>
+<h2 id="traps">Traps</h2>
+<ul>
+<li><code>Not x = y</code> means <code>Not (x = y)</code>. That is usually what you want, but <code>Not a And b</code> is <code>(Not a) And b</code>.</li>
+<li><code>Not</code> of a number is not a truth test: <code>Not 5</code> is -6, which counts as true in an <code>If</code>. Compare first: <code>If Not (n &lt;&gt; 0) Then</code>, or simply <code>If n = 0 Then</code>.</li>
+<li><code>If a And b Then</code> with two numbers is a bit test: <code>4 And 2</code> is 0, so the condition is false although both numbers are &quot;true&quot;. Write <code>If a &lt;&gt; 0 And b &lt;&gt; 0 Then</code>.</li>
+<li><code>=</code> is both assignment and comparison. <code>a = b = c</code> as a statement assigns to <code>a</code> the result of comparing <code>b</code> with <code>c</code>.</li>
+<li><code>+</code> with a text and a number adds. Use <code>&amp;</code> to join.</li>
+<li><code>/</code> never truncates; <code>\</code> rounds its operands before dividing, so <code>7.5 \ 2</code> is 4.</li>
+</ul>
+
+      </article>
+      <nav class="guide-pager">
+        <a class="guide-previous" href="language-variables-constants-and-arrays.html">&larr; Variables, constants and arrays</a>
+        <a class="guide-next" href="language-statements.html">Next: Statements &rarr;</a>
+      </nav>
+    </main>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container site-footer-row">
+      <span>BasicScript is free software under the MIT license.</span>
+      <nav>
+        <a href="../guide/getting-started.html">Guide</a>
+        <a href="../reference/language.html">Reference</a>
+        <a href="../samples/index.html">Samples</a>
+        <a href="https://github.com/mchiver/basic-script">Repository</a>
+      </nav>
+    </div>
+  </footer>
+
+  <div class="lightbox" id="lightbox" hidden><img alt=""><button type="button" class="lightbox-close" title="close">&times;</button></div>
+</body>
+</html>

@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Procedures - BasicScript</title>
+  <meta name="description" content="BasicScript: Procedures.">
+  <link rel="icon" href="../images/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../css/bootstrap.min.css">
+  <link rel="stylesheet" href="../css/site.css">
+  <script src="../js/site.js"></script>
+</head>
+<body class="guide-page">
+
+  <header class="site-header">
+    <div class="container site-header-row">
+      <a class="brand" href="../index.html"><img class="brand-mark" src="../images/mark.svg" alt="">BasicScript</a>
+      <nav class="site-nav">
+        <a href="../guide/getting-started.html">Guide</a>
+        <a href="../reference/language.html" class="active">Reference</a>
+        <a href="../samples/index.html">Samples</a>
+        <a href="https://github.com/mchiver/basic-script">GitHub</a>
+        <button class="theme-toggle" type="button" data-theme-toggle title="light or dark"><span class="theme-sun" aria-hidden="true">&#9728;</span><span class="theme-moon" aria-hidden="true">&#9790;</span><span class="visually-hidden">Toggle the theme</span></button>
+      </nav>
+    </div>
+  </header>
+
+  <div class="container guide-layout">
+    <aside class="guide-side">
+      <div class="guide-side-title">The reference</div>
+      <nav class="guide-nav">
+        <a class="guide-link" href="language.html">The language</a>
+        <a class="guide-link" href="language-how-to-read-this-reference.html">How to read this reference</a>
+        <a class="guide-link" href="language-a-five-minute-tour.html">A five-minute tour</a>
+        <a class="guide-link" href="language-program-structure.html">Program structure</a>
+        <a class="guide-link" href="language-values-and-types.html">Values and types</a>
+        <a class="guide-link" href="language-variables-constants-and-arrays.html">Variables, constants and arrays</a>
+        <a class="guide-link" href="language-operators.html">Operators</a>
+        <a class="guide-link" href="language-statements.html">Statements</a>
+        <a class="guide-link active" href="language-procedures.html">Procedures</a>
+        <a class="guide-link" href="language-classes-and-objects.html">Classes and objects</a>
+        <a class="guide-link" href="language-error-handling.html">Error handling</a>
+        <a class="guide-link" href="language-built-in-functions.html">Built-in functions</a>
+        <a class="guide-link" href="language-differences-from-visual-basic.html">Differences from Visual Basic</a>
+        <a class="guide-link" href="language-run-time-error-numbers.html">Run-time error numbers</a>
+        <a class="guide-link" href="forms.html">Forms</a>
+      </nav>
+    </aside>
+    <main class="guide-main">
+      <article class="guide-article">
+<h1 id="procedures">Procedures</h1>
+<h2 id="sub-and-function">Sub and Function</h2>
+<pre><code class="language-vb">[Public | Private] Sub name[(parameters)]
+    statements
+End Sub
+
+[Public | Private] Function name[(parameters)] [As Type]
+    statements
+End Function
+</code></pre>
+<ul>
+<li>A <code>Function</code> returns the value last assigned to its own name. Inside the function the bare name is that return variable and can be read as well as assigned. The name followed by parentheses is a call of the function itself.</li>
+<li>A function that never assigns a result returns the default of its type: <code>Empty</code> without a type, 0 for numbers, <code>&quot;&quot;</code> for <code>String</code>.</li>
+<li>With <code>As Type</code>, the value is converted when it is assigned, as for a variable of that type.</li>
+<li>Procedures may call themselves. Calls nested about 500 deep are error 28 (Out of stack space).</li>
+<li>There is no <code>Return</code> statement. Use <code>Exit Function</code> or <code>Exit Sub</code> to leave early.</li>
+<li>A function cannot be declared to return a typed array (<code>As Long()</code>). Leave the type out: a Variant can hold an array.</li>
+</ul>
+<pre><code class="language-vb">Function Countdown(ByVal n As Long) As String
+    If n = 0 Then
+        Countdown = &quot;go&quot;
+        Exit Function
+    End If
+    Countdown = n &amp; &quot; &quot;                         &#39; assign ...
+    Countdown = Countdown &amp; Countdown(n - 1)    &#39; ... read, and call itself
+End Function
+
+Function Halves(ByVal n As Long)                &#39; returns an array in a Variant
+    Halves = Array(n \ 2, n - n \ 2)
+End Function
+
+Debug.Print Countdown(3)
+Debug.Print Halves(7)(0); &quot; and &quot;; Halves(7)(1)
+</code></pre>
+<pre><code class="language-text">3 2 1 go
+3 and 4
+</code></pre>
+<h2 id="calling-with-or-without-parentheses">Calling: with or without parentheses</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Form</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Statement, no parentheses</td>
+<td><code>Save &quot;a.txt&quot;, text</code></td>
+</tr>
+<tr>
+<td>Statement with <code>Call</code></td>
+<td><code>Call Save(&quot;a.txt&quot;, text)</code></td>
+</tr>
+<tr>
+<td>In an expression</td>
+<td><code>ok = Save(&quot;a.txt&quot;, text)</code></td>
+</tr>
+</tbody></table></div>
+<p><strong>Parentheses around a single argument of a statement call are not part of the call.</strong> They belong to the argument, turn it into an expression, and so pass it by value:</p>
+<pre><code class="language-vb">Sub Increase(n)
+    n = n + 1
+End Sub
+
+Dim count As Long
+Increase count
+Debug.Print count          &#39; changed
+Increase (count)
+Debug.Print count          &#39; not changed: (count) is an expression
+Call Increase(count)
+Debug.Print count          &#39; changed
+</code></pre>
+<pre><code class="language-text">1
+1
+2
+</code></pre>
+<p>Where Visual Basic would insist on <code>Call</code>, <code>Save(&quot;a.txt&quot;, text)</code> as a statement is accepted and means the same as <code>Save &quot;a.txt&quot;, text</code>.</p>
+<p>To index the result of a function that takes no arguments, write the empty parentheses first: <code>Names()(0)</code>. <code>Names(0)</code> passes 0 as an argument, which is error 450.</p>
+<h2 id="parameters">Parameters</h2>
+<pre><code class="language-vb">[Optional] [ByVal | ByRef] name[()] [As Type] [= default]
+ParamArray name()
+</code></pre>
+<p><strong><code>ByRef</code> is the default</strong>, as in Visual Basic 5 (and unlike VB.NET). A <code>ByRef</code> parameter is the caller&#39;s variable under another name: assigning to it changes the caller&#39;s variable. A <code>ByVal</code> parameter is a copy.</p>
+<p>What a <code>ByRef</code> parameter is bound to depends on the argument:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Argument</th>
+<th>The parameter is</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>a variable, or an array element</td>
+<td>the caller&#39;s variable or element itself</td>
+</tr>
+<tr>
+<td>a literal, an expression, a variable in its own parentheses</td>
+<td>a temporary copy</td>
+</tr>
+<tr>
+<td>a property or field of an object (<code>box.Value</code>)</td>
+<td>a temporary copy; the object is not changed</td>
+</tr>
+<tr>
+<td>a variable whose declared type differs from the parameter&#39;s declared type</td>
+<td>a converted copy; nothing is written back</td>
+</tr>
+</tbody></table></div>
+<p>The last row differs from Visual Basic, which refuses such a call at compile time. A parameter with no type (or <code>As Variant</code>) binds to a variable of any type; what is assigned through it is converted to the type of that variable.</p>
+<pre><code class="language-vb">Sub AddOne(n)                   &#39; ByRef, no type
+    n = n + 1
+End Sub
+
+Sub AddOneLong(n As Long)       &#39; ByRef, typed
+    n = n + 1
+End Sub
+
+Sub AddOneCopy(ByVal n)
+    n = n + 1
+End Sub
+
+Dim whole As Long, small As Integer, list(2) As Long
+AddOne whole:       Debug.Print whole;          &#39; the variable itself
+AddOne list(1):     Debug.Print list(1);        &#39; an array element too
+AddOne small:       Debug.Print small;          &#39; untyped parameter: any variable
+AddOneLong small:   Debug.Print small;          &#39; Integer to a Long parameter: a copy
+AddOneCopy whole:   Debug.Print whole;          &#39; ByVal: a copy
+AddOne whole + 0:   Debug.Print whole           &#39; an expression: a copy
+</code></pre>
+<pre><code class="language-text">111111
+</code></pre>
+<p>Arguments are converted to the declared type of the parameter. An argument that does not convert is error 13 at the call.</p>
+<p><strong>Arrays</strong> are passed by naming them. The parameter is written <code>name()</code> or left untyped. Passed <code>ByRef</code>, the procedure works on the caller&#39;s array and may <code>ReDim</code> a dynamic one.</p>
+<pre><code class="language-vb">Sub Fill(items(), ByVal count As Long)
+    Dim i As Long
+    ReDim items(1 To count)
+    For i = 1 To count
+        items(i) = i * i
+    Next
+End Sub
+
+Dim squares()
+Fill squares, 4
+Debug.Print UBound(squares); &quot; &quot;; squares(4)
+</code></pre>
+<pre><code class="language-text">4 16
+</code></pre>
+<h2 id="optional-parameters">Optional parameters</h2>
+<p>An <code>Optional</code> parameter may be left out of a call. It then has its default value, or, without one, the default of its type. Every parameter after an optional one must be optional too.</p>
+<p><code>IsMissing(p)</code> is <code>True</code> only for an optional parameter that has no type and no default, and was left out.</p>
+<pre><code class="language-vb">Function Describe(ByVal name As String, Optional ByVal age As Long, Optional ByVal city As String = &quot;nowhere&quot;, Optional nick)
+    Describe = name &amp; &quot;, &quot; &amp; age &amp; &quot;, &quot; &amp; city
+    If Not IsMissing(nick) Then Describe = Describe &amp; &quot;, known as &quot; &amp; nick
+End Function
+
+Debug.Print Describe(&quot;Ann&quot;)
+Debug.Print Describe(&quot;Bob&quot;, 40)
+Debug.Print Describe(&quot;Cy&quot;, , &quot;Oslo&quot;)            &#39; skip one with an empty place
+Debug.Print Describe(&quot;Di&quot;, 25, &quot;Rome&quot;, &quot;D&quot;)
+</code></pre>
+<pre><code class="language-text">Ann, 0, nowhere
+Bob, 40, nowhere
+Cy, 0, Oslo
+Di, 25, Rome, known as D
+</code></pre>
+<h2 id="paramarray">ParamArray</h2>
+<p>A final <code>ParamArray name()</code> collects any number of extra arguments into a Variant array that starts at 0, whatever <code>Option Base</code> says. With no extra arguments the array is empty, and its <code>UBound</code> is -1. The elements are copies.</p>
+<pre><code class="language-vb">Function Total(ByVal label As String, ParamArray amounts())
+    Dim a, sum As Double
+    For Each a In amounts
+        sum = sum + a
+    Next
+    Total = label &amp; &quot;: &quot; &amp; sum &amp; &quot; (&quot; &amp; UBound(amounts) + 1 &amp; &quot; items)&quot;
+End Function
+
+Debug.Print Total(&quot;Sum&quot;, 1, 2, 3.5)
+Debug.Print Total(&quot;Nothing&quot;)
+</code></pre>
+<pre><code class="language-text">Sum: 6.5 (3 items)
+Nothing: 0 (0 items)
+</code></pre>
+<h2 id="named-arguments">Named arguments</h2>
+<p>Arguments may be given by parameter name with <code>:=</code>, in any order. Positional arguments come first. Named arguments work for procedures and methods written in BASIC, and for <code>MsgBox</code> and <code>InputBox</code>; other built-in functions and objects of the host take positional arguments only.</p>
+<pre><code class="language-vb">Function Ratio(ByVal part As Double, ByVal whole As Double, Optional ByVal digits As Long = 2)
+    Ratio = Round(part / whole, digits)
+End Function
+
+Debug.Print Ratio(whole:=3, part:=1)
+Debug.Print Ratio(1, 3, digits:=4)
+Debug.Print Ratio(1, hole:=3)
+</code></pre>
+<pre><code class="language-text">0.33
+0.3333
+Error 448 at line 7: Named argument not found
+</code></pre>
+<h2 id="wrong-arguments">Wrong arguments</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Mistake</th>
+<th>Error</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>a required argument left out</td>
+<td>449 Argument not optional</td>
+</tr>
+<tr>
+<td>too many arguments</td>
+<td>450 Wrong number of arguments</td>
+</tr>
+<tr>
+<td>a named argument the procedure does not have</td>
+<td>448 Named argument not found</td>
+</tr>
+<tr>
+<td>an argument that cannot be converted to the parameter&#39;s type</td>
+<td>13 Type mismatch</td>
+</tr>
+<tr>
+<td>a procedure that does not exist</td>
+<td>a compile error under <code>Option Explicit</code>; otherwise 35 Sub or Function not defined, when the call is reached</td>
+</tr>
+</tbody></table></div>
+<p>These are run-time errors: they are raised when the call runs, and can be handled with <code>On Error</code>.</p>
+
+      </article>
+      <nav class="guide-pager">
+        <a class="guide-previous" href="language-statements.html">&larr; Statements</a>
+        <a class="guide-next" href="language-classes-and-objects.html">Next: Classes and objects &rarr;</a>
+      </nav>
+    </main>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container site-footer-row">
+      <span>BasicScript is free software under the MIT license.</span>
+      <nav>
+        <a href="../guide/getting-started.html">Guide</a>
+        <a href="../reference/language.html">Reference</a>
+        <a href="../samples/index.html">Samples</a>
+        <a href="https://github.com/mchiver/basic-script">Repository</a>
+      </nav>
+    </div>
+  </footer>
+
+  <div class="lightbox" id="lightbox" hidden><img alt=""><button type="button" class="lightbox-close" title="close">&times;</button></div>
+</body>
+</html>

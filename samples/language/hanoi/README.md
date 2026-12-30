@@ -12,4 +12,4 @@ node bin/basic.js --call Main samples/language/hanoi/Hanoi.bas
 
 What it prints is in `expected.txt`.
 
-**Read more:** "Procedures" in `docs/language.md`.
+**Read more:** "Procedures" in `docs/reference/language.md`.

@@ -1,6 +1,6 @@
 # Forms
 
-A form is a `Page` block in a script file: a class whose text also says which controls it holds (`docs/basic-spec-designer.md`). The engine knows how to read such a block. What a control is, and which controls there are, comes from the **forms runtime**: a part of this package that lies beside the engine and is loaded only by a program that wants forms.
+A form is a `Page` block in a script file: a class whose text also says which controls it holds (`docs/specs/basic-spec-designer.md`). The engine knows how to read such a block. What a control is, and which controls there are, comes from the **forms runtime**: a part of this package that lies beside the engine and is loaded only by a program that wants forms.
 
 The forms runtime also draws a form, with plain HTML, in a place of a page that it is given. Where it is given none, as under Node, a form still exists and works as far as its code goes: its controls are there, their properties can be read and set, their events can be raised, and its event procedures run.
 
@@ -269,7 +269,7 @@ Class Account
 End Class
 ```
 
-- **An object of a class of the script** lists its `Sub`s declared `Automatable`, whatever their access, those of its base classes first. The word is in `docs/language.md`.
+- **An object of a class of the script** lists its `Sub`s declared `Automatable`, whatever their access, those of its base classes first. The word is in `docs/reference/language.md`.
 - **A control** lists the methods its type marks: a control type says `automatable: true` on a method that takes no parameters and gives nothing back, one of its own or one every control has. No control of the palette marks one.
 - **An object the program hands the script** lists none, and neither does a list given in `Properties`.
 - While a method runs its button cannot be clicked again. When it has finished the list reads the properties again, and `MethodCalled(name)` is raised. One that ends in an error says so under its line, and `MethodCalled` is not raised.

@@ -1,6 +1,6 @@
 # BasicScript engine: implementation notes
 
-Notes from building the engine. Sections 1 to 8 were written for phase 3 (the core language, `docs/basic-spec.md`) and are kept as they were, except that the file table and the load order in section 1 describe the engine as it is now. Section 9 onwards is phase 4 (objects and error handling, `docs/basic-spec-objects.md`). They cover what is there, how the specifications were read where they left room, what is not done, and what the next step should know.
+Notes from building the engine. Sections 1 to 8 were written for phase 3 (the core language, `docs/specs/basic-spec.md`) and are kept as they were, except that the file table and the load order in section 1 describe the engine as it is now. Section 9 onwards is phase 4 (objects and error handling, `docs/specs/basic-spec-objects.md`). They cover what is there, how the specifications were read where they left room, what is not done, and what the next step should know.
 
 ## 1. What was built
 
@@ -130,7 +130,7 @@ Host objects:
 
 # Phase 4: objects and error handling
 
-Built against `docs/basic-spec-objects.md`, with the rulings that were folded into it. Phase 4 was started by one builder and finished by another; the first left the parser, `classes.js` and most of the compiler, the second wrote `objects.js`, the virtual machine's part, the Runtime API and the tests, and changed what testing showed to be wrong.
+Built against `docs/specs/basic-spec-objects.md`, with the rulings that were folded into it. Phase 4 was started by one builder and finished by another; the first left the parser, `classes.js` and most of the compiler, the second wrote `objects.js`, the virtual machine's part, the Runtime API and the tests, and changed what testing showed to be wrong.
 
 ## 9. What was added
 
@@ -217,7 +217,7 @@ Host:
 
 # Page and Control blocks (the language part of phase 5)
 
-Built against `docs/basic-spec-designer.md`. `plugins/script.basic.js` (written by the lead against the same specification) was not changed; with it, the kernel and the demo scripts in `app/scripts/` the engine was tried by hand: `Page.Notes` and `Page.About` are built from their blocks, their handlers run, and the HTML page's model reads the public fields.
+Built against `docs/specs/basic-spec-designer.md`. `plugins/script.basic.js` (written by the lead against the same specification) was not changed; with it, the kernel and the demo scripts in `app/scripts/` the engine was tried by hand: `Page.Notes` and `Page.About` are built from their blocks, their handlers run, and the HTML page's model reads the public fields.
 
 ## 14. What was added
 

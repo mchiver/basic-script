@@ -14,4 +14,4 @@ What it prints is in `expected.txt`.
 
 `host.js` takes the engine from the repository; in a project of your own the line is `require('@mchiver/basic-script')`.
 
-**Read more:** `docs/basic-spec-objects.md`, on what a host does with objects; `Automatable` in `docs/language.md`.
+**Read more:** `docs/specs/basic-spec-objects.md`, on what a host does with objects; `Automatable` in `docs/reference/language.md`.

@@ -1,7 +1,7 @@
 'use strict';
 
 /*
- * Collection and Dictionary (docs/basic-spec-objects.md, section 5), Enum (section 6),
+ * Collection and Dictionary (docs/specs/basic-spec-objects.md, section 5), Enum (section 6),
  * labels and GoTo (section 7).
  */
 

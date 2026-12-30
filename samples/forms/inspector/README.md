@@ -10,4 +10,4 @@ Shows a lamp, an object of the program that knows nothing of forms. Its properti
 npm run runner -- --folder ../samples/forms/inspector
 ```
 
-**Read more:** "The palette" in `docs/forms.md`, on property grids; `Automatable` in `docs/language.md`.
+**Read more:** "The palette" in `docs/reference/forms.md`, on property grids; `Automatable` in `docs/reference/language.md`.

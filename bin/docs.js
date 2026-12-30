@@ -1,0 +1,451 @@
+#!/usr/bin/env node
+/*
+ * The website in docs/: the landing page, the guide, the reference and the samples page.
+ *
+ *   node bin/docs.js build    renders the markdown into docs/template.html, copies Bootstrap,
+ *                             and checks every link and image
+ *
+ * What is rendered, and from where:
+ *
+ *   docs/guide/*.md             the guide, one page a file, in the order of docs/guide/pages.json
+ *   docs/reference/language.md  the language reference, one page a chapter (cut at its "## " headings)
+ *   docs/reference/forms.md     the forms reference, one page
+ *   samples/README.md           the samples page, docs/samples/index.html
+ *
+ * Each page is written beside its source, as .html. A link in the markdown to another source
+ * becomes a link to its page; a link to anything else of the repository becomes a link to it
+ * on GitHub. This file is not part of the npm package.
+ */
+'use strict';
+
+const fs = require('fs');
+const path = require('path');
+const marked = require('marked');
+
+const REPOSITORY_FOLDER = path.join(__dirname, '..');
+const DOCS_FOLDER = path.join(REPOSITORY_FOLDER, 'docs');
+const BOOTSTRAP_CSS = path.join(REPOSITORY_FOLDER, 'node_modules', 'bootstrap', 'dist', 'css', 'bootstrap.min.css');
+const REPOSITORY_URL = 'https://github.com/mchiver/basic-script';
+const BRANCH = 'main';
+
+/* A link the build leaves alone: another site, mail, data. */
+const EXTERNAL = /^(https?:|mailto:|data:|javascript:)/i;
+const FENCE = '```';
+
+/* The folders the build writes pages into. A page there that the build did not write is removed. */
+const RENDERED_FOLDERS = ['guide', 'reference', 'samples'];
+
+const LANGUAGE_SOURCE = 'docs/reference/language.md';
+const FORMS_SOURCE = 'docs/reference/forms.md';
+const SAMPLES_SOURCE = 'samples/README.md';
+
+
+/* ---- Small helpers ---- */
+
+function escapeHtml(text) {
+  return String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+}
+
+/** The anchor of a heading, made the way GitHub makes it, so one link works there and here. */
+function slug(text) {
+  return String(text).trim().toLowerCase().replace(/[^\p{L}\p{N} _-]/gu, '').replace(/ /g, '-');
+}
+
+function fill(template, values) {
+  let html = template;
+  Object.keys(values).forEach(function (name) {
+    html = html.split('{{ ' + name + ' }}').join(values[name]);
+  });
+  return html;
+}
+
+/** A path with forward slashes, whatever the machine writes. */
+function forward(file) {
+  return file.split(path.sep).join('/');
+}
+
+/** The href that leads from one page of the site to another. Both are paths from docs/. */
+function relativeHref(fromPage, toPage) {
+  const from = path.posix.dirname(fromPage);
+  return path.posix.relative(from, toPage) || path.posix.basename(toPage);
+}
+
+
+/* ---- The headings of a markdown text ---- */
+
+/** Every heading outside code blocks: [{ index (of its line), depth, text }]. */
+function headings(lines) {
+  const found = [];
+  let fenced = false;
+  lines.forEach(function (line, index) {
+    if (line.startsWith(FENCE)) fenced = !fenced;
+    if (fenced) return;
+    const match = /^(#+)\s+(.*)$/.exec(line);
+    if (match) found.push({ index: index, depth: match[1].length, text: match[2].trim() });
+  });
+  return found;
+}
+
+/** A heading's text as a title: without the marks of code and emphasis. */
+function plainTitle(text) {
+  return text.replace(/[`*]/g, '');
+}
+
+
+/* ---- The pages ---- */
+
+/*
+ * A page: {
+ *   section    'guide', 'reference' or 'samples'
+ *   out        where it is written, from docs/: 'guide/getting-started.html'
+ *   source     the markdown file it comes from, from the repository: 'docs/guide/getting-started.md'
+ *   title      for the browser tab and the list at the side
+ *   markdown   its text
+ * }
+ */
+
+/** Where a source file is read from: the documents from the folder being built, the rest from the repository. */
+function sourceFile(folder, source) {
+  if (source.startsWith('docs/')) return path.join(folder, source.slice('docs/'.length));
+  return path.join(REPOSITORY_FOLDER, source);
+}
+
+function readSource(folder, source) {
+  return fs.readFileSync(sourceFile(folder, source), 'utf8').replace(/\r\n/g, '\n');
+}
+
+function guidePages(folder) {
+  const list = JSON.parse(fs.readFileSync(path.join(folder, 'guide', 'pages.json'), 'utf8'));
+  return list.map(function (entry) {
+    const source = 'docs/guide/' + entry.File;
+    return {
+      section: 'guide',
+      out: 'guide/' + entry.File.replace(/\.md$/, '.html'),
+      source: source,
+      title: entry.Title,
+      markdown: readSource(folder, source)
+    };
+  });
+}
+
+/**
+ * The language reference as pages: what stands before its second "## " heading (the title,
+ * the introduction and the contents) is the first page, and each chapter after it is a page
+ * of its own, with its headings one level up. `anchors` receives, for every heading of the
+ * document, the page it ended up on.
+ */
+function languagePages(folder, anchors) {
+  const lines = readSource(folder, LANGUAGE_SOURCE).split('\n');
+  const all = headings(lines);
+  const chapters = all.filter(function (heading) { return heading.depth === 2; });
+  if (chapters.length < 2) throw new Error(LANGUAGE_SOURCE + ' has no chapters to cut at.');
+  const pages = [];
+  const firstEnd = chapters[1].index;
+  pages.push({
+    section: 'reference',
+    out: 'reference/language.html',
+    source: LANGUAGE_SOURCE,
+    title: 'The language',
+    markdown: lines.slice(0, firstEnd).join('\n'),
+    from: 0,
+    to: firstEnd
+  });
+  for (let i = 1; i < chapters.length; i++) {
+    const start = chapters[i].index;
+    const end = (i + 1 < chapters.length) ? chapters[i + 1].index : lines.length;
+    pages.push({
+      section: 'reference',
+      out: 'reference/language-' + slug(chapters[i].text) + '.html',
+      source: LANGUAGE_SOURCE,
+      title: plainTitle(chapters[i].text),
+      markdown: raiseHeadings(lines.slice(start, end)).join('\n'),
+      from: start,
+      to: end
+    });
+  }
+  all.forEach(function (heading) {
+    const page = pages.find(function (candidate) { return heading.index >= candidate.from && heading.index < candidate.to; });
+    anchors[slug(heading.text)] = page.out;
+  });
+  return pages;
+}
+
+/** The lines with every heading one level up: a chapter's "## " becomes the page's "# ". */
+function raiseHeadings(lines) {
+  let fenced = false;
+  return lines.map(function (line) {
+    if (line.startsWith(FENCE)) fenced = !fenced;
+    if (fenced || !/^##+\s/.test(line)) return line;
+    return line.slice(1);
+  });
+}
+
+function singlePage(folder, section, out, source, title) {
+  return { section: section, out: out, source: source, title: title, markdown: readSource(folder, source) };
+}
+
+
+/* ---- Rendering ---- */
+
+/**
+ * The renderer of one page. Headings get an id. An image with a dark variant beside it
+ * (name.png and name-dark.png) becomes a figure that shows one per theme. A link is turned
+ * to where its target is on the site, or on GitHub.
+ */
+function makeRenderer(page, site, problems) {
+  const pageFolder = path.dirname(path.join(site.folder, page.out));
+  return {
+    heading: function (token) {
+      const text = this.parser.parseInline(token.tokens);
+      return '<h' + token.depth + ' id="' + slug(token.text) + '">' + text + '</h' + token.depth + '>\n';
+    },
+    /* A paragraph that is only an image is the image: a figure does not belong in a paragraph. */
+    paragraph: function (token) {
+      if (token.tokens.length === 1 && token.tokens[0].type === 'image') {
+        return this.parser.parseInline(token.tokens) + '\n';
+      }
+      return '<p>' + this.parser.parseInline(token.tokens) + '</p>\n';
+    },
+    image: function (token) {
+      const alt = escapeHtml(token.text || '');
+      const dark = token.href.replace(/\.(png|jpg|svg)$/i, '-dark.$1');
+      if (dark === token.href || !fs.existsSync(path.resolve(pageFolder, dark))) {
+        return '<img src="' + token.href + '" alt="' + alt + '">';
+      }
+      const caption = token.text ? '<figcaption>' + alt + '</figcaption>' : '';
+      return '<figure class="shot">'
+        + '<img class="light-only" src="' + token.href + '" alt="' + alt + '">'
+        + '<img class="dark-only" src="' + dark + '" alt="' + alt + '">'
+        + caption + '</figure>';
+    },
+    link: function (token) {
+      const text = this.parser.parseInline(token.tokens);
+      const href = resolveLink(token.href, page, site, problems);
+      const title = token.title ? ' title="' + escapeHtml(token.title) + '"' : '';
+      return '<a href="' + escapeHtml(href) + '"' + title + '>' + text + '</a>';
+    }
+  };
+}
+
+/**
+ * Where a link of the markdown leads on the site. `site.sources` maps a source file to its
+ * page, and `site.anchors` a heading of the language reference to the page of its chapter.
+ */
+function resolveLink(href, page, site, problems) {
+  if (EXTERNAL.test(href)) return href;
+  const hash = href.indexOf('#');
+  const target = (hash < 0) ? href : href.slice(0, hash);
+  const fragment = (hash < 0) ? '' : href.slice(hash + 1);
+
+  /* A link into the same document. In the language reference the heading may be on another page. */
+  if (target === '') {
+    if (page.source !== LANGUAGE_SOURCE) return href;
+    return languageHref(page, fragment, site, problems);
+  }
+
+  const source = path.posix.normalize(path.posix.join(path.posix.dirname(page.source), target)).replace(/\/$/, '');
+  if (source === LANGUAGE_SOURCE) {
+    if (fragment) return languageHref(page, fragment, site, problems);
+    return relativeHref(page.out, 'reference/language.html');
+  }
+  if (site.sources[source]) {
+    return relativeHref(page.out, site.sources[source]) + (fragment ? '#' + fragment : '');
+  }
+
+  /* Not a page of the site: the file or the folder in the repository. */
+  const file = sourceFile(site.folder, source);
+  if (source.startsWith('..') || !fs.existsSync(file)) {
+    problems.push(page.source + ': the link ' + href + ' leads to nothing in the repository');
+    return href;
+  }
+  const kind = fs.statSync(file).isDirectory() ? 'tree' : 'blob';
+  return REPOSITORY_URL + '/' + kind + '/' + BRANCH + '/' + source + (fragment ? '#' + fragment : '');
+}
+
+function languageHref(page, fragment, site, problems) {
+  const out = site.anchors[fragment];
+  if (!out) {
+    problems.push(page.source + ': no heading for the link #' + fragment);
+    return '#' + fragment;
+  }
+  if (out === page.out) return '#' + fragment;
+  /* The heading a chapter's page begins with is the page itself. */
+  const isTop = (out === 'reference/language-' + fragment + '.html');
+  return relativeHref(page.out, out) + (isTop ? '' : '#' + fragment);
+}
+
+/** The list at the side: the pages of the section, or for the samples page, which is alone, its "## " headings. */
+function navigation(page, pages) {
+  const links = [];
+  if (page.section === 'samples') {
+    headings(page.markdown.split('\n')).forEach(function (heading) {
+      if (heading.depth !== 2) return;
+      links.push('<a class="guide-link" href="#' + slug(heading.text) + '">' + escapeHtml(plainTitle(heading.text)) + '</a>');
+    });
+  } else {
+    pages.forEach(function (other) {
+      const active = (other === page) ? ' active' : '';
+      links.push('<a class="guide-link' + active + '" href="' + relativeHref(page.out, other.out) + '">' + escapeHtml(other.title) + '</a>');
+    });
+  }
+  return links.join('\n        ');
+}
+
+const SIDE_TITLES = { guide: 'The guide', reference: 'The reference', samples: 'On this page' };
+
+function renderPage(page, pages, site, problems) {
+  const index = pages.indexOf(page);
+  const previous = (index > 0) ? pages[index - 1] : null;
+  const next = (index < pages.length - 1) ? pages[index + 1] : null;
+  const renderer = new marked.Marked({ renderer: makeRenderer(page, site, problems) });
+  let content = renderer.parse(page.markdown);
+  /* A wide table scrolls by itself and does not push the page wide. */
+  content = content.split('<table>').join('<div class="table-wrap"><table>').split('</table>').join('</table></div>');
+  const active = ' class="active"';
+  return fill(site.template, {
+    Title: escapeHtml(page.title),
+    Content: content,
+    Navigation: navigation(page, pages),
+    SideTitle: SIDE_TITLES[page.section],
+    GuideActive: (page.section === 'guide') ? active : '',
+    ReferenceActive: (page.section === 'reference') ? active : '',
+    SamplesActive: (page.section === 'samples') ? active : '',
+    Previous: previous
+      ? '<a class="guide-previous" href="' + relativeHref(page.out, previous.out) + '">&larr; ' + escapeHtml(previous.title) + '</a>'
+      : '<span></span>',
+    Next: next
+      ? '<a class="guide-next" href="' + relativeHref(page.out, next.out) + '">Next: ' + escapeHtml(next.title) + ' &rarr;</a>'
+      : '<a class="guide-next" href="' + relativeHref(page.out, 'index.html') + '">Back to the start &rarr;</a>'
+  });
+}
+
+
+/* ---- The check: every relative href and src of every page leads to a file, and to a heading if it names one ---- */
+
+function htmlFiles(folder) {
+  let files = [];
+  fs.readdirSync(folder, { withFileTypes: true }).forEach(function (entry) {
+    const file = path.join(folder, entry.name);
+    if (entry.isDirectory()) {
+      files = files.concat(htmlFiles(file));
+    } else if (entry.name.endsWith('.html') && entry.name !== 'template.html') {
+      files.push(file);
+    }
+  });
+  return files;
+}
+
+function idsOf(html) {
+  const ids = [];
+  const pattern = /\bid="([^"]*)"/g;
+  let match = pattern.exec(html);
+  while (match) {
+    ids.push(match[1]);
+    match = pattern.exec(html);
+  }
+  return ids;
+}
+
+function checkLinks(folder) {
+  const problems = [];
+  const read = {};
+  function htmlOf(file) {
+    if (read[file] === undefined) read[file] = fs.readFileSync(file, 'utf8');
+    return read[file];
+  }
+  htmlFiles(folder).forEach(function (file) {
+    const html = htmlOf(file);
+    const name = forward(path.relative(folder, file));
+    const pattern = /\b(href|src)="([^"]*)"/g;
+    let match = pattern.exec(html);
+    while (match) {
+      const target = match[2];
+      match = pattern.exec(html);
+      if (!target || EXTERNAL.test(target)) continue;
+      const clean = target.split('#')[0].split('?')[0];
+      const fragment = target.split('#')[1] || '';
+      let resolved = file;
+      if (clean) resolved = clean.startsWith('/') ? path.join(folder, clean) : path.resolve(path.dirname(file), clean);
+      if (!fs.existsSync(resolved)) {
+        problems.push(name + ': ' + target + ' is not there');
+        continue;
+      }
+      if (fragment && resolved.endsWith('.html') && idsOf(htmlOf(resolved)).indexOf(fragment) < 0) {
+        problems.push(name + ': ' + target + ' names a heading that is not there');
+      }
+    }
+  });
+  return problems;
+}
+
+
+/* ---- Build ---- */
+
+/**
+ * Renders every page, copies Bootstrap beside the style sheet, and checks the links.
+ * `options.folder` is the folder to build in place of docs/ (the test builds a copy).
+ * Returns { pages: [file], problems: [text] }.
+ */
+function build(options) {
+  const folder = (options && options.folder) || DOCS_FOLDER;
+  const problems = [];
+  const anchors = {};
+  const sections = [
+    guidePages(folder),
+    languagePages(folder, anchors).concat([singlePage(folder, 'reference', 'reference/forms.html', FORMS_SOURCE, 'Forms')]),
+    [singlePage(folder, 'samples', 'samples/index.html', SAMPLES_SOURCE, 'Samples')]
+  ];
+
+  const sources = {};
+  sections.forEach(function (pages) {
+    pages.forEach(function (page) {
+      if (page.source !== LANGUAGE_SOURCE) sources[page.source] = page.out;
+    });
+  });
+  const site = {
+    folder: folder,
+    template: fs.readFileSync(path.join(folder, 'template.html'), 'utf8'),
+    sources: sources,
+    anchors: anchors
+  };
+
+  const written = [];
+  sections.forEach(function (pages) {
+    pages.forEach(function (page) {
+      const file = path.join(folder, page.out);
+      fs.mkdirSync(path.dirname(file), { recursive: true });
+      fs.writeFileSync(file, renderPage(page, pages, site, problems));
+      written.push(page.out);
+    });
+  });
+
+  /* A page of an earlier build that no source stands behind any more. */
+  RENDERED_FOLDERS.forEach(function (name) {
+    htmlFiles(path.join(folder, name)).forEach(function (file) {
+      if (written.indexOf(forward(path.relative(folder, file))) < 0) fs.rmSync(file);
+    });
+  });
+
+  fs.mkdirSync(path.join(folder, 'css'), { recursive: true });
+  fs.copyFileSync(BOOTSTRAP_CSS, path.join(folder, 'css', 'bootstrap.min.css'));
+
+  return { pages: written, problems: problems.concat(checkLinks(folder)) };
+}
+
+
+function main() {
+  const command = process.argv[2];
+  if (command === 'build') {
+    const report = build();
+    console.log(report.pages.length + ' pages rendered');
+    report.problems.forEach(function (problem) { console.error('problem: ' + problem); });
+    if (report.problems.length) process.exit(1);
+    return;
+  }
+  console.log('usage: node bin/docs.js build');
+  process.exit(command ? 1 : 0);
+}
+
+if (require.main === module) main();
+
+module.exports = { DOCS_FOLDER, REPOSITORY_URL, build, checkLinks, slug };

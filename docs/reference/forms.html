@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Forms - BasicScript</title>
+  <meta name="description" content="BasicScript: Forms.">
+  <link rel="icon" href="../images/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../css/bootstrap.min.css">
+  <link rel="stylesheet" href="../css/site.css">
+  <script src="../js/site.js"></script>
+</head>
+<body class="guide-page">
+
+  <header class="site-header">
+    <div class="container site-header-row">
+      <a class="brand" href="../index.html"><img class="brand-mark" src="../images/mark.svg" alt="">BasicScript</a>
+      <nav class="site-nav">
+        <a href="../guide/getting-started.html">Guide</a>
+        <a href="../reference/language.html" class="active">Reference</a>
+        <a href="../samples/index.html">Samples</a>
+        <a href="https://github.com/mchiver/basic-script">GitHub</a>
+        <button class="theme-toggle" type="button" data-theme-toggle title="light or dark"><span class="theme-sun" aria-hidden="true">&#9728;</span><span class="theme-moon" aria-hidden="true">&#9790;</span><span class="visually-hidden">Toggle the theme</span></button>
+      </nav>
+    </div>
+  </header>
+
+  <div class="container guide-layout">
+    <aside class="guide-side">
+      <div class="guide-side-title">The reference</div>
+      <nav class="guide-nav">
+        <a class="guide-link" href="language.html">The language</a>
+        <a class="guide-link" href="language-how-to-read-this-reference.html">How to read this reference</a>
+        <a class="guide-link" href="language-a-five-minute-tour.html">A five-minute tour</a>
+        <a class="guide-link" href="language-program-structure.html">Program structure</a>
+        <a class="guide-link" href="language-values-and-types.html">Values and types</a>
+        <a class="guide-link" href="language-variables-constants-and-arrays.html">Variables, constants and arrays</a>
+        <a class="guide-link" href="language-operators.html">Operators</a>
+        <a class="guide-link" href="language-statements.html">Statements</a>
+        <a class="guide-link" href="language-procedures.html">Procedures</a>
+        <a class="guide-link" href="language-classes-and-objects.html">Classes and objects</a>
+        <a class="guide-link" href="language-error-handling.html">Error handling</a>
+        <a class="guide-link" href="language-built-in-functions.html">Built-in functions</a>
+        <a class="guide-link" href="language-differences-from-visual-basic.html">Differences from Visual Basic</a>
+        <a class="guide-link" href="language-run-time-error-numbers.html">Run-time error numbers</a>
+        <a class="guide-link active" href="forms.html">Forms</a>
+      </nav>
+    </aside>
+    <main class="guide-main">
+      <article class="guide-article">
+<h1 id="forms">Forms</h1>
+<p>A form is a <code>Page</code> block in a script file: a class whose text also says which controls it holds (<code>docs/specs/basic-spec-designer.md</code>). The engine knows how to read such a block. What a control is, and which controls there are, comes from the <strong>forms runtime</strong>: a part of this package that lies beside the engine and is loaded only by a program that wants forms.</p>
+<p>The forms runtime also draws a form, with plain HTML, in a place of a page that it is given. Where it is given none, as under Node, a form still exists and works as far as its code goes: its controls are there, their properties can be read and set, their events can be raised, and its event procedures run.</p>
+<p>To see every control, open <code>forms/gallery.html</code> in a browser, straight from the folder.</p>
+<h2 id="turning-forms-on">Turning forms on</h2>
+<p>Under Node:</p>
+<pre><code class="language-js">const BasicScript = require(&#39;@mchiver/basic-script&#39;);
+const forms = require(&#39;@mchiver/basic-script/forms&#39;).create();
+const runtime = forms.runtime({ maxSteps: 1000000 });
+
+runtime.load(BasicScript.compile(text, { name: &#39;Home.bas&#39; }));
+await runtime.run();
+</code></pre>
+<ul>
+<li><code>forms.runtime(options)</code> makes the <code>BasicScript.Runtime</code> of the program. The options are those of a <code>Runtime</code>, and everything the program gives still counts: its <code>globals</code> and <code>hostClasses</code> as they are, and its <code>resolveHostClass</code> and <code>resolveType</code> are asked for every name that is not a control.</li>
+<li>One forms runtime serves one <code>Runtime</code>.</li>
+<li><code>forms.controls</code> is the list of control types and the place where forms are made, shown and closed.</li>
+<li><code>forms.known()</code> describes the controls as plain data, in the form the Studio&#39;s language service takes.</li>
+</ul>
+<p>In a browser, load the five files of <code>forms/</code> with script tags after the engine&#39;s nine, in this order: <code>model.js</code>, <code>palette.js</code>, <code>grid.js</code>, <code>view.js</code>, <code>forms.js</code>. The forms runtime is then <code>BasicScript.forms</code>. A host under Node that serves the files finds their names and folder in <code>forms.FILES</code> and <code>forms.FOLDER</code> of what <code>require(&#39;@mchiver/basic-script/forms&#39;)</code> gives, and the name of the stylesheet in <code>forms.STYLESHEET</code>.</p>
+<p>A program with a <code>Page</code> or <code>Control</code> block that is run by a <code>Runtime</code> with no forms runtime is refused when it is linked: <code>A Page block needs a base class, and this host names none for Page blocks; add Inherits</code>.</p>
+<h2 id="forms-on-screen">Forms on screen</h2>
+<p>Whoever runs the program gives the forms runtime one thing: a place for each form, an element of a page.</p>
+<pre><code class="language-html">&lt;link rel=&quot;stylesheet&quot; href=&quot;forms/forms.css&quot;&gt;
+&lt;div id=&quot;forms&quot;&gt;&lt;/div&gt;
+</code></pre>
+<pre><code class="language-js">const forms = BasicScript.forms.create({
+  place: function (form) { return document.getElementById(&#39;forms&#39;); }
+});
+const runtime = forms.runtime({ maxSteps: 1000000 });
+</code></pre>
+<ul>
+<li><code>Show</code> draws the form in its place, and <code>Close</code> takes it away. The place is asked for when a form opens. Where the function gives nothing, the form is not drawn.</li>
+<li><code>shown: function (form, isModal)</code> and <code>closed: function (form)</code>, given beside <code>place</code>, are called after each <code>Show</code> and when a form has closed: for a program that gives each form a window, or wants to know when the last form is gone.</li>
+<li><code>form.Show vbModal</code> shows the form in front of the others, which cannot be used until it is closed; the statement after it runs then.</li>
+<li>A property a script sets is seen at once. What a person does goes to the control: typing sets its value and raises <code>Change</code>, and a click, a double click, a key, getting and losing the focus raise their events. Leaving an input that was changed checks it, and what is wrong is shown beside it.</li>
+<li>The look is <code>forms/forms.css</code>, which the page links: plain, and light or dark as the computer is set; an element around the form that has <code>data-theme=&quot;light&quot;</code> or <code>&quot;dark&quot;</code> decides instead. Every rule of it is under the class of a form&#39;s element, <code>bs-form</code>, so the page and the form do not restyle each other. Its colours are variables that a page may set on <code>.bs-form</code>.</li>
+<li><code>forms.viewOf(form)</code> gives the view of a form that is on screen: <code>view.element</code>, <code>view.elementOf(control)</code>, <code>view.controlAt(node)</code>, <code>view.rectOf(control)</code>.</li>
+<li><code>BasicScript.forms.draw(form, place)</code> draws any form in any place and gives its view; <code>view.remove()</code> takes it away. With <code>{ design: true }</code> the form is drawn for a designer: nothing on it can be used and no event is raised.</li>
+<li>How a control type is drawn is said with <code>BasicScript.forms.drawers.define(typeName, function (control, view) { ... })</code>; the head of <code>forms/view.js</code> says what the function gives. A type that says nothing is drawn as the type it is based on.</li>
+</ul>
+<p>The Studio lays a form out with the mouse (<code>editor/README.md</code>): it draws the block&#39;s controls this way, for a designer, and writes what is done into the text. A control type may say how the names of new controls of it begin, with <code>prefix</code> in its <code>designer</code> part.</p>
+<p>The forms runtime makes no windows: a program that wants each form in a window of its own makes them, and gives their pages as the places. The Studio does that when it runs a program (<code>editor/README.md</code>).</p>
+<h2 id="a-form">A form</h2>
+<pre><code class="language-basic">Option Explicit
+
+Page Home
+    Title = &quot;Notes&quot;
+    Panel pnlEditor
+        Caption = &quot;Editor&quot;
+        TextBox txtNote
+            Label = &quot;Note&quot;
+            Rows = 4
+        End TextBox
+        Button btnSave
+            Caption = &quot;Save&quot;
+        End Button
+    End Panel
+
+    Private saves As Long
+
+    Sub btnSave_Click()
+        saves = saves + 1
+        Title = &quot;Saved &quot; &amp; saves &amp; &quot; times: &quot; &amp; txtNote.Text
+    End Sub
+
+    Sub Page_Load()
+        txtNote.SetFocus
+    End Sub
+End Page
+</code></pre>
+<ul>
+<li>A <code>Page</code> block stands on <code>FormPage</code>. A form is made with <code>New</code>, by a script (<code>Set form = New Home</code>) or by the host (<code>await runtime.create(&#39;Home&#39;, [])</code>).</li>
+<li>Every control of a form is a member of the form: <code>btnSave</code>, <code>txtNote</code>. Names are unique on a form, whatever holds the control.</li>
+<li><code>controlName_Event</code> is the procedure for an event of a control, <code>Page_Event</code> for one of the form itself.</li>
+<li><code>Show</code> opens the form and raises <code>Load</code>; <code>Close</code> raises <code>Unload</code>. <code>Show</code> on a form that is open raises nothing. Event procedures are joined to the form once it is made, so <code>Page_Load</code> could not hear a <code>Show</code> written in the form&#39;s own <code>Sub New</code>: that <code>Show</code> is refused with a runtime error. Make the form, then show it from outside: <code>Set frm = New Home</code>, <code>frm.Show</code>.</li>
+<li>A script can add and remove controls while it runs: <code>Add(&quot;Label&quot;, &quot;lblNote&quot;)</code>, <code>Remove &quot;lblNote&quot;</code>. A control added this way is reached through the form (<code>Me.lblNote</code>, <code>form.lblNote</code>), since its name is not in the text.</li>
+<li>What a control refuses is a runtime error of the statement, number 440, with a message that names the control and the property: <code>btnSave.Style must be one of primary, secondary, ...</code>. A member that does not exist is error 438.</li>
+</ul>
+<p>A <code>Control</code> block stands on <code>Composite</code> and becomes a control type that forms can hold. What is inside it belongs to it, not to the form, so two of them on one form do not clash:</p>
+<pre><code class="language-basic">Control AddressBox
+    TextBox txtStreet
+        Label = &quot;Street&quot;
+    End TextBox
+
+    Public Function Street() As String
+        Street = txtStreet.Text
+    End Function
+End Control
+
+Page Customer
+    AddressBox addrHome
+    End AddressBox
+    AddressBox addrWork
+    End AddressBox
+End Page
+</code></pre>
+<h2 id="the-palette">The palette</h2>
+<p>Twenty-two controls and the form. Their names, properties, methods and events are those of WebStarter&#39;s controls.</p>
+<p><strong>Every control</strong> has:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Properties</td>
+<td><code>Name</code>, <code>Type</code>, <code>Parent</code> (the form, or the Composite it is in), <code>Container</code> (what holds it), all read-only; <code>Visible</code>, <code>Enabled</code>, <code>ToolTip</code>, <code>Tag</code>, <code>TabStop</code>; <code>Cell</code>, <code>X</code>, <code>Y</code>, <code>Width</code>, <code>Height</code> (where it sits, read by a Layout); <code>InDesignTime</code>, read-only</td>
+</tr>
+<tr>
+<td>Methods</td>
+<td><code>SetFocus</code>, <code>Refresh</code>, <code>ScrollIntoView</code></td>
+</tr>
+<tr>
+<td>Events</td>
+<td><code>Click</code>, <code>DblClick</code>, <code>GotFocus</code>, <code>LostFocus</code>, <code>KeyDown(key, modifiers)</code></td>
+</tr>
+</tbody></table></div>
+<p><strong>Every container</strong> also has <code>Controls</code> (read-only), <code>Add(type, name, [properties])</code>, <code>Remove(name)</code>, <code>Find(name)</code> and <code>Validate()</code>, which checks every input inside it and goes to the first that is wrong.</p>
+<p><strong>Every input</strong> also has <code>Value</code>, <code>Locked</code>, <code>Required</code>, <code>Error</code>, <code>Modified</code> (read-only), <code>Reset</code>, <code>Validate()</code>, and the events <code>Change</code> and <code>Validating</code>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Type</th>
+<th>What it is</th>
+<th>Its own members</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>FormPage</code></td>
+<td>A form: a container. The type a <code>Page</code> block stands on.</td>
+<td><code>Title</code>, <code>ShowTitle</code>, <code>Show</code>, <code>Close</code>; events <code>Load</code>, <code>Unload</code></td>
+</tr>
+<tr>
+<td><code>Panel</code></td>
+<td>A container. Groups controls, optionally in a bordered box with a caption.</td>
+<td><code>Caption</code>, <code>Border</code></td>
+</tr>
+<tr>
+<td><code>Row</code></td>
+<td>A container. Lays its controls out side by side.</td>
+<td></td>
+</tr>
+<tr>
+<td><code>Column</code></td>
+<td>A container, placed in a <code>Row</code> only. <code>Width</code> is in twelfths of the row; 0 shares the space evenly.</td>
+<td></td>
+</tr>
+<tr>
+<td><code>Composite</code></td>
+<td>A container whose controls are its own members. The type a <code>Control</code> block stands on.</td>
+<td></td>
+</tr>
+<tr>
+<td><code>Layout</code></td>
+<td>A container of columns and rows. Its controls fill cells (<code>Cell</code>), or have an exact place (<code>X</code>, <code>Y</code>, <code>Width</code>, <code>Height</code>).</td>
+<td><code>Columns</code>, <code>Rows</code>, <code>Stack</code></td>
+</tr>
+<tr>
+<td><code>Tabs</code></td>
+<td>A container of tabs only: sheets one behind the other, with a row of captions to choose from.</td>
+<td><code>Current</code> (the name of the tab in front); events <code>TabChanged</code>, <code>TabClose(tab)</code></td>
+</tr>
+<tr>
+<td><code>Tab</code></td>
+<td>A container, placed in <code>Tabs</code> only: one sheet.</td>
+<td><code>Caption</code>, <code>Marked</code>, <code>CanClose</code></td>
+</tr>
+<tr>
+<td><code>SplitPane</code></td>
+<td>A container of two controls, with a divider between them that the user can move.</td>
+<td><code>Direction</code>, <code>Sized</code>, <code>Position</code>, <code>MinSize</code>; event <code>Resized</code></td>
+</tr>
+<tr>
+<td><code>Label</code></td>
+<td>Text.</td>
+<td><code>Caption</code>, <code>Style</code></td>
+</tr>
+<tr>
+<td><code>TextBox</code></td>
+<td>An input. A box the user types into.</td>
+<td><code>Text</code>, <code>Label</code>, <code>Placeholder</code>, <code>Multiline</code>, <code>Rows</code>, <code>Password</code>; event <code>Enter</code></td>
+</tr>
+<tr>
+<td><code>NumberBox</code></td>
+<td>An input. A box for a number.</td>
+<td><code>Label</code>, <code>Placeholder</code>, <code>Min</code>, <code>Max</code>, <code>Decimals</code>, <code>Increment</code>, <code>NumberFormat</code></td>
+</tr>
+<tr>
+<td><code>DateBox</code></td>
+<td>An input. A box for a date.</td>
+<td><code>Label</code>, <code>Min</code>, <code>Max</code></td>
+</tr>
+<tr>
+<td><code>Button</code></td>
+<td>A command button.</td>
+<td><code>Caption</code>, <code>Style</code></td>
+</tr>
+<tr>
+<td><code>CheckBox</code></td>
+<td>An input. A box the user ticks.</td>
+<td><code>Caption</code></td>
+</tr>
+<tr>
+<td><code>ComboBox</code></td>
+<td>An input. A drop-down list to choose one item from.</td>
+<td><code>Label</code>, <code>List</code>, <code>ListIndex</code>, <code>ListCount</code>, <code>Text</code>, <code>AddItem</code>, <code>RemoveItem</code>, <code>Clear</code></td>
+</tr>
+<tr>
+<td><code>ListBox</code></td>
+<td>An input. A list to choose one item from.</td>
+<td><code>List</code>, <code>ListIndex</code>, <code>ListCount</code>, <code>Text</code>, <code>AddItem</code>, <code>RemoveItem</code>, <code>Clear</code></td>
+</tr>
+<tr>
+<td><code>Tree</code></td>
+<td>Items in branches that open and close.</td>
+<td><code>Items</code>, <code>Selected</code>, <code>Expand</code>, <code>Collapse</code>, <code>IsBranch</code>; events <code>ItemSelected(path)</code>, <code>ItemOpened(path)</code></td>
+</tr>
+<tr>
+<td><code>Alert</code></td>
+<td>A message in a coloured box.</td>
+<td><code>Text</code>, <code>Style</code></td>
+</tr>
+<tr>
+<td><code>PropertyGrid</code></td>
+<td>Names and values in a list, each with the editor that fits it.</td>
+<td><code>Target</code>, <code>Properties</code>; events <code>PropertyChanged(name, value)</code>, <code>PropertyReset(name)</code>, <code>PropertyOpened(name)</code>, <code>MethodCalled(name)</code></td>
+</tr>
+<tr>
+<td><code>Grid</code></td>
+<td>An input. Cells by row and column number, as in a spreadsheet.</td>
+<td><code>Cells(row, column)</code>, <code>CellErrors(row, column)</code>, <code>Value</code>, <code>RowCount</code>, <code>ColumnCount</code>, <code>Headings</code>, <code>CurrentRow</code>, <code>CurrentColumn</code>, <code>VisibleRows</code>, <code>FrozenColumns</code>, <code>Clear</code>, <code>SelectCell</code>, <code>Undo</code>, <code>Redo</code>; events <code>CellChanged</code>, <code>CellValidating</code>, <code>CurrentCellChanged</code>, each with <code>(row, column)</code></td>
+</tr>
+<tr>
+<td><code>Table</code></td>
+<td>A <code>Grid</code> of records in named columns. Holds <code>TableColumn</code>s only.</td>
+<td>all of <code>Grid</code>, with <code>ColumnCount</code> and <code>Headings</code> read only; <code>AllowAddRows</code>, <code>AllowDeleteRows</code>, <code>AddRow</code>, <code>RemoveRow</code>, <code>SortBy</code>, <code>TotalOf</code></td>
+</tr>
+<tr>
+<td><code>TableColumn</code></td>
+<td>A column of a <code>Table</code>, written inside it.</td>
+<td><code>Caption</code>, <code>Kind</code>, <code>Choices</code>, <code>NumberFormat</code>, <code>Align</code>, <code>Locked</code>, <code>Required</code>, <code>Min</code>, <code>Max</code>, <code>Formula</code>, <code>Total</code></td>
+</tr>
+</tbody></table></div>
+<p>The types are types of the language: <code>Dim box As TextBox</code>, <code>TypeOf box Is Input</code>, <code>TypeOf form Is Page</code>.</p>
+<p><strong>Where a control sits.</strong> In a Panel, a Row, a Column, a Composite or a form, controls follow each other in the order they are written. In a <code>Layout</code>, <code>Columns</code> and <code>Rows</code> give the sizes (<code>&quot;200, *, 2*&quot;</code>: pixels, shares of what is left; also <code>auto</code> and <code>33%</code>), and a control says its cell (<code>Cell = &quot;B2&quot;</code>, or a range, <code>&quot;A1:A3&quot;</code>) or its exact place (<code>X</code>, <code>Y</code>, <code>Width</code>, <code>Height</code>). A control that says neither takes the next free cell. Columns are lettered <code>A</code> to <code>Z</code>; rows are added as they are needed.</p>
+<p><strong>Tabs.</strong> The first visible tab is in front until another is chosen. A click on a caption, or the arrows, Home and End with the focus on one, bring a tab to the front and raise <code>TabChanged</code>; a script sets <code>Current</code>, which raises nothing. A tab that is not <code>Visible</code> has no caption, and one that is not <code>Enabled</code> cannot be chosen. <code>Marked</code> shows a dot after the caption. <code>CanClose</code> shows a close button; it, and Delete on the caption, raise <code>TabClose</code> with the tab&#39;s name, and the tab stays until a script removes it (<code>tabsMain.Remove tab</code>). A tab behind the others keeps what the user did in it. A tab with no <code>Caption</code> shows its name.</p>
+<p><strong>Split panes.</strong> <code>Position</code> is the size of one of the two panes, a number of pixels or a percentage such as <code>&quot;30%&quot;</code>; <code>Sized</code> says which, <code>&quot;First&quot;</code> or <code>&quot;Second&quot;</code>, and the other pane takes the rest. <code>Direction</code> is <code>&quot;Horizontal&quot;</code> (side by side) or <code>&quot;Vertical&quot;</code> (one above the other). The user drags the divider or moves it with the arrow keys, no further than <code>MinSize</code> leaves each pane; <code>Position</code> then has the new size, in the unit it was written in, and <code>Resized</code> is raised. To put several controls in a pane, a container goes there. With one control, or one of the two not visible, there is no divider.</p>
+<p><strong>Trees.</strong> <code>Items</code> is a list of paths, <code>Array(&quot;pages/about.html&quot;, &quot;pages/index.html&quot;, &quot;images/&quot;, &quot;readme.txt&quot;)</code>. The parts of a path are the branches, so these make a branch <code>pages</code> with two items in it; a path that ends in <code>/</code> is a branch even with nothing in it. The items are shown in the order they are given, and a new tree shows its branches closed. <code>Selected</code> is the path of the selected item, or <code>&quot;&quot;</code>; setting it opens the branches that lead to it. <code>Expand(path)</code> opens a branch and those that lead to it, <code>Collapse(path)</code> closes one, and <code>IsBranch(path)</code> says whether an item can hold others. A path the tree does not have is refused. A click selects an item and raises <code>ItemSelected</code>; a branch opens and closes by its arrow, by a double click, and by the right and left arrow keys; a double click or Enter on an item that is not a branch raises <code>ItemOpened</code>. Up, down, Home and End go to another item. What a script does raises nothing. When <code>Items</code> is set anew, the branches that were open and the item that was selected stay so if they are still there.</p>
+<p><strong>Grids.</strong> A grid has <code>RowCount</code> rows and <code>ColumnCount</code> columns, ten and five to begin with, and <code>Headings</code>, the texts above the columns, separated by commas; with no headings there is no line of them. Rows and columns are counted from 1.</p>
+<ul>
+<li><code>Cells(row, column)</code> reads and assigns what is in a cell: <code>grdSheet.Cells(1, 2) = 200</code>. A cell holds text, a number, a date or True or False, or nothing (<code>IsEmpty</code>). What the user types that reads as a number, a date or True or False is one; anything else is text.</li>
+<li><code>Value</code> is the whole content as text: a line for each row, tabs between the cells, as a spreadsheet copies it. Text that looks like a number stands in quotes, so that it comes back as text. Assigning it sets the number of rows, and makes more columns if the text has more. <code>Clear</code> empties the cells.</li>
+<li><code>CurrentRow</code>, <code>CurrentColumn</code> and <code>SelectCell row, column</code> are the current cell.</li>
+<li>The user goes from cell to cell with the arrows, Tab, Enter, Home, End, Page Up and Page Down, with Ctrl to the ends; Shift, or dragging, selects a range, and Ctrl+A all. Typing replaces what is in a cell, F2 or a double click changes it; Enter or Tab takes the change, Escape leaves it. Delete empties the selected cells. Copy, cut and paste work on ranges, to and from a spreadsheet; one value pasted fills every selected cell. Ctrl+Z and Ctrl+Y take back and do again what the user did, up to 200 steps, as <code>Undo</code> and <code>Redo</code> do. The edge of a heading is dragged to make its column wider or narrower, for as long as the form is shown.</li>
+<li>When the user changes cells, <code>Change</code> is raised at once, and then for each cell <code>CellValidating(row, column)</code> and <code>CellChanged(row, column)</code>. In <code>CellValidating</code> a script refuses a cell by saying what is wrong with it: <code>grdSheet.CellErrors(row, column) = &quot;Not below zero.&quot;</code>. The cell is then marked, with the text as its tip. <code>Validate</code> asks about every cell and, if one is wrong, goes to it and names it in <code>Error</code>, under the grid. What a script assigns raises none of these.</li>
+<li><code>Locked</code> lets the user look and copy, and change nothing. <code>Required</code> wants something in at least one cell.</li>
+<li><code>VisibleRows</code> is how many rows are shown at most before the grid scrolls; <code>FrozenColumns</code> how many columns stay in place when the rest is scrolled sideways. Only the rows on screen are drawn, so a grid may have very many: up to a million rows, and a thousand columns.</li>
+<li>The clipboard is the user&#39;s: the grid takes part when the user copies, cuts or pastes, and a script has no way to read or write it.</li>
+</ul>
+<p><strong>Tables.</strong> A table is a grid whose columns are the <code>TableColumn</code>s written inside it, so a column has a name, and <code>Cells(1, &quot;colQty&quot;)</code> names it as well as <code>Cells(1, 2)</code> does. A table starts with no records.</p>
+<pre><code class="language-basic">Table tblOrders
+    AllowAddRows = True
+    TableColumn colItem
+        Caption = &quot;Item&quot;
+        Required = True
+    End TableColumn
+    TableColumn colQty
+        Kind = &quot;Number&quot;
+        Min = 0
+    End TableColumn
+    TableColumn colPrice
+        Kind = &quot;Money&quot;
+    End TableColumn
+    TableColumn colSum
+        Kind = &quot;Money&quot;
+        Formula = &quot;colQty * colPrice&quot;
+        Total = &quot;Sum&quot;
+    End TableColumn
+End Table
+</code></pre>
+<ul>
+<li><code>AddRow &quot;Nails&quot;, 200, 0.02</code> adds a record; the values are for the columns in order, without those that have a formula. <code>RemoveRow row</code> removes one, <code>Clear</code> all, and <code>RowCount</code> can be set.</li>
+<li><code>Kind</code> says what the cells of a column hold: <code>&quot;Text&quot;</code>, <code>&quot;Number&quot;</code>, <code>&quot;Money&quot;</code>, <code>&quot;Date&quot;</code>, <code>&quot;Check&quot;</code> (True or False, shown as a tick box) or <code>&quot;Choice&quot;</code> (one of <code>Choices</code>, a list of texts or one text with commas). What the user types that is not of the kind is marked and kept as typed, and its cell counts as empty. What a script assigns that cannot be of the kind is an error in the script.</li>
+<li><code>Required</code>, <code>Min</code> and <code>Max</code> are checks of a column; what fails one is marked, and <code>Validate</code> names the first such cell under the table. <code>Locked</code> lets the user read a column and not change it.</li>
+<li><code>Formula</code> is a BASIC expression over the other columns of the row, written with their names: <code>&quot;colQty * colPrice&quot;</code>. It may call the functions of the program. A column with a formula is not typed in and not assigned to. A row whose formula fails shows <code>#Error</code>, with what went wrong as its tip, and counts as empty; the other rows are worked out. A formula that cannot be used at all, because it is not BASIC or because formulas need each other in a circle, is reported once, when the table is first worked out, and names the column. Formulas are worked out after what is running has finished, so reading a cell that has one waits for it.</li>
+<li><code>Total</code> is what the line at the bottom shows for a column: <code>&quot;Sum&quot;</code>, <code>&quot;Average&quot;</code>, <code>&quot;Count&quot;</code>, <code>&quot;Min&quot;</code> or <code>&quot;Max&quot;</code>. <code>TotalOf(column)</code> gives it to a script, the sum where <code>Total</code> is empty.</li>
+<li><code>SortBy column, descending</code> shows the records in the order of a column, and <code>SortBy &quot;&quot;</code> in the order of their row numbers. The user clicks a heading for the same: up, down, then no order. Sorting changes what is shown; row numbers stay.</li>
+<li><code>AllowAddRows</code> shows an empty row at the end, which becomes a record when the user types in it or pastes past the end. <code>AllowDeleteRows</code> lets Ctrl+Delete remove the selected rows. Both are taken back with Ctrl+Z.</li>
+<li>The user ticks a Check cell with a click or the space bar, picks a Choice from a list, and types a Date or picks it from the browser&#39;s calendar.</li>
+<li><code>Caption</code> is the heading, the column&#39;s name if empty. <code>NumberFormat</code> shows numbers and dates in the patterns of the function <code>Format</code>; money has two decimals without one. <code>Align</code> is <code>&quot;Left&quot;</code>, <code>&quot;Center&quot;</code> or <code>&quot;Right&quot;</code>; without it numbers are on the right. <code>Width</code> is a number of pixels; without it the columns share what is left. A column that is not <code>Visible</code> is not shown and keeps its values.</li>
+<li><code>Value</code> has the names of the columns as its first line and leaves out the columns with a formula. Assigning it puts each field in the column its first line names.</li>
+<li>A formula is worked out by the <code>Runtime</code> the forms runtime made. Controls made with no <code>Runtime</code> cannot work one out, and say so.</li>
+</ul>
+<p><strong>Property grids.</strong> <code>Set prgBox.Target = txtName</code> shows the properties of an object in a list, and what the user changes there the object has at once. The target is one of three things:</p>
+<ul>
+<li><strong>A control.</strong> The properties its type declares, under the headings of their groups, with their choices and descriptions. One that is not at its usual value is written bold and has a button that sets it back.</li>
+<li><strong>An object of a class of the script.</strong> Its public variables, and its properties that take no arguments, with the types they are declared with. A property with only <code>Property Get</code> is shown and not changed. Members that are objects, and properties that take arguments, are left out.</li>
+<li><strong>An object the program hands the script.</strong> What it holds that is text, a number, a date, True or False, or a list of those.</li>
+</ul>
+<pre><code class="language-basic">Class Customer
+    Public Name As String
+    Public Active As Boolean
+End Class
+
+Page Home
+    PropertyGrid prgBox
+    End PropertyGrid
+
+    Sub ShowCustomer(who As Customer)
+        Set prgBox.Target = who
+    End Sub
+
+    Sub prgBox_PropertyChanged(name As String, value)
+        Debug.Print name; &quot; is now &quot;; value
+    End Sub
+End Page
+</code></pre>
+<ul>
+<li>True or False gets a tick box, a property with choices a list, a list or a long text a box of several lines (Ctrl+Enter takes it), and the rest a box of one line. Enter takes what was typed and Escape leaves it. A value the object refuses is said under its line, and <code>PropertyChanged</code> is raised only when the object took the value.</li>
+<li>A control says when it changes, so its list follows by itself. Any other object does not: the list shows it as it was when <code>Target</code> was set or the user last changed something, and <code>prgBox.Refresh</code> reads it again.</li>
+<li>A property of a script&#39;s object is read and assigned by running its <code>Property Get</code> and <code>Property Let</code>, so those values come a moment after the rest.</li>
+<li>With <code>Target</code> Nothing the list shows what <code>Properties</code> holds, for a program that keeps the values elsewhere: a list of objects, each with a <code>Name</code> and, as far as wanted, <code>Value</code>, <code>Type</code>, <code>Group</code>, <code>Choices</code>, <code>Editor</code> (<code>&quot;multiline&quot;</code> or <code>&quot;list&quot;</code>), <code>Description</code>, <code>IsSet</code>, <code>IsMixed</code>, <code>Text</code> and <code>IsFixed</code> (the text is shown and cannot be changed; a click raises <code>PropertyOpened</code>), <code>Error</code> and <code>CanReset</code>. The grid then changes nothing itself: it raises <code>PropertyChanged</code> and <code>PropertyReset</code>, and waits for a new list. A script gives objects of a class of its own with public variables of these names; <code>Type</code> is a reserved word, so there the type is that of the value.</li>
+</ul>
+<p><strong>Methods in a property grid.</strong> Under the properties the list has a heading <strong>Methods</strong>, with one line for each method of the target that is meant to be called from outside: its name, and a button <code>...</code> that calls it. So a person can set the values of an object, call its methods, and see its properties change.</p>
+<pre><code class="language-basic">Class Account
+    Public Balance As Currency
+
+    Automatable Sub AddInterest()
+        Balance = Balance * 1.02
+    End Sub
+
+    Private Automatable Sub Recount()       &#39; in the list, and out of reach of other code
+    End Sub
+
+    Sub Audit()                             &#39; public, and not in the list
+    End Sub
+End Class
+</code></pre>
+<ul>
+<li><strong>An object of a class of the script</strong> lists its <code>Sub</code>s declared <code>Automatable</code>, whatever their access, those of its base classes first. The word is in <code>docs/reference/language.md</code>.</li>
+<li><strong>A control</strong> lists the methods its type marks: a control type says <code>automatable: true</code> on a method that takes no parameters and gives nothing back, one of its own or one every control has. No control of the palette marks one.</li>
+<li><strong>An object the program hands the script</strong> lists none, and neither does a list given in <code>Properties</code>.</li>
+<li>While a method runs its button cannot be clicked again. When it has finished the list reads the properties again, and <code>MethodCalled(name)</code> is raised. One that ends in an error says so under its line, and <code>MethodCalled</code> is not raised.</li>
+<li>A <code>Sub</code> of a <code>Page</code> or <code>Control</code> block is not listed: a form as <code>Target</code> is a control, and shows what its type declares.</li>
+</ul>
+<p><strong>How high they are.</strong> In a cell of a <code>Layout</code>, <code>Tabs</code>, a <code>SplitPane</code>, a <code>Tree</code> and a <code>PropertyGrid</code> fill the cell. A <code>PropertyGrid</code> is otherwise as high as its lines need, or as its <code>Height</code> says, and then its list scrolls. Where the others follow each other, <code>Tabs</code> is as high as its highest sheet needs, a <code>SplitPane</code> as high as its <code>Height</code> says, or 240 pixels, and a <code>Tree</code> as high as its <code>Height</code> says, or 200 pixels; items that do not fit are scrolled to. A <code>Grid</code> and a <code>Table</code> fill a cell of a <code>Layout</code> too; elsewhere they are as high as their rows, up to <code>VisibleRows</code> of them.</p>
+<h2 id="for-a-host">For a host</h2>
+<ul>
+<li><code>forms.controls.create(typeName, name, properties)</code> makes a control or a form without a script. <code>forms.controls.show(form)</code>, <code>close(form)</code> and <code>isOpen(form)</code> are what <code>Show</code> and <code>Close</code> call.</li>
+<li><code>forms.controls.on(what, handler)</code> tells of what happens: <code>show</code> and <code>close</code> (a form), <code>change</code> (a control, the property), <code>event</code> (<code>{ control, event, args }</code>), <code>focus</code> and <code>scroll</code> (a control), and <code>error</code> (an error, where it happened). Errors of event procedures go to <code>error</code>; with nobody listening they go to the console. Whoever draws forms listens here.</li>
+<li><code>runtime.hostObjectOf(instance)</code> gives the control behind a form made by a script, and <code>forms.adopted(control)</code> the script object of a control that comes from a <code>Control</code> block.</li>
+<li><code>runtime.forms</code> is the forms runtime of a <code>Runtime</code> that one made. A <code>Runtime</code> made with <code>new BasicScript.Runtime</code> has none.</li>
+<li><code>forms.hold(true)</code> has every form that is drawn take no clicks and no keys, and <code>forms.hold(false)</code> lets them again: for while a debugger holds the program.</li>
+<li><strong>With the Studio.</strong> A host whose <code>Runtime</code> was made by <code>forms.runtime(options)</code> needs to say nothing more: the link (<code>adapter.js</code>, or <code>attach</code> in a web page) tells the Studio that the host has forms, and holds them while the Studio holds a run. The Studio then lets its user lay the forms out, and shows the runs their event procedures start. The host draws its forms itself, in the places it gives. Connected to a host that has no forms, the Studio marks a <code>Page</code> block as the mistake that host would find in it.</li>
+<li><code>forms.controls.define(definition, owner)</code> adds a control type. This is the forms runtime&#39;s own door, used for the palette. A type added through it is drawn as the type it is based on, unless a drawer is defined for it (see Forms on screen).</li>
+</ul>
+
+      </article>
+      <nav class="guide-pager">
+        <a class="guide-previous" href="language-run-time-error-numbers.html">&larr; Run-time error numbers</a>
+        <a class="guide-next" href="../index.html">Back to the start &rarr;</a>
+      </nav>
+    </main>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container site-footer-row">
+      <span>BasicScript is free software under the MIT license.</span>
+      <nav>
+        <a href="../guide/getting-started.html">Guide</a>
+        <a href="../reference/language.html">Reference</a>
+        <a href="../samples/index.html">Samples</a>
+        <a href="https://github.com/mchiver/basic-script">Repository</a>
+      </nav>
+    </div>
+  </footer>
+
+  <div class="lightbox" id="lightbox" hidden><img alt=""><button type="button" class="lightbox-close" title="close">&times;</button></div>
+</body>
+</html>

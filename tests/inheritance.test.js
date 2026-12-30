@@ -1,7 +1,7 @@
 'use strict';
 
 /*
- * Inheritance and interfaces (docs/basic-spec-objects.md, sections 2 and 3): Inherits,
+ * Inheritance and interfaces (docs/specs/basic-spec-objects.md, sections 2 and 3): Inherits,
  * Overridable / Overrides / MustOverride, virtual calls, MyBase, MustInherit, constructor
  * chaining and construction order, Protected, Interface and Implements.
  */

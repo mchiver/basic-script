@@ -2,7 +2,7 @@
 
 BasicScript is a scripting language that runs inside a JavaScript program, the host: a web application, a server, or the command-line runner that comes with it. It is Visual Basic 5 for statements and procedures, with VB.NET's syntax for classes, inheritance and interfaces, and two blocks of its own, `Page` and `Control`, for hosts that build screens.
 
-This reference is for people writing scripts. It says what the language has, how it is written, and where it differs from the Visual Basic you know. What a script can see beyond the language (objects, files, screens) is the host's to provide and to document. The syntax of `Page` and `Control` blocks is in [basic-spec-designer.md](basic-spec-designer.md).
+This reference is for people writing scripts. It says what the language has, how it is written, and where it differs from the Visual Basic you know. What a script can see beyond the language (objects, files, screens) is the host's to provide and to document. The syntax of `Page` and `Control` blocks is in [basic-spec-designer.md](../specs/basic-spec-designer.md).
 
 ## Contents
 

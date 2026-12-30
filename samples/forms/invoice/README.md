@@ -12,4 +12,4 @@ npm run runner -- --folder ../samples/forms/invoice
 
 Change a quantity to 100 or more, and type a new line into the empty row.
 
-**Read more:** "The palette" in `docs/forms.md`, on tables.
+**Read more:** "The palette" in `docs/reference/forms.md`, on tables.

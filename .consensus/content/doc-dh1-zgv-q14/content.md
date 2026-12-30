@@ -29,11 +29,13 @@ The repository is `mchiver/basic-script` on GitHub. The engine is published on n
 | `forms/` | The four files of the forms runtime: `model` (what a control is), `palette` (the form and the fourteen controls), `view` (what draws them), `forms` (the forms runtime itself). A browser loads them after the engine's, in that order, and links `forms.css`. `gallery.html` and `gallery.js` are the page of controls. |
 | `forms.js` | The forms runtime's way in under Node: `require('@mchiver/basic-script/forms')`. |
 | `bin/basic.js` | The command-line runner (`basic-script`). |
+| `bin/docs.js` | Builds the website in `docs/` (`npm run docs`): renders the markdown into `docs/template.html` and checks every link and image. Not in the npm package. `tests/site.test.js` runs it over a copy. |
+| `docs/` | The website, by the plan "Documentation" (Working, part 1 of 5 built): `index.html`, the guide in `docs/guide/` (order in `pages.json`), the reference in `docs/reference/`, the samples page, each page rendered beside its markdown and committed. `marked` and `bootstrap` are development dependencies for it. |
 | `link.js`, `adapter.js` | The host's half of the connection to the Studio. |
-| `docs/language.md` | The language reference. Its examples are run by the tests. |
-| `docs/forms.md` | How a program turns forms on, puts them on screen, and the palette. |
-| `docs/basic-spec.md`, `basic-spec-objects.md`, `basic-spec-designer.md` | The specifications the engine was built from. The designer's one describes `Page` and `Control` blocks. |
-| `docs/basic-notes.md` | Notes from building the engine. |
+| `docs/reference/language.md` | The language reference. Its examples are run by the tests. On the website it is one page a chapter. |
+| `docs/reference/forms.md` | How a program turns forms on, puts them on screen, and the palette. |
+| `docs/specs/basic-spec.md`, `basic-spec-objects.md`, `basic-spec-designer.md` | The specifications the engine was built from. The designer's one describes `Page` and `Control` blocks. |
+| `docs/specs/basic-notes.md` | Notes from building the engine. |
 | `tests/` | The engine's tests. `tests/conformance/` holds the conformance programs and what each must print; `tests/browser/` runs them in a browser, and the forms drawn in one (`forms.scenarios.js`); `tests/walls.test.js` tries the ways out of the language; `tests/forms*.test.js` are the forms runtime's. |
 | `samples/` | Small projects to open, run and read, in three folders: `language` (programs in the language alone), `forms`, `hosts` (applications that run scripts). `samples/README.md` lists them. `tests/samples.test.js` runs them. Not in the npm package. |
 | `editor/main.js`, `preload.js` | The Studio's main process: window, menu, files, settings, the pipe. |
@@ -62,7 +64,7 @@ The repository is `mchiver/basic-script` on GitHub. The engine is published on n
 - `link.js`, `adapter.js`, `editor/src/` and `editor/tools/` use `const`, classes and arrow functions. `editor/src/` is ES modules, bundled by `editor/tools/build.js`.
 - The engine has no dependency and gets none. The Studio's are in `editor/package.json`, nearly all at an exact version; one is added only for a good reason, which is said.
 - Comments say what a thing is for, in plain words. Several operations are written as steps in order, not as one clever line.
-- A change to the language comes with conformance programs in `tests/conformance/` and with its place in `docs/language.md`.
+- A change to the language comes with conformance programs in `tests/conformance/` and with its place in `docs/reference/language.md`.
 
 ## Tests
 
@@ -82,7 +84,7 @@ Known places, to be made generic and not to be added to:
 - `Page` and `Control` blocks are part of the language. What a Page is comes from the forms runtime, or from a host as a host class.
 - The Studio's language service has rules for screens written on fixed names (`editor/lang/assist.js`: `isPage`, `container`, `contains`, `placedIn`). The Studio knows the default palette alone, and beside what a host with forms hands over; with a host that has no forms, a `Page` block is the mistake that host would find in it.
 - A host cannot yet tell the Studio which procedures it calls and with what arguments.
-- `README.md` says that the engine was built inside WebStarter, and `docs/forms.md` that the controls have the names of WebStarter's. Both are history and stay.
+- `README.md` says that the engine was built inside WebStarter, and `docs/reference/forms.md` that the controls have the names of WebStarter's. Both are history and stay.
 
 ## Where things stand
 

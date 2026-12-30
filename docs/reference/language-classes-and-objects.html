@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Classes and objects - BasicScript</title>
+  <meta name="description" content="BasicScript: Classes and objects.">
+  <link rel="icon" href="../images/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../css/bootstrap.min.css">
+  <link rel="stylesheet" href="../css/site.css">
+  <script src="../js/site.js"></script>
+</head>
+<body class="guide-page">
+
+  <header class="site-header">
+    <div class="container site-header-row">
+      <a class="brand" href="../index.html"><img class="brand-mark" src="../images/mark.svg" alt="">BasicScript</a>
+      <nav class="site-nav">
+        <a href="../guide/getting-started.html">Guide</a>
+        <a href="../reference/language.html" class="active">Reference</a>
+        <a href="../samples/index.html">Samples</a>
+        <a href="https://github.com/mchiver/basic-script">GitHub</a>
+        <button class="theme-toggle" type="button" data-theme-toggle title="light or dark"><span class="theme-sun" aria-hidden="true">&#9728;</span><span class="theme-moon" aria-hidden="true">&#9790;</span><span class="visually-hidden">Toggle the theme</span></button>
+      </nav>
+    </div>
+  </header>
+
+  <div class="container guide-layout">
+    <aside class="guide-side">
+      <div class="guide-side-title">The reference</div>
+      <nav class="guide-nav">
+        <a class="guide-link" href="language.html">The language</a>
+        <a class="guide-link" href="language-how-to-read-this-reference.html">How to read this reference</a>
+        <a class="guide-link" href="language-a-five-minute-tour.html">A five-minute tour</a>
+        <a class="guide-link" href="language-program-structure.html">Program structure</a>
+        <a class="guide-link" href="language-values-and-types.html">Values and types</a>
+        <a class="guide-link" href="language-variables-constants-and-arrays.html">Variables, constants and arrays</a>
+        <a class="guide-link" href="language-operators.html">Operators</a>
+        <a class="guide-link" href="language-statements.html">Statements</a>
+        <a class="guide-link" href="language-procedures.html">Procedures</a>
+        <a class="guide-link active" href="language-classes-and-objects.html">Classes and objects</a>
+        <a class="guide-link" href="language-error-handling.html">Error handling</a>
+        <a class="guide-link" href="language-built-in-functions.html">Built-in functions</a>
+        <a class="guide-link" href="language-differences-from-visual-basic.html">Differences from Visual Basic</a>
+        <a class="guide-link" href="language-run-time-error-numbers.html">Run-time error numbers</a>
+        <a class="guide-link" href="forms.html">Forms</a>
+      </nav>
+    </aside>
+    <main class="guide-main">
+      <article class="guide-article">
+<h1 id="classes-and-objects">Classes and objects</h1>
+<p>Classes are written as in VB.NET (<code>Class ... End Class</code> in any script file, any number per file), with properties written as in Visual Basic 5 (<code>Property Get</code>, <code>Let</code>, <code>Set</code>).</p>
+<h2 id="a-class">A class</h2>
+<pre><code class="language-vb">Class Account
+    Private mBalance As Currency            &#39; a field only the class can see
+    Public Owner As String                  &#39; a public field
+
+    Public Sub New(ByVal owner As String, Optional ByVal opening As Currency = 0)
+        Me.Owner = owner                    &#39; Me.Owner is the field; owner is the parameter
+        mBalance = opening
+    End Sub
+
+    Public Property Get Balance() As Currency
+        Balance = mBalance
+    End Property
+
+    Public Sub Deposit(ByVal amount As Currency)
+        If amount &lt;= 0 Then Err.Raise 5, &quot;Account&quot;, &quot;Deposit must be positive&quot;
+        mBalance = mBalance + amount
+    End Sub
+
+    Public Function Describe() As String
+        Describe = Owner &amp; &quot;: &quot; &amp; Format(Balance, &quot;0.00&quot;)
+    End Function
+End Class
+
+Dim a As Account
+Set a = New Account(&quot;Ann&quot;, 10)
+a.Deposit 5.5
+Debug.Print a.Describe()
+Debug.Print TypeName(a); &quot; &quot;; TypeOf a Is Account
+</code></pre>
+<pre><code class="language-text">Ann: 15.50
+Account True
+</code></pre>
+<pre><code class="language-vb">[Public | Private] [MustInherit] Class Name
+    [Inherits BaseClass]
+    [Implements Interface [, Interface] ...]
+    declarations
+End Class
+</code></pre>
+<ul>
+<li>A class is declared at module level and is visible in every file unless marked <code>Private</code>. It can be used before the line that defines it. Classes cannot be nested.</li>
+<li>The body holds declarations only: fields, constants, procedures, properties and events.</li>
+<li>A class name may also be used for a variable: <code>Dim account As Account</code> is fine.</li>
+</ul>
+<h2 id="members">Members</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Written</th>
+<th>Default visibility</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Field</td>
+<td><code>Public</code>, <code>Private</code>, <code>Protected</code> or <code>Dim</code>, then <code>name [As Type]</code>; arrays and <code>As New</code> allowed</td>
+<td><code>Dim</code> means <code>Private</code></td>
+</tr>
+<tr>
+<td>Constant</td>
+<td><code>[Public] Const name = value</code></td>
+<td>private</td>
+</tr>
+<tr>
+<td>Method</td>
+<td><code>Sub</code> or <code>Function</code></td>
+<td>public; a <code>Sub</code> without parameters can also be <code>Automatable</code></td>
+</tr>
+<tr>
+<td>Property</td>
+<td><code>Property Get</code>, <code>Property Let</code>, <code>Property Set</code></td>
+<td>public</td>
+</tr>
+<tr>
+<td>Event</td>
+<td><code>[Public] Event Name[(parameters)]</code></td>
+<td>always public</td>
+</tr>
+</tbody></table></div>
+<ul>
+<li><code>Private</code> members can be used only by code of the same class; <code>Protected</code> members also by classes derived from it. <code>Friend</code> is accepted and means <code>Public</code>.</li>
+<li><code>Automatable</code> marks a <code>Sub</code> that takes no parameters as one meant to be called from outside the script, as a step of automation: by a person, by the host, by an agent that has the object before it. It is written beside <code>Public</code>, <code>Private</code>, <code>Protected</code> or <code>Friend</code>, before or after, or alone: <code>Automatable Sub AddInterest()</code>, <code>Private Automatable Sub Recount()</code>. The two say different things: the access word says which code of the script may call the <code>Sub</code>, and to code <code>Automatable</code> changes nothing. From outside, a host lists such a <code>Sub</code> and calls it whatever its access (<code>runtime.members</code>, <code>runtime.invoke</code>), and a <code>PropertyGrid</code> offers it with a button; so a <code>Private Automatable Sub</code> is reached by automation and by its own class alone. A <code>Sub</code> that overrides an <code>Automatable</code> one is <code>Automatable</code> too. On anything else the word is a compile error: a <code>Function</code>, a property, a field, a <code>Sub</code> with parameters, an interface, a procedure outside a class.</li>
+<li>Privacy is per class, not per object: a method may use the private members of another object of its own class.</li>
+<li>Inside the class, members are used by their bare name or through <code>Me.</code>. A parameter or local variable of the same name hides the member; <code>Me.name</code> still reaches it.</li>
+<li>One name is one member: there is no overloading, and <code>Shared</code> members do not exist. Put shared values in a module-level variable.</li>
+</ul>
+<h2 id="properties">Properties</h2>
+<p>A property looks like a field from outside but runs code. It is written as up to three procedures with the same name:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Procedure</th>
+<th>Runs for</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>Property Get Name([parameters]) [As Type]</code></td>
+<td>reading <code>obj.Name</code></td>
+<td>returns by assigning to its own name, like a function</td>
+</tr>
+<tr>
+<td><code>Property Let Name([parameters,] value)</code></td>
+<td><code>obj.Name = value</code></td>
+<td>the last parameter receives the value</td>
+</tr>
+<tr>
+<td><code>Property Set Name([parameters,] value)</code></td>
+<td><code>Set obj.Name = object</code></td>
+<td>for object values</td>
+</tr>
+</tbody></table></div>
+<p>Each ends with <code>End Property</code>; <code>Exit Property</code> leaves early. Leave out <code>Let</code> and <code>Set</code> for a read-only property. VB.NET&#39;s <code>Property ... Get ... End Get</code> form is not supported.</p>
+<pre><code class="language-vb">Class Temperature
+    Private mCelsius As Double
+
+    Public Property Get Celsius() As Double
+        Celsius = mCelsius
+    End Property
+
+    Public Property Let Celsius(ByVal value As Double)
+        If value &lt; -273.15 Then Err.Raise 5, , &quot;Below absolute zero&quot;
+        mCelsius = value
+    End Property
+
+    Public Property Get Fahrenheit() As Double      &#39; read-only
+        Fahrenheit = mCelsius * 9 / 5 + 32
+    End Property
+End Class
+
+Dim t As New Temperature
+t.Celsius = 100
+Debug.Print t.Celsius; &quot; &quot;; t.Fahrenheit
+t.Celsius = -300
+</code></pre>
+<pre><code class="language-text">100 212
+Error 5 at line 9: Below absolute zero
+</code></pre>
+<p>Assigning to a property that has no <code>Let</code> (<code>t.Fahrenheit = 1</code>) is a compile error when the variable has the class as its type, and error 438 otherwise.</p>
+<p><strong>Properties with parameters, and the default member.</strong> A property may take parameters: <code>grid.Cell(1, 2) = &quot;x&quot;</code>. One property or function of a class may be marked <code>Default</code>; then <code>obj(arguments)</code> means that member. It must take at least one parameter.</p>
+<pre><code class="language-vb">Class Grid
+    Private cells(1 To 3, 1 To 3) As String
+
+    Public Default Property Get Cell(ByVal row As Long, ByVal col As Long) As String
+        Cell = cells(row, col)
+    End Property
+
+    Public Property Let Cell(ByVal row As Long, ByVal col As Long, ByVal value As String)
+        cells(row, col) = value
+    End Property
+End Class
+
+Dim g As New Grid
+g.Cell(1, 2) = &quot;x&quot;
+g(2, 2) = &quot;y&quot;                   &#39; the default member
+Debug.Print g(1, 2) &amp; g.Cell(2, 2)
+</code></pre>
+<pre><code class="language-text">xy
+</code></pre>
+<p>The default member is used only with an argument list. An object on its own where a value is needed (<code>Debug.Print g</code>, <code>s = &quot;&quot; &amp; g</code>) is error 438.</p>
+<h2 id="creating-objects">Creating objects</h2>
+<pre><code class="language-vb">Set variable = New ClassName[(arguments)]
+Dim variable As New ClassName[(arguments)]
+</code></pre>
+<p>When an object is created:</p>
+<ol>
+<li>its fields get their default values, and fields declared <code>As New</code> get their objects;</li>
+<li><code>Sub Class_Initialize()</code> runs, if the class has one (the Visual Basic 5 way; no parameters);</li>
+<li><code>Sub New(...)</code> runs with the arguments given (the VB.NET way).</li>
+</ol>
+<p>A class needs neither. <code>Class_Terminate</code> is a compile error: objects are discarded by JavaScript at a moment of its choosing, and no code runs then.</p>
+<p><code>Dim x As New Thing</code> creates the object where the declaration stands, once. A field declared <code>As New</code> gives every object of the class its own.</p>
+<pre><code class="language-vb">Class Basket
+    Private items As New Collection         &#39; each Basket gets its own Collection
+    Public Label As String
+
+    Private Sub Class_Initialize()
+        Label = &quot;(no label)&quot;
+    End Sub
+
+    Public Sub New(Optional ByVal label As String = &quot;&quot;)
+        If label &lt;&gt; &quot;&quot; Then Me.Label = label
+    End Sub
+
+    Public Sub Add(ByVal thing As String)
+        items.Add thing
+    End Sub
+
+    Public Function Count() As Long
+        Count = items.Count
+    End Function
+End Class
+
+Dim a As New Basket, b As New Basket(&quot;Fruit&quot;)
+b.Add &quot;apple&quot;
+Debug.Print a.Label; &quot; &quot;; a.Count(); &quot; / &quot;; b.Label; &quot; &quot;; b.Count()
+</code></pre>
+<pre><code class="language-text">(no label) 0 / Fruit 1
+</code></pre>
+<h2 id="typed-variables-and-early-binding">Typed variables and early binding</h2>
+<p>A variable declared with a class as its type starts as <code>Nothing</code> and accepts objects of that class and of classes derived from it. Anything else is error 13.</p>
+<p>Through such a variable, the compiler checks every member you use: a member the class does not have, or one that is not accessible, is a <strong>compile error</strong>. Through a variable declared <code>As Object</code>, or a Variant, members are looked up when the statement runs; a missing one is run-time error 438.</p>
+<pre><code class="language-vb">Class Dog
+    Public Sub Bark()
+        Debug.Print &quot;Woof&quot;
+    End Sub
+End Class
+
+Dim typed As Dog, untyped As Object
+Set typed = New Dog
+Set untyped = typed
+untyped.Bark
+untyped.Meow            &#39; found out when this line runs
+</code></pre>
+<pre><code class="language-text">Woof
+Error 438 at line 11: Object doesn&#39;t support this property or method: Meow
+</code></pre>
+<pre><code class="language-vb">Class Dog
+    Public Sub Bark()
+        Debug.Print &quot;Woof&quot;
+    End Sub
+End Class
+
+Dim typed As Dog
+Set typed = New Dog
+typed.Bark
+typed.Meow              &#39; found out by the compiler: nothing runs
+</code></pre>
+<pre><code class="language-text">Compile error at line 10: The class &#39;Dog&#39; has no member &#39;Meow&#39;
+</code></pre>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Expression</th>
+<th>Gives</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>TypeName(obj)</code></td>
+<td>the name of the object&#39;s class</td>
+</tr>
+<tr>
+<td><code>TypeOf obj Is Name</code></td>
+<td><code>True</code> if the object is of that class, a class derived from it, or a class implementing that interface</td>
+</tr>
+<tr>
+<td><code>a Is b</code></td>
+<td><code>True</code> if both are the same object</td>
+</tr>
+<tr>
+<td><code>obj Is Nothing</code></td>
+<td><code>True</code> if the variable refers to no object</td>
+</tr>
+</tbody></table></div>
+<h2 id="inheritance">Inheritance</h2>
+<p>A class may inherit from one other class: <code>Inherits Base</code> is the first statement in its body. It then has every field, method, property and event of the base. (Private members of the base exist in the object but cannot be used by the derived class&#39;s code.)</p>
+<p><strong>Overriding is explicit</strong>, as in VB.NET:</p>
+<ul>
+<li>the base member says <code>Overridable</code>;</li>
+<li>the replacement says <code>Overrides</code>, is of the same kind, and has the same number of parameters;</li>
+<li>a derived member with the name of a base member and no <code>Overrides</code> is a compile error, and so is <code>Overrides</code> of something that is not overridable. Fields cannot be overridden or declared again.</li>
+</ul>
+<p>Calls are virtual: a call made through a base-class variable, or from the base class&#39;s own code, runs the override of the actual object. <code>MyBase.Member</code> calls the base class&#39;s version.</p>
+<p>A <code>MustInherit</code> class cannot be created with <code>New</code>. It may declare <code>MustOverride</code> members, which are a signature line with no body and no <code>End</code>; a class derived from it must override them all, or be <code>MustInherit</code> itself.</p>
+<pre><code class="language-vb">MustInherit Class Shape
+    Public Name As String
+
+    Public Sub New(ByVal name As String)
+        Me.Name = name
+    End Sub
+
+    Public MustOverride Function Area() As Double
+
+    Public Overridable Function Describe() As String
+        Describe = Name &amp; &quot; with area &quot; &amp; Format(Area(), &quot;0.00&quot;)     &#39; Area() of the actual object
+    End Function
+End Class
+
+Class Circle
+    Inherits Shape
+    Private r As Double
+
+    Public Sub New(ByVal radius As Double)
+        MyBase.New &quot;circle&quot;
+        r = radius
+    End Sub
+
+    Public Overrides Function Area() As Double
+        Area = 3.14159265358979 * r * r
+    End Function
+
+    Public Overrides Function Describe() As String
+        Describe = MyBase.Describe() &amp; &quot;!&quot;
+    End Function
+End Class
+
+Class Square
+    Inherits Shape
+    Private side As Double
+
+    Public Sub New(ByVal side As Double)
+        MyBase.New &quot;square&quot;
+        Me.side = side
+    End Sub
+
+    Public Overrides Function Area() As Double
+        Area = side * side
+    End Function
+End Class
+
+Dim shapes As New Collection, s As Shape, item
+shapes.Add New Circle(1)
+shapes.Add New Square(2)
+For Each item In shapes
+    Set s = item
+    Debug.Print s.Describe(); &quot;  (&quot;; TypeName(s); &quot;, a Shape: &quot;; TypeOf s Is Shape; &quot;)&quot;
+Next
+</code></pre>
+<pre><code class="language-text">circle with area 3.14!  (Circle, a Shape: True)
+square with area 4.00  (Square, a Shape: True)
+</code></pre>
+<p><strong>Constructors chain.</strong> <code>MyBase.New arguments</code>, if present, is the first statement of <code>Sub New</code>. Without it, the base&#39;s <code>New</code> is called first with no arguments; if the base&#39;s <code>New</code> has required parameters, that is a compile error. The order when an object is created is: field defaults of all classes in the chain; <code>Class_Initialize</code> of each class, base first; then the bodies of <code>Sub New</code>, base first.</p>
+<pre><code class="language-vb">Class Base
+    Private Sub Class_Initialize()
+        Debug.Print &quot;Base initialize&quot;
+    End Sub
+    Public Sub New(ByVal n As Long)
+        Debug.Print &quot;Base New &quot; &amp; n
+    End Sub
+End Class
+
+Class Derived
+    Inherits Base
+    Private Sub Class_Initialize()
+        Debug.Print &quot;Derived initialize&quot;
+    End Sub
+    Public Sub New()
+        MyBase.New 5
+        Debug.Print &quot;Derived New&quot;
+    End Sub
+End Class
+
+Dim d As New Derived
+</code></pre>
+<pre><code class="language-text">Base initialize
+Derived initialize
+Base New 5
+Derived New
+</code></pre>
+<p>A variable of the base type sees only the base&#39;s members, even when it holds a derived object. Assign the object to a variable of the derived type, or to one declared <code>As Object</code>, to use the rest.</p>
+<h2 id="interfaces">Interfaces</h2>
+<p>An interface lists members without code. A class that <code>Implements</code> it promises to have them.</p>
+<pre><code class="language-vb">Interface IPriced
+    Function Price() As Currency
+    Property Get Label() As String
+End Interface
+
+Class Book
+    Implements IPriced
+    Public Function Price() As Currency
+        Price = 12.5
+    End Function
+    Public Property Get Label() As String
+        Label = &quot;Book&quot;
+    End Property
+    Public Sub Read()
+    End Sub
+End Class
+
+Class Coffee
+    Implements IPriced
+    Public Function Price() As Currency
+        Price = 3
+    End Function
+    Public Property Get Label() As String
+        Label = &quot;Coffee&quot;
+    End Property
+End Class
+
+Function Bill(ParamArray things()) As Currency
+    Dim thing, p As IPriced
+    For Each thing In things
+        Set p = thing               &#39; error 13 unless the object implements IPriced
+        Debug.Print p.Label; &quot;: &quot;; p.Price()
+        Bill = Bill + p.Price()
+    Next
+End Function
+
+Dim total As Currency
+total = Bill(New Book, New Coffee)
+Debug.Print &quot;Total: &quot;; total
+Debug.Print TypeOf New Book Is IPriced
+</code></pre>
+<pre><code class="language-text">Book: 12.5
+Coffee: 3
+Total: 15.5
+True
+</code></pre>
+<ul>
+<li><code>[Public | Private] Interface Name ... End Interface</code> holds signature lines only: <code>Sub</code>, <code>Function</code>, <code>Property Get</code>, <code>Property Let</code>, <code>Property Set</code>, <code>Event</code>. An interface may extend others: <code>Inherits IOne, ITwo</code> as its first line.</li>
+<li><code>Implements IOne, ITwo</code> comes after <code>Inherits</code> and before the other members of the class.</li>
+<li><strong>A class implements an interface simply by having a public member of the same name and kind, with the same number of parameters, for each member of the interface.</strong> Inherited members count. The compiler checks this and reports each member that is missing or does not match. Visual Basic 5&#39;s <code>IPriced_Price</code> names and VB.NET&#39;s <code>Implements IPriced.Price</code> clause are not used.</li>
+<li>A variable <code>As IPriced</code> accepts any object whose class implements the interface. Through it only the interface&#39;s members can be used (<code>p.Read</code> above would be a compile error).</li>
+<li>An interface cannot be created with <code>New</code>.</li>
+</ul>
+<h2 id="events">Events</h2>
+<p>A class declares the events it can raise with <code>Event</code> and raises them with <code>RaiseEvent</code>. Code that wants to know declares a variable <code>WithEvents</code> and writes procedures named <code>variable_Event</code>.</p>
+<pre><code class="language-vb">Class Downloader
+    Public Event Progress(ByVal percent As Long, ByRef cancel As Boolean)
+    Public Event Done()
+
+    Public Sub Run()
+        Dim p As Long, cancel As Boolean
+        For p = 25 To 100 Step 25
+            RaiseEvent Progress(p, cancel)
+            If cancel Then Exit Sub
+        Next
+        RaiseEvent Done
+    End Sub
+End Class
+
+Dim WithEvents loader As Downloader
+
+Sub loader_Progress(ByVal percent As Long, ByRef cancel As Boolean)
+    Debug.Print percent &amp; &quot;%&quot;
+    If percent &gt;= 50 Then cancel = True         &#39; the answer goes back to the class
+End Sub
+
+Sub loader_Done()
+    Debug.Print &quot;done&quot;
+End Sub
+
+Set loader = New Downloader                      &#39; from here on the handlers are attached
+loader.Run
+Set loader = Nothing                             &#39; detached
+</code></pre>
+<pre><code class="language-text">25%
+50%
+</code></pre>
+<ul>
+<li><code>WithEvents</code> variables are declared at module level or as fields of a class (<code>Dim</code>, <code>Private</code> or <code>Public WithEvents name As Type</code>), not inside a procedure. The type is a class, an interface, a type the host provides, or <code>Object</code>.</li>
+<li>Handlers are the procedures named <code>variable_EventName</code> in the same module or class. They attach when an object is <code>Set</code> into the variable, and detach when the variable is set to another object or to <code>Nothing</code>.</li>
+<li>A handler takes as many parameters as the event has.</li>
+<li>Handlers run inside <code>RaiseEvent</code>, one after the other, before the statement after <code>RaiseEvent</code> runs. A <code>ByRef</code> parameter lets a handler pass something back. An error in a handler that the handler does not deal with becomes an error of the <code>RaiseEvent</code> statement.</li>
+<li><code>RaiseEvent</code> with nobody listening does nothing. It may be used in the class that declares the event and in classes derived from it.</li>
+<li>A procedure named <code>variable_Something</code> where the object has no event <code>Something</code> is an ordinary procedure. Because it is usually a misspelt handler, it produces a warning, which the host receives.</li>
+<li>VB.NET&#39;s <code>Handles</code>, <code>AddHandler</code> and <code>AddressOf</code> are not supported.</li>
+</ul>
+<h2 id="collection">Collection</h2>
+<p>A <code>Collection</code> is an ordered list of items, as in Visual Basic. The first item is number 1. Items may be of any kind, objects included.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Does</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>Add item [, key] [, before] [, after]</code></td>
+<td>Adds at the end, or before or after the item given by position or key. A key is text, compared without regard to case.</td>
+</tr>
+<tr>
+<td><code>Item(index)</code>, <code>Item(key)</code></td>
+<td>The item. It is the default member: <code>c(1)</code>, <code>c(&quot;key&quot;)</code>.</td>
+</tr>
+<tr>
+<td><code>Count</code></td>
+<td>The number of items.</td>
+</tr>
+<tr>
+<td><code>Remove index</code>, <code>Remove key</code></td>
+<td>Removes one item.</td>
+</tr>
+<tr>
+<td><code>For Each x In c</code></td>
+<td>The items in order.</td>
+</tr>
+</tbody></table></div>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Mistake</th>
+<th>Error</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>a key that is already used</td>
+<td>457 This key is already associated with an element of this collection</td>
+</tr>
+<tr>
+<td>a key that is not there</td>
+<td>5 Invalid procedure call or argument</td>
+</tr>
+<tr>
+<td>a position outside 1 to <code>Count</code></td>
+<td>9 Subscript out of range</td>
+</tr>
+<tr>
+<td>both <code>before</code> and <code>after</code></td>
+<td>5</td>
+</tr>
+</tbody></table></div>
+<p>An item cannot be replaced in place (<code>c(1) = x</code> is an error): remove it and add the new one. There is no way to ask whether a key exists; use a <code>Dictionary</code> for that.</p>
+<pre><code class="language-vb">Dim c As New Collection, x
+c.Add &quot;beta&quot;
+c.Add &quot;gamma&quot;, &quot;g&quot;
+c.Add &quot;alpha&quot;, before:=1
+c.Add &quot;delta&quot;, &quot;D&quot;, after:=&quot;g&quot;
+For Each x In c
+    Debug.Print x; &quot; &quot;;
+Next
+Debug.Print
+Debug.Print c.Count; &quot; &quot;; c(2); &quot; &quot;; c(&quot;G&quot;); &quot; &quot;; c.Item(&quot;d&quot;)
+c.Remove 1
+c.Remove &quot;g&quot;
+Debug.Print c.Count; &quot; &quot;; c(1)
+Debug.Print c(&quot;missing&quot;)
+</code></pre>
+<pre><code class="language-text">alpha beta gamma delta 
+4 beta gamma delta
+2 beta
+Error 5 at line 14: Invalid procedure call or argument
+</code></pre>
+<h2 id="dictionary">Dictionary</h2>
+<p>A <code>Dictionary</code> maps keys to items. It is not part of Visual Basic 5 itself; it follows the Scripting Dictionary that Visual Basic programs commonly use, and is built in.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Does</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>Add key, item</code></td>
+<td>Adds an entry. An existing key is error 457.</td>
+</tr>
+<tr>
+<td><code>Item(key)</code></td>
+<td>The item; the default member, so <code>d(&quot;k&quot;)</code>. Assigning (<code>d(&quot;k&quot;) = v</code>, <code>Set d(&quot;k&quot;) = obj</code>) adds or replaces. <strong>Reading a key that is not there adds it</strong>, with <code>Empty</code> as its item.</td>
+</tr>
+<tr>
+<td><code>Exists(key)</code></td>
+<td><code>True</code> if the key is there.</td>
+</tr>
+<tr>
+<td><code>Remove key</code></td>
+<td>Removes an entry. A missing key is error 32811.</td>
+</tr>
+<tr>
+<td><code>RemoveAll</code></td>
+<td>Empties the dictionary.</td>
+</tr>
+<tr>
+<td><code>Count</code></td>
+<td>The number of entries.</td>
+</tr>
+<tr>
+<td><code>Keys</code>, <code>Items</code></td>
+<td>Arrays starting at 0, in the order the entries were added.</td>
+</tr>
+<tr>
+<td><code>CompareMode</code></td>
+<td><code>vbBinaryCompare</code> (the default: keys are case-sensitive) or <code>vbTextCompare</code>. Can be set only while the dictionary is empty (error 5 otherwise).</td>
+</tr>
+<tr>
+<td><code>For Each k In d</code></td>
+<td>The keys, in the order added.</td>
+</tr>
+</tbody></table></div>
+<p>Keys are text or numbers. The number 1 and the text <code>&quot;1&quot;</code> are different keys.</p>
+<pre><code class="language-vb">Dim stock As New Dictionary, k
+stock(&quot;apples&quot;) = 3
+stock(&quot;pears&quot;) = 0
+stock.Add &quot;plums&quot;, 12
+stock(&quot;apples&quot;) = stock(&quot;apples&quot;) + 1
+
+For Each k In stock
+    Debug.Print k; &quot;=&quot;; stock(k); &quot; &quot;;
+Next
+Debug.Print
+Debug.Print stock.Exists(&quot;pears&quot;); &quot; &quot;; stock.Exists(&quot;Pears&quot;); &quot; &quot;; stock.Count
+Debug.Print IsEmpty(stock(&quot;kiwis&quot;)); &quot; &quot;; stock.Count          &#39; reading added &quot;kiwis&quot;
+Debug.Print Join(stock.Keys, &quot;,&quot;)
+stock.Remove &quot;kiwis&quot;
+stock.Add &quot;plums&quot;, 1
+</code></pre>
+<pre><code class="language-text">apples=4 pears=0 plums=12 
+True False 3
+True 4
+apples,pears,plums,kiwis
+Error 457 at line 15: This key is already associated with an element of this collection
+</code></pre>
+
+      </article>
+      <nav class="guide-pager">
+        <a class="guide-previous" href="language-procedures.html">&larr; Procedures</a>
+        <a class="guide-next" href="language-error-handling.html">Next: Error handling &rarr;</a>
+      </nav>
+    </main>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container site-footer-row">
+      <span>BasicScript is free software under the MIT license.</span>
+      <nav>
+        <a href="../guide/getting-started.html">Guide</a>
+        <a href="../reference/language.html">Reference</a>
+        <a href="../samples/index.html">Samples</a>
+        <a href="https://github.com/mchiver/basic-script">Repository</a>
+      </nav>
+    </div>
+  </footer>
+
+  <div class="lightbox" id="lightbox" hidden><img alt=""><button type="button" class="lightbox-close" title="close">&times;</button></div>
+</body>
+</html>

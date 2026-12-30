@@ -12,4 +12,4 @@ npm run runner -- --folder ../samples/forms/hello-form
 
 In the Studio, the form is also shown beside the code, to be laid out with the mouse.
 
-**Read more:** "A form" and "The palette" in `docs/forms.md`.
+**Read more:** "A form" and "The palette" in `docs/reference/forms.md`.

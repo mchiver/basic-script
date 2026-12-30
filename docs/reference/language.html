@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The language - BasicScript</title>
+  <meta name="description" content="BasicScript: The language.">
+  <link rel="icon" href="../images/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../css/bootstrap.min.css">
+  <link rel="stylesheet" href="../css/site.css">
+  <script src="../js/site.js"></script>
+</head>
+<body class="guide-page">
+
+  <header class="site-header">
+    <div class="container site-header-row">
+      <a class="brand" href="../index.html"><img class="brand-mark" src="../images/mark.svg" alt="">BasicScript</a>
+      <nav class="site-nav">
+        <a href="../guide/getting-started.html">Guide</a>
+        <a href="../reference/language.html" class="active">Reference</a>
+        <a href="../samples/index.html">Samples</a>
+        <a href="https://github.com/mchiver/basic-script">GitHub</a>
+        <button class="theme-toggle" type="button" data-theme-toggle title="light or dark"><span class="theme-sun" aria-hidden="true">&#9728;</span><span class="theme-moon" aria-hidden="true">&#9790;</span><span class="visually-hidden">Toggle the theme</span></button>
+      </nav>
+    </div>
+  </header>
+
+  <div class="container guide-layout">
+    <aside class="guide-side">
+      <div class="guide-side-title">The reference</div>
+      <nav class="guide-nav">
+        <a class="guide-link active" href="language.html">The language</a>
+        <a class="guide-link" href="language-how-to-read-this-reference.html">How to read this reference</a>
+        <a class="guide-link" href="language-a-five-minute-tour.html">A five-minute tour</a>
+        <a class="guide-link" href="language-program-structure.html">Program structure</a>
+        <a class="guide-link" href="language-values-and-types.html">Values and types</a>
+        <a class="guide-link" href="language-variables-constants-and-arrays.html">Variables, constants and arrays</a>
+        <a class="guide-link" href="language-operators.html">Operators</a>
+        <a class="guide-link" href="language-statements.html">Statements</a>
+        <a class="guide-link" href="language-procedures.html">Procedures</a>
+        <a class="guide-link" href="language-classes-and-objects.html">Classes and objects</a>
+        <a class="guide-link" href="language-error-handling.html">Error handling</a>
+        <a class="guide-link" href="language-built-in-functions.html">Built-in functions</a>
+        <a class="guide-link" href="language-differences-from-visual-basic.html">Differences from Visual Basic</a>
+        <a class="guide-link" href="language-run-time-error-numbers.html">Run-time error numbers</a>
+        <a class="guide-link" href="forms.html">Forms</a>
+      </nav>
+    </aside>
+    <main class="guide-main">
+      <article class="guide-article">
+<h1 id="basicscript-language-reference">BasicScript language reference</h1>
+<p>BasicScript is a scripting language that runs inside a JavaScript program, the host: a web application, a server, or the command-line runner that comes with it. It is Visual Basic 5 for statements and procedures, with VB.NET&#39;s syntax for classes, inheritance and interfaces, and two blocks of its own, <code>Page</code> and <code>Control</code>, for hosts that build screens.</p>
+<p>This reference is for people writing scripts. It says what the language has, how it is written, and where it differs from the Visual Basic you know. What a script can see beyond the language (objects, files, screens) is the host&#39;s to provide and to document. The syntax of <code>Page</code> and <code>Control</code> blocks is in <a href="https://github.com/mchiver/basic-script/blob/main/docs/specs/basic-spec-designer.md">basic-spec-designer.md</a>.</p>
+<h2 id="contents">Contents</h2>
+<ol>
+<li><a href="language-a-five-minute-tour.html">A five-minute tour</a>: a program</li>
+<li><a href="language-program-structure.html">Program structure</a>: script files, what they share, <code>Option</code> statements, source text</li>
+<li><a href="language-values-and-types.html">Values and types</a>: the types, literals, conversions, <code>Empty</code> / <code>Null</code> / <code>Nothing</code>, <code>Set</code></li>
+<li><a href="language-variables-constants-and-arrays.html">Variables, constants and arrays</a>: <code>Dim</code>, <code>Static</code>, <code>Const</code>, <code>Enum</code>, arrays</li>
+<li><a href="language-operators.html">Operators</a>: precedence, arithmetic, text, comparison, <code>Like</code>, logical operators, traps</li>
+<li><a href="language-statements.html">Statements</a>: <code>If</code>, <code>Select Case</code>, loops, <code>With</code>, <code>Exit</code>, <code>GoTo</code>, calls, <code>Debug.Print</code></li>
+<li><a href="language-procedures.html">Procedures</a>: <code>Sub</code> and <code>Function</code>, <code>ByRef</code> and <code>ByVal</code>, <code>Optional</code>, <code>ParamArray</code>, named arguments</li>
+<li><a href="language-classes-and-objects.html">Classes and objects</a>: classes, properties, inheritance, interfaces, events, <code>Collection</code>, <code>Dictionary</code></li>
+<li><a href="language-error-handling.html">Error handling</a>: <code>On Error</code>, <code>Resume</code>, <code>Err</code></li>
+<li><a href="language-built-in-functions.html">Built-in functions</a>: text, <a href="language-built-in-functions.html#format"><code>Format</code></a>, numbers, conversion, inspection, dates, <a href="language-built-in-functions.html#constants">constants</a></li>
+<li><a href="language-differences-from-visual-basic.html">Differences from Visual Basic</a>: from Visual Basic 5, from VB.NET, <a href="language-differences-from-visual-basic.html#not-supported">not supported</a></li>
+<li><a href="language-run-time-error-numbers.html">Run-time error numbers</a></li>
+</ol>
+
+      </article>
+      <nav class="guide-pager">
+        <span></span>
+        <a class="guide-next" href="language-how-to-read-this-reference.html">Next: How to read this reference &rarr;</a>
+      </nav>
+    </main>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container site-footer-row">
+      <span>BasicScript is free software under the MIT license.</span>
+      <nav>
+        <a href="../guide/getting-started.html">Guide</a>
+        <a href="../reference/language.html">Reference</a>
+        <a href="../samples/index.html">Samples</a>
+        <a href="https://github.com/mchiver/basic-script">Repository</a>
+      </nav>
+    </div>
+  </footer>
+
+  <div class="lightbox" id="lightbox" hidden><img alt=""><button type="button" class="lightbox-close" title="close">&times;</button></div>
+</body>
+</html>

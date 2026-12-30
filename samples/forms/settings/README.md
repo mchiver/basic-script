@@ -14,4 +14,4 @@ Tick the newsletter, leave the address without an @, and press OK.
 
 Light or dark is not a matter of the script: the forms follow the computer, or what the page around them says.
 
-**Read more:** "Forms on screen" and "The palette" in `docs/forms.md`.
+**Read more:** "Forms on screen" and "The palette" in `docs/reference/forms.md`.

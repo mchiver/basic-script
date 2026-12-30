@@ -1,7 +1,7 @@
 'use strict';
 
 /*
- * Page and Control blocks (docs/basic-spec-designer.md), with fake host classes: the syntax
+ * Page and Control blocks (docs/specs/basic-spec-designer.md), with fake host classes: the syntax
  * and its errors, creation order, property lines, child blocks, bare names, adopt, peek and
  * poke, activity, inheritance between designer classes, event binding and rebind.
  */

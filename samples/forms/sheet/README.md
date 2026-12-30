@@ -12,4 +12,4 @@ npm run runner -- --folder ../samples/forms/sheet
 
 Type a word or a number below zero into a month and press Check. Select a few cells, copy them and paste them elsewhere; then Undo.
 
-**Read more:** "The palette" in `docs/forms.md`, on grids.
+**Read more:** "The palette" in `docs/reference/forms.md`, on grids.

@@ -14,4 +14,4 @@ npm run runner -- --folder ../samples/forms/address-book
 
 Search for "ely", double-click a row, change the town. Click a heading to sort.
 
-**Read more:** "Forms on screen" and "The palette" in `docs/forms.md`.
+**Read more:** "Forms on screen" and "The palette" in `docs/reference/forms.md`.

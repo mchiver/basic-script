@@ -10,4 +10,4 @@ An address box written once, as a control of its own, and used twice on one form
 npm run runner -- --folder ../samples/forms/address-box
 ```
 
-**Read more:** "A form" in `docs/forms.md`, on `Control` blocks.
+**Read more:** "A form" in `docs/reference/forms.md`, on `Control` blocks.

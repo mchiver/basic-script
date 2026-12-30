@@ -10,4 +10,4 @@ A list of things to do. Each is a tick box the program makes while it runs; "Tid
 npm run runner -- --folder ../samples/forms/to-do
 ```
 
-**Read more:** "A form" and "The palette" in `docs/forms.md`.
+**Read more:** "A form" and "The palette" in `docs/reference/forms.md`.

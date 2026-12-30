@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Error handling - BasicScript</title>
+  <meta name="description" content="BasicScript: Error handling.">
+  <link rel="icon" href="../images/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../css/bootstrap.min.css">
+  <link rel="stylesheet" href="../css/site.css">
+  <script src="../js/site.js"></script>
+</head>
+<body class="guide-page">
+
+  <header class="site-header">
+    <div class="container site-header-row">
+      <a class="brand" href="../index.html"><img class="brand-mark" src="../images/mark.svg" alt="">BasicScript</a>
+      <nav class="site-nav">
+        <a href="../guide/getting-started.html">Guide</a>
+        <a href="../reference/language.html" class="active">Reference</a>
+        <a href="../samples/index.html">Samples</a>
+        <a href="https://github.com/mchiver/basic-script">GitHub</a>
+        <button class="theme-toggle" type="button" data-theme-toggle title="light or dark"><span class="theme-sun" aria-hidden="true">&#9728;</span><span class="theme-moon" aria-hidden="true">&#9790;</span><span class="visually-hidden">Toggle the theme</span></button>
+      </nav>
+    </div>
+  </header>
+
+  <div class="container guide-layout">
+    <aside class="guide-side">
+      <div class="guide-side-title">The reference</div>
+      <nav class="guide-nav">
+        <a class="guide-link" href="language.html">The language</a>
+        <a class="guide-link" href="language-how-to-read-this-reference.html">How to read this reference</a>
+        <a class="guide-link" href="language-a-five-minute-tour.html">A five-minute tour</a>
+        <a class="guide-link" href="language-program-structure.html">Program structure</a>
+        <a class="guide-link" href="language-values-and-types.html">Values and types</a>
+        <a class="guide-link" href="language-variables-constants-and-arrays.html">Variables, constants and arrays</a>
+        <a class="guide-link" href="language-operators.html">Operators</a>
+        <a class="guide-link" href="language-statements.html">Statements</a>
+        <a class="guide-link" href="language-procedures.html">Procedures</a>
+        <a class="guide-link" href="language-classes-and-objects.html">Classes and objects</a>
+        <a class="guide-link active" href="language-error-handling.html">Error handling</a>
+        <a class="guide-link" href="language-built-in-functions.html">Built-in functions</a>
+        <a class="guide-link" href="language-differences-from-visual-basic.html">Differences from Visual Basic</a>
+        <a class="guide-link" href="language-run-time-error-numbers.html">Run-time error numbers</a>
+        <a class="guide-link" href="forms.html">Forms</a>
+      </nav>
+    </aside>
+    <main class="guide-main">
+      <article class="guide-article">
+<h1 id="error-handling">Error handling</h1>
+<p>A run-time error has a number and a description (<a href="language-run-time-error-numbers.html">the numbers</a>). If nothing handles it, the script stops there. Handling is Visual Basic&#39;s <code>On Error</code>; there is no <code>Try ... Catch</code>.</p>
+<h2 id="on-error-goto">On Error GoTo</h2>
+<p><code>On Error GoTo label</code> names the place in the same procedure where execution continues when an error happens. The code there is the error handler. Put <code>Exit Sub</code> or <code>Exit Function</code> before the label, so that the normal path does not run into it.</p>
+<pre><code class="language-vb">Function ReadNumber(ByVal text As String) As Long
+    On Error GoTo Failed
+    ReadNumber = CLng(text)
+    Exit Function
+Failed:
+    Debug.Print &quot;Error &quot; &amp; Err.Number &amp; &quot; in line &quot; &amp; Err.Line &amp; &quot;: &quot; &amp; Err.Description
+    ReadNumber = -1
+End Function
+
+Debug.Print ReadNumber(&quot;42&quot;)
+Debug.Print ReadNumber(&quot;forty-two&quot;)
+</code></pre>
+<pre><code class="language-text">42
+Error 13 in line 3: Type mismatch
+-1
+</code></pre>
+<p>An error that a procedure does not handle ends the procedure and becomes an error of the statement that called it, in the caller. So a handler also catches errors from everything its procedure calls.</p>
+<h2 id="on-error-resume-next">On Error Resume Next</h2>
+<p><code>On Error Resume Next</code> makes execution continue with the next statement after an error. Test <code>Err.Number</code> afterwards where it matters.</p>
+<pre><code class="language-vb">Sub Risky()
+    Debug.Print 1 / 0
+End Sub
+
+Sub Main()
+    Dim n As Long
+    On Error Resume Next
+    Risky                               &#39; fails inside; carries on here
+    Debug.Print &quot;After Risky: &quot;; Err.Number; &quot; &quot;; Err.Description
+    Err.Clear
+    n = CLng(&quot;12&quot;)
+    If Err.Number = 0 Then Debug.Print &quot;Converted: &quot;; n
+    On Error GoTo 0                     &#39; handling off again
+    n = CLng(&quot;twelve&quot;)
+    Debug.Print &quot;not reached&quot;
+End Sub
+</code></pre>
+<pre><code class="language-text">After Risky: 11 Division by zero
+Converted: 12
+Error 13 at line 14: Type mismatch
+</code></pre>
+<p>When the statement that fails is the first line of a block, &quot;the next statement&quot; is the first statement <strong>inside</strong> the block, as in Visual Basic. A failed <code>If</code> condition runs the <code>Then</code> part:</p>
+<pre><code class="language-vb">On Error Resume Next
+If CLng(&quot;x&quot;) &gt; 0 Then
+    Debug.Print &quot;This runs, although the condition failed.&quot;
+End If
+Debug.Print Err.Number
+</code></pre>
+<pre><code class="language-text">This runs, although the condition failed.
+13
+</code></pre>
+<p>Work out the value in a statement of its own, test <code>Err.Number</code>, and only then use it in a condition.</p>
+<h2 id="the-three-statements">The three statements</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Statement</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>On Error GoTo label</code></td>
+<td>From now on an error in this procedure jumps to <code>label</code>.</td>
+</tr>
+<tr>
+<td><code>On Error Resume Next</code></td>
+<td>From now on an error in this procedure is skipped.</td>
+</tr>
+<tr>
+<td><code>On Error GoTo 0</code></td>
+<td>From now on errors in this procedure are not handled here.</td>
+</tr>
+</tbody></table></div>
+<p>Each takes effect when it runs and lasts until the procedure ends or another <code>On Error</code> runs. It covers the procedure it is in and, through the rule above, the procedures called from it that have no handling of their own. Module-level code may use them too.</p>
+<h2 id="leaving-a-handler-resume">Leaving a handler: Resume</h2>
+<p>While a handler runs, the procedure is &quot;handling&quot;. A new error then is not caught by the same handler; it passes to the caller. Handling ends with one of these:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Statement</th>
+<th>Continues</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>Resume</code></td>
+<td>with the statement that failed, trying it again</td>
+</tr>
+<tr>
+<td><code>Resume Next</code></td>
+<td>with the statement after the one that failed</td>
+</tr>
+<tr>
+<td><code>Resume label</code></td>
+<td>at the label</td>
+</tr>
+<tr>
+<td><code>Exit Sub</code>, <code>Exit Function</code>, <code>Exit Property</code>, or the end of the procedure</td>
+<td>in the caller</td>
+</tr>
+</tbody></table></div>
+<p>&quot;The statement that failed&quot; is the statement of this procedure, which may be a call to another procedure in which the error happened.</p>
+<p><code>Resume</code> when no error is being handled is error 20. That is what happens when <code>Exit Sub</code> is forgotten and the normal path runs into the handler.</p>
+<pre><code class="language-vb">Dim attempts As Long
+
+Function Fetch() As String
+    attempts = attempts + 1
+    If attempts &lt; 3 Then Err.Raise vbObjectError + 1, &quot;Fetch&quot;, &quot;Server busy&quot;
+    Fetch = &quot;data&quot;
+End Function
+
+Sub Main()
+    Dim result As String
+    On Error GoTo Failed
+    result = Fetch()                    &#39; Resume comes back to this line
+    Debug.Print &quot;Got &quot;; result; &quot; after &quot;; attempts; &quot; attempts&quot;
+    Debug.Print 1 / 0                   &#39; Resume Next skips this line
+    Debug.Print &quot;The end&quot;
+    Exit Sub
+Failed:
+    Debug.Print &quot;Failed: &quot;; Err.Description
+    If Err.Source = &quot;Fetch&quot; Then Resume
+    Resume Next
+End Sub
+</code></pre>
+<pre><code class="language-text">Failed: Server busy
+Failed: Server busy
+Got data after 3 attempts
+Failed: Division by zero
+The end
+</code></pre>
+<h2 id="the-err-object">The Err object</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>Err.Number</code></td>
+<td>The error number; 0 when there is no error. It is the default member: <code>If Err Then</code> and <code>Err = 0</code> work.</td>
+</tr>
+<tr>
+<td><code>Err.Description</code></td>
+<td>The text. For errors the engine raises it starts with the standard text for the number and may add detail after a colon. For errors from the host&#39;s objects it is their message.</td>
+</tr>
+<tr>
+<td><code>Err.Source</code></td>
+<td>Where the error was raised: the name of the script file, or the source given to <code>Err.Raise</code>.</td>
+</tr>
+<tr>
+<td><code>Err.Line</code></td>
+<td>The line where the error was raised, in whichever procedure that was. (An extension; Visual Basic&#39;s <code>Erl</code> does not exist.)</td>
+</tr>
+<tr>
+<td><code>Err.Clear</code></td>
+<td>Resets all of them.</td>
+</tr>
+<tr>
+<td><code>Err.Raise number [, source] [, description]</code></td>
+<td>Raises an error.</td>
+</tr>
+</tbody></table></div>
+<p><code>Err</code> is cleared by <code>Err.Clear</code>, by any <code>Resume</code>, by any <code>On Error</code> statement, and when a procedure that is handling an error is left. Leaving a procedure that merely used <code>On Error Resume Next</code> does not clear it, so the caller can still look at <code>Err.Number</code>.</p>
+<h2 id="raising-errors">Raising errors</h2>
+<p><code>Err.Raise</code> raises an error as if it had happened at that statement. The number is any <code>Long</code> except 0. For errors of your own, Visual Basic&#39;s convention is <code>vbObjectError</code> plus a number of your choosing, which cannot be mistaken for one of the engine&#39;s. Without a description the error gets the standard text for the number, or &quot;Application-defined or object-defined error&quot;.</p>
+<p><code>Error n</code> as a statement is the same as <code>Err.Raise n</code>.</p>
+<pre><code class="language-vb">Const ErrTooOld = vbObjectError + 100
+
+Sub SetAge(ByVal age As Long)
+    If age &gt; 150 Then Err.Raise ErrTooOld, &quot;SetAge&quot;, &quot;Nobody is &quot; &amp; age
+    Debug.Print &quot;Age set to &quot;; age
+End Sub
+
+Sub Main()
+    On Error GoTo Failed
+    SetAge 30
+    SetAge 300
+    Exit Sub
+Failed:
+    If Err.Number = ErrTooOld Then
+        Debug.Print Err.Source; &quot; refused: &quot;; Err.Description
+    Else
+        Err.Raise Err.Number, Err.Source, Err.Description      &#39; not ours: pass it on
+    End If
+End Sub
+</code></pre>
+<pre><code class="language-text">Age set to 30
+SetAge refused: Nobody is 300
+</code></pre>
+<h2 id="errors-nothing-handles">Errors nothing handles</h2>
+<p>What happens to an error that no procedure handles is the host&#39;s choice. The command-line runner prints it and stops: <code>file:line:column: runtime error N: description</code>, then the chain of calls.</p>
+<p>Errors raised by the host&#39;s objects are error 440, with the object&#39;s own message as the description.</p>
+<p>Three things cannot be caught: a script that is stopped from outside, and the limits of steps and of time a host sets (errors 1001 and 1002).</p>
+
+      </article>
+      <nav class="guide-pager">
+        <a class="guide-previous" href="language-classes-and-objects.html">&larr; Classes and objects</a>
+        <a class="guide-next" href="language-built-in-functions.html">Next: Built-in functions &rarr;</a>
+      </nav>
+    </main>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container site-footer-row">
+      <span>BasicScript is free software under the MIT license.</span>
+      <nav>
+        <a href="../guide/getting-started.html">Guide</a>
+        <a href="../reference/language.html">Reference</a>
+        <a href="../samples/index.html">Samples</a>
+        <a href="https://github.com/mchiver/basic-script">Repository</a>
+      </nav>
+    </div>
+  </footer>
+
+  <div class="lightbox" id="lightbox" hidden><img alt=""><button type="button" class="lightbox-close" title="close">&times;</button></div>
+</body>
+</html>

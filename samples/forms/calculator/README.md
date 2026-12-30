@@ -12,4 +12,4 @@ npm run runner -- --folder ../samples/forms/calculator
 
 Try 7 * 6 =, and then / 0 =.
 
-**Read more:** "The palette" in `docs/forms.md`, on where a control sits.
+**Read more:** "The palette" in `docs/reference/forms.md`, on where a control sits.

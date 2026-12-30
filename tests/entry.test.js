@@ -38,10 +38,11 @@ test('everything the package hands over is listed in files; nothing of the tests
   assert.deepEqual(PACKAGE.files.filter(function (name) { return name.indexOf('tests') === 0; }), []);
   assert.deepEqual(PACKAGE.files.filter(function (name) { return name.indexOf('designer') >= 0; }), []);
   assert.equal(PACKAGE.files.indexOf('docs'), -1, 'the documents are listed one by one');
-  assert.ok(PACKAGE.files.indexOf('docs/language.md') >= 0);
+  assert.ok(PACKAGE.files.indexOf('docs/reference/language.md') >= 0);
   assert.ok(PACKAGE.files.indexOf('index.js') >= 0);
   assert.ok(PACKAGE.files.indexOf('engine') >= 0);
-  assert.ok(PACKAGE.files.indexOf(PACKAGE.bin['basic-script'].split('/')[0]) >= 0);
+  assert.ok(PACKAGE.files.indexOf(PACKAGE.bin['basic-script']) >= 0);
+  assert.equal(PACKAGE.files.indexOf('bin'), -1, 'the script that builds the website stays out');
 });
 
 test('package.json can be published: scoped, public, not private, and it says where it comes from', function () {

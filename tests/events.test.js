@@ -1,7 +1,7 @@
 'use strict';
 
 /*
- * Events (docs/basic-spec-objects.md, section 4): Event, RaiseEvent, WithEvents variables at
+ * Events (docs/specs/basic-spec-objects.md, section 4): Event, RaiseEvent, WithEvents variables at
  * module level and as fields, handlers by name, attach and detach, order, ByRef results,
  * errors in handlers, and the warnings for procedures that only look like handlers.
  * Events that host objects raise are in objects-host.test.js.

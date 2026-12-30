@@ -12,4 +12,4 @@ node bin/basic.js --call Main samples/language/calendar/Calendar.bas
 
 What it prints is in `expected.txt`.
 
-**Read more:** "Dates and times" and "Format" in `docs/language.md`.
+**Read more:** "Dates and times" and "Format" in `docs/reference/language.md`.

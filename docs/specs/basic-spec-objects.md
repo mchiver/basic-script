@@ -1,6 +1,6 @@
 # BasicScript: objects and error handling (phase 4)
 
-This extends `docs/basic-spec.md` (the core language, phase 3). Everything there still holds unless this document changes it. The rule for the language is: **Visual Basic 5 for statements and procedures, VB.NET's syntax for the object-oriented parts VB5 lacks.** Where this document is silent, VB5 is the reference for error handling, events and `Collection`, and VB.NET for `Class`, `Inherits`, `Overrides` and `Interface`.
+This extends `docs/specs/basic-spec.md` (the core language, phase 3). Everything there still holds unless this document changes it. The rule for the language is: **Visual Basic 5 for statements and procedures, VB.NET's syntax for the object-oriented parts VB5 lacks.** Where this document is silent, VB5 is the reference for error handling, events and `Collection`, and VB.NET for `Class`, `Inherits`, `Overrides` and `Interface`.
 
 Phase 5 will connect the engine to a host that puts script classes on screen and add `Page` and `Control` blocks on top of what is specified here (section 9 is written with that in mind).
 

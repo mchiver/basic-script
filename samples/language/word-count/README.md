@@ -12,4 +12,4 @@ node bin/basic.js --call Main samples/language/word-count/WordCount.bas
 
 What it prints is in `expected.txt`.
 
-**Read more:** "Dictionary", "Arrays", "Like" and "Built-in functions" in `docs/language.md`.
+**Read more:** "Dictionary", "Arrays", "Like" and "Built-in functions" in `docs/reference/language.md`.

@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Variables, constants and arrays - BasicScript</title>
+  <meta name="description" content="BasicScript: Variables, constants and arrays.">
+  <link rel="icon" href="../images/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../css/bootstrap.min.css">
+  <link rel="stylesheet" href="../css/site.css">
+  <script src="../js/site.js"></script>
+</head>
+<body class="guide-page">
+
+  <header class="site-header">
+    <div class="container site-header-row">
+      <a class="brand" href="../index.html"><img class="brand-mark" src="../images/mark.svg" alt="">BasicScript</a>
+      <nav class="site-nav">
+        <a href="../guide/getting-started.html">Guide</a>
+        <a href="../reference/language.html" class="active">Reference</a>
+        <a href="../samples/index.html">Samples</a>
+        <a href="https://github.com/mchiver/basic-script">GitHub</a>
+        <button class="theme-toggle" type="button" data-theme-toggle title="light or dark"><span class="theme-sun" aria-hidden="true">&#9728;</span><span class="theme-moon" aria-hidden="true">&#9790;</span><span class="visually-hidden">Toggle the theme</span></button>
+      </nav>
+    </div>
+  </header>
+
+  <div class="container guide-layout">
+    <aside class="guide-side">
+      <div class="guide-side-title">The reference</div>
+      <nav class="guide-nav">
+        <a class="guide-link" href="language.html">The language</a>
+        <a class="guide-link" href="language-how-to-read-this-reference.html">How to read this reference</a>
+        <a class="guide-link" href="language-a-five-minute-tour.html">A five-minute tour</a>
+        <a class="guide-link" href="language-program-structure.html">Program structure</a>
+        <a class="guide-link" href="language-values-and-types.html">Values and types</a>
+        <a class="guide-link active" href="language-variables-constants-and-arrays.html">Variables, constants and arrays</a>
+        <a class="guide-link" href="language-operators.html">Operators</a>
+        <a class="guide-link" href="language-statements.html">Statements</a>
+        <a class="guide-link" href="language-procedures.html">Procedures</a>
+        <a class="guide-link" href="language-classes-and-objects.html">Classes and objects</a>
+        <a class="guide-link" href="language-error-handling.html">Error handling</a>
+        <a class="guide-link" href="language-built-in-functions.html">Built-in functions</a>
+        <a class="guide-link" href="language-differences-from-visual-basic.html">Differences from Visual Basic</a>
+        <a class="guide-link" href="language-run-time-error-numbers.html">Run-time error numbers</a>
+        <a class="guide-link" href="forms.html">Forms</a>
+      </nav>
+    </aside>
+    <main class="guide-main">
+      <article class="guide-article">
+<h1 id="variables-constants-and-arrays">Variables, constants and arrays</h1>
+<h2 id="dim">Dim</h2>
+<pre><code class="language-vb">Dim name [As Type] [, name [As Type]] ...
+Dim name As New ClassName[(arguments)]
+</code></pre>
+<ul>
+<li>Each name needs its own <code>As</code>. In <code>Dim a, b As Long</code> only <code>b</code> is a Long; <code>a</code> is a Variant.</li>
+<li>A variable cannot be given a value on the <code>Dim</code> line. Assign it on the next line. (<code>Const</code> is different, and so is <code>As New</code>.)</li>
+<li>A variable declared anywhere in a procedure exists in the whole procedure, from its first line, and keeps its value through loops. There is no block scope.</li>
+<li>Declaring a name twice in one procedure, or twice at module level, is a compile error.</li>
+<li>At module level <code>Dim</code> and <code>Private</code> mean the same: visible in this file only. <code>Public</code> makes the variable visible to every file.</li>
+<li><code>Dim x As New Thing</code> creates the object at once, where the declaration stands. (Visual Basic 5 waits until the variable is first used.)</li>
+</ul>
+<pre><code class="language-vb">Dim i As Long
+For i = 1 To 3
+    Dim total As Long       &#39; one variable, not a fresh one each time round
+    total = total + i
+Next
+Debug.Print total
+</code></pre>
+<pre><code class="language-text">6
+</code></pre>
+<h2 id="static">Static</h2>
+<p>A <code>Static</code> variable is local to its procedure but keeps its value from one call to the next. Inside a method of a class it is shared by all objects of the class (Visual Basic 5 gives each object its own).</p>
+<pre><code class="language-vb">Function NextId() As Long
+    Static last As Long
+    last = last + 1
+    NextId = last
+End Function
+
+Debug.Print NextId(); NextId(); NextId()
+</code></pre>
+<pre><code class="language-text">123
+</code></pre>
+<h2 id="const">Const</h2>
+<pre><code class="language-vb">[Public | Private] Const name [As Type] = expression [, name [As Type] = expression] ...
+</code></pre>
+<p>The value is worked out by the compiler, so the expression may use only literals, other constants, operators and built-in functions whose result depends on nothing but their arguments (not <code>Now</code> or <code>Rnd</code>). Assigning to a constant is a compile error.</p>
+<pre><code class="language-vb">Const Title = &quot;Report&quot;, Width As Integer = 40
+Const Rule = String(Width, &quot;-&quot;)           &#39; built-in functions are allowed
+Const Heading = Title &amp; &quot; &quot; &amp; 2026
+
+Debug.Print Heading
+Debug.Print Len(Rule)
+</code></pre>
+<pre><code class="language-text">Report 2026
+40
+</code></pre>
+<h2 id="enum">Enum</h2>
+<p>An <code>Enum</code> is a set of named <code>Long</code> constants. A member without a value is one more than the member before it; the first is 0.</p>
+<pre><code class="language-vb">Enum Colour
+    Red = 1
+    Green               &#39; 2
+    Blue = 10
+    Violet              &#39; 11
+    Dark = Blue * 2     &#39; earlier members may be used
+End Enum
+
+Dim c As Colour         &#39; a Long
+c = Violet
+Debug.Print c; &quot; &quot;; Colour.Green; &quot; &quot;; Dark
+c = 99                  &#39; not checked: any Long fits
+</code></pre>
+<pre><code class="language-text">11 2 20
+</code></pre>
+<p>Members are used by their bare name (<code>Red</code>) or with the name of the enum (<code>Colour.Red</code>). An <code>Enum</code> is declared at module level and is public unless marked <code>Private</code>.</p>
+<h2 id="arrays">Arrays</h2>
+<pre><code class="language-vb">Dim name(upper) [As Type]                     &#39; elements 0 to upper
+Dim name(lower To upper [, lower To upper] ...) [As Type]
+Dim name() [As Type]                          &#39; dynamic: sized later with ReDim
+ReDim [Preserve] name(bounds)
+Erase name
+</code></pre>
+<ul>
+<li><code>Dim a(5)</code> has six elements, 0 to 5. With <code>Option Base 1</code> it has five, 1 to 5.</li>
+<li>Bounds in <code>Dim</code> must be constants. For a size worked out at run time, declare a dynamic array and use <code>ReDim</code>, which takes any expression.</li>
+<li><code>ReDim</code> clears the array. <code>ReDim Preserve</code> keeps the contents, and may change only the upper bound of the last dimension.</li>
+<li><code>Erase</code> resets the elements of a fixed array, and releases a dynamic one.</li>
+<li><code>LBound(a)</code> and <code>UBound(a)</code> give the bounds; a second argument selects the dimension.</li>
+<li>An index outside the bounds is error 9 (Subscript out of range). So is using a dynamic array before its first <code>ReDim</code>.</li>
+<li><code>For Each</code> visits every element; in an array of several dimensions the first index changes fastest.</li>
+</ul>
+<pre><code class="language-vb">Dim scores(1 To 3) As Long, names() As String, n As Long, s
+
+scores(1) = 70: scores(2) = 85: scores(3) = 90
+n = 2
+ReDim names(n - 1)              &#39; 0 to 1
+names(0) = &quot;Ann&quot;: names(1) = &quot;Bob&quot;
+ReDim Preserve names(2)
+names(2) = &quot;Cy&quot;
+
+For Each s In names
+    Debug.Print s; &quot; &quot;;
+Next
+Debug.Print
+Debug.Print LBound(scores); UBound(scores); UBound(names)
+Debug.Print scores(4)
+</code></pre>
+<pre><code class="language-text">Ann Bob Cy 
+132
+Error 9 at line 15: Subscript out of range
+</code></pre>
+<p><strong>Arrays are values.</strong> Assigning an array to a Variant or to a dynamic array copies it; changing the copy leaves the original alone. Passing an array to a procedure <code>ByRef</code> (the default) does not copy. A fixed-size array cannot be assigned to as a whole.</p>
+<pre><code class="language-vb">Dim original(2) As Long, copy() As Long, v
+original(0) = 1
+copy = original
+v = original
+copy(0) = 2
+v(0) = 3
+Debug.Print original(0); copy(0); v(0)
+</code></pre>
+<pre><code class="language-text">123
+</code></pre>
+<p><strong>Array(...)</strong> makes a Variant array from its arguments. Its lower bound follows <code>Option Base</code>. <code>Split</code> always returns an array that starts at 0. A Variant can hold an array, and an array of Variants can hold arrays:</p>
+<pre><code class="language-vb">Dim row, table
+row = Array(&quot;Ann&quot;, 31, #1990-05-17#)
+table = Array(Array(1, 2), Array(3, 4))
+Debug.Print row(0); &quot; &quot;; TypeName(row(1)); &quot; &quot;; TypeName(row); &quot; &quot;; table(1)(0)
+Debug.Print UBound(Array()); &quot; &quot;; IsArray(row); &quot; &quot;; IsArray(row(0))
+</code></pre>
+<pre><code class="language-text">Ann Integer Variant() 3
+-1 True False
+</code></pre>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Example</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>UBound(Array(&quot;a&quot;, &quot;b&quot;, &quot;c&quot;))</code></td>
+<td><code>2</code></td>
+</tr>
+<tr>
+<td><code>LBound(Split(&quot;a b c&quot;))</code></td>
+<td><code>0</code></td>
+</tr>
+<tr>
+<td><code>TypeName(Array(1, 2))</code></td>
+<td><code>Variant()</code></td>
+</tr>
+<tr>
+<td><code>TypeName(Split(&quot;a b&quot;))</code></td>
+<td><code>Variant()</code></td>
+</tr>
+<tr>
+<td><code>Join(Array(1, 2, 3), &quot;-&quot;)</code></td>
+<td><code>1-2-3</code></td>
+</tr>
+</tbody></table></div>
+
+      </article>
+      <nav class="guide-pager">
+        <a class="guide-previous" href="language-values-and-types.html">&larr; Values and types</a>
+        <a class="guide-next" href="language-operators.html">Next: Operators &rarr;</a>
+      </nav>
+    </main>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container site-footer-row">
+      <span>BasicScript is free software under the MIT license.</span>
+      <nav>
+        <a href="../guide/getting-started.html">Guide</a>
+        <a href="../reference/language.html">Reference</a>
+        <a href="../samples/index.html">Samples</a>
+        <a href="https://github.com/mchiver/basic-script">Repository</a>
+      </nav>
+    </div>
+  </footer>
+
+  <div class="lightbox" id="lightbox" hidden><img alt=""><button type="button" class="lightbox-close" title="close">&times;</button></div>
+</body>
+</html>

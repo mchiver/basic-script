@@ -12,4 +12,4 @@ npm run runner -- --folder ../samples/forms/converter
 
 Try -300 in the Celsius box and leave it.
 
-**Read more:** "The palette" in `docs/forms.md`, on what every input has.
+**Read more:** "The palette" in `docs/reference/forms.md`, on what every input has.

@@ -1,5 +1,5 @@
 /*
- * Reads docs/language.md for the test that proves its examples (tests/docs.test.js).
+ * Reads docs/reference/language.md for the test that proves its examples (tests/docs.test.js).
  * Nothing here runs BASIC; it only finds what to run.
  *
  * The conventions the document follows (they are also described near its top):
@@ -31,7 +31,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const FILE = path.resolve(__dirname, '..', '..', 'docs', 'language.md');
+const FILE = path.resolve(__dirname, '..', '..', 'docs', 'reference', 'language.md');
 const FENCE = '```';
 
 function read() {
@@ -75,12 +75,12 @@ function blocks(text) {
       blankSince = false;
     }
   }
-  if (open) throw new Error('docs/language.md, line ' + open.line + ': this code block is never closed.');
+  if (open) throw new Error('docs/reference/language.md, line ' + open.line + ': this code block is never closed.');
   return found;
 }
 
 function where(block) {
-  return 'docs/language.md, line ' + block.line;
+  return 'docs/reference/language.md, line ' + block.line;
 }
 
 /**
@@ -219,17 +219,17 @@ function tableExamples(text) {
       const examples = (row.cells[e] || '').split(/<br\s*\/?>/).map(function (s) { return s.trim(); }).filter(Boolean);
       const results = (row.cells[r] || '').split(/<br\s*\/?>/).map(function (s) { return s.trim(); }).filter(Boolean);
       if (examples.length !== results.length) {
-        throw new Error('docs/language.md, line ' + row.line + ': ' + examples.length + ' example(s) but ' + results.length + ' result(s).');
+        throw new Error('docs/reference/language.md, line ' + row.line + ': ' + examples.length + ' example(s) but ' + results.length + ' result(s).');
       }
       examples.forEach(function (example, k) {
         const code = spans(example);
-        if (code.length !== 1 || example !== '`' + code[0] + '`') throw new Error('docs/language.md, line ' + row.line + ': an Example is one expression in a code span (got ' + example + ').');
+        if (code.length !== 1 || example !== '`' + code[0] + '`') throw new Error('docs/reference/language.md, line ' + row.line + ': an Example is one expression in a code span (got ' + example + ').');
         const item = { line: row.line, expression: code[0] };
         const error = /^error (\d+)$/.exec(results[k]);
         const value = spans(results[k]);
         if (error) item.error = Number(error[1]);
         else if (value.length === 1 && results[k] === '`' + value[0] + '`') item.expected = value[0];
-        else throw new Error('docs/language.md, line ' + row.line + ': a Result is a code span or "error <number>" (got ' + results[k] + ').');
+        else throw new Error('docs/reference/language.md, line ' + row.line + ': a Result is a code span or "error <number>" (got ' + results[k] + ').');
         out.push(item);
       });
     });
@@ -263,7 +263,7 @@ function refusedRows(text) {
     if (e < 0 || m < 0) return;
     table.rows.forEach(function (row) {
       const source = spans(row.cells[e]).join('\n');
-      if (!source) throw new Error('docs/language.md, line ' + row.line + ': the Example cell holds source in a code span.');
+      if (!source) throw new Error('docs/reference/language.md, line ' + row.line + ': the Example cell holds source in a code span.');
       out.push({ line: row.line, source: source, message: row.cells[m] });
     });
   });
@@ -290,7 +290,7 @@ function section(title, text) {
       return lines.slice(start, i).join('\n');
     }
   }
-  if (start < 0) throw new Error('docs/language.md has no heading "' + title + '".');
+  if (start < 0) throw new Error('docs/reference/language.md has no heading "' + title + '".');
   return lines.slice(start).join('\n');
 }
 

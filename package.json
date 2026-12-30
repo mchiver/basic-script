@@ -31,12 +31,12 @@
     "forms.js",
     "engine",
     "forms",
-    "bin",
-    "docs/language.md",
-    "docs/forms.md",
-    "docs/basic-spec.md",
-    "docs/basic-spec-objects.md",
-    "docs/basic-notes.md"
+    "bin/basic.js",
+    "docs/reference/language.md",
+    "docs/reference/forms.md",
+    "docs/specs/basic-spec.md",
+    "docs/specs/basic-spec-objects.md",
+    "docs/specs/basic-notes.md"
   ],
   "engines": {
     "node": ">=18"
@@ -44,9 +44,12 @@
   "scripts": {
     "test": "node --test \"tests/*.test.js\"",
     "test:browser": "node tests/browser/run.js",
-    "test:all": "npm test && npm run test:browser"
+    "test:all": "npm test && npm run test:browser",
+    "docs": "node bin/docs.js build"
   },
   "devDependencies": {
+    "bootstrap": "5.3.8",
+    "marked": "18.0.14",
     "playwright": "1.56.0"
   }
 }

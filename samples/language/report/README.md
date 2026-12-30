@@ -12,4 +12,4 @@ node bin/basic.js --call Main samples/language/report/Report.bas
 
 What it prints is in `expected.txt`.
 
-**Read more:** "Format", "Enum" and "Not supported" in `docs/language.md`.
+**Read more:** "Format", "Enum" and "Not supported" in `docs/reference/language.md`.

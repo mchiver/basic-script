@@ -1,5 +1,12 @@
 # Changes
 
+## 2026-12-29: Documentation, part 1: the frame (accepted; one commit titled after the plan and the part; the plan stays Working)
+
+- **What:** `docs/` is the website. The references moved to `docs/reference/`, the specifications and notes to `docs/specs/`, and every file that named an old path follows (the npm package's list, tests, READMEs, `editor/PROTOCOL.md`, the samples' READMEs, `CLAUDE.md`). `bin/docs.js build` (`npm run docs`) renders 17 pages into `docs/template.html`: the guide's first page, the language reference one page a chapter, the forms reference, the samples page; and checks every link, image and named heading. A landing page with words only, a 404 page, a mark and colours of its own. `marked` 18.0.14 and `bootstrap` 5.3.8 as development dependencies. The package lists `bin/basic.js` in place of `bin`.
+- **Why:** the plan "Documentation".
+- **How checked:** root `npm test` 2118 pass, with `tests/site.test.js` (10 tests) over a copy of `docs/`; the guide page's two programs run; the site opened in Edge, light and dark, wide and narrow. Not run: the browser suite and the Studio suite.
+- **Model:** Claude Fable 5.2 (`claude-fable-5-2`).
+
 ## 2026-12-29: Samples, batch 4, the last (accepted; one commit titled after the plan and the batch; the plan is Finished)
 
 - **What:** the eleven samples that were left: `language/queue`, `like-vb`, `calculator` (larger); `forms/sheet`, `tic-tac-toe`, `settings`, `address-book` (larger); `hosts/plugins` (larger), `with-studio`, `page-with-forms`, `page-with-studio`. `samples/` has 38 now, and the table in `samples/README.md` is in order.

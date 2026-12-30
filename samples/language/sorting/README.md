@@ -12,4 +12,4 @@ node bin/basic.js --call Main samples/language/sorting/Sorting.bas
 
 What it prints is in `expected.txt`.
 
-**Read more:** "Arrays" in `docs/language.md`.
+**Read more:** "Arrays" in `docs/reference/language.md`.

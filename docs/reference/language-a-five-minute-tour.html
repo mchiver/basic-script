@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>A five-minute tour - BasicScript</title>
+  <meta name="description" content="BasicScript: A five-minute tour.">
+  <link rel="icon" href="../images/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../css/bootstrap.min.css">
+  <link rel="stylesheet" href="../css/site.css">
+  <script src="../js/site.js"></script>
+</head>
+<body class="guide-page">
+
+  <header class="site-header">
+    <div class="container site-header-row">
+      <a class="brand" href="../index.html"><img class="brand-mark" src="../images/mark.svg" alt="">BasicScript</a>
+      <nav class="site-nav">
+        <a href="../guide/getting-started.html">Guide</a>
+        <a href="../reference/language.html" class="active">Reference</a>
+        <a href="../samples/index.html">Samples</a>
+        <a href="https://github.com/mchiver/basic-script">GitHub</a>
+        <button class="theme-toggle" type="button" data-theme-toggle title="light or dark"><span class="theme-sun" aria-hidden="true">&#9728;</span><span class="theme-moon" aria-hidden="true">&#9790;</span><span class="visually-hidden">Toggle the theme</span></button>
+      </nav>
+    </div>
+  </header>
+
+  <div class="container guide-layout">
+    <aside class="guide-side">
+      <div class="guide-side-title">The reference</div>
+      <nav class="guide-nav">
+        <a class="guide-link" href="language.html">The language</a>
+        <a class="guide-link" href="language-how-to-read-this-reference.html">How to read this reference</a>
+        <a class="guide-link active" href="language-a-five-minute-tour.html">A five-minute tour</a>
+        <a class="guide-link" href="language-program-structure.html">Program structure</a>
+        <a class="guide-link" href="language-values-and-types.html">Values and types</a>
+        <a class="guide-link" href="language-variables-constants-and-arrays.html">Variables, constants and arrays</a>
+        <a class="guide-link" href="language-operators.html">Operators</a>
+        <a class="guide-link" href="language-statements.html">Statements</a>
+        <a class="guide-link" href="language-procedures.html">Procedures</a>
+        <a class="guide-link" href="language-classes-and-objects.html">Classes and objects</a>
+        <a class="guide-link" href="language-error-handling.html">Error handling</a>
+        <a class="guide-link" href="language-built-in-functions.html">Built-in functions</a>
+        <a class="guide-link" href="language-differences-from-visual-basic.html">Differences from Visual Basic</a>
+        <a class="guide-link" href="language-run-time-error-numbers.html">Run-time error numbers</a>
+        <a class="guide-link" href="forms.html">Forms</a>
+      </nav>
+    </aside>
+    <main class="guide-main">
+      <article class="guide-article">
+<h1 id="a-five-minute-tour">A five-minute tour</h1>
+<pre><code class="language-vb">&#39; Readings.bas
+Option Explicit
+
+Const Coldest = 0
+
+Function Average(values) As Double
+    Dim v, sum As Double
+    For Each v In values
+        sum = sum + v
+    Next
+    Average = sum / (UBound(values) - LBound(values) + 1)
+End Function
+
+Function Describe(ByVal degrees As Double) As String
+    Select Case degrees
+        Case Is &lt; Coldest: Describe = &quot;freezing&quot;
+        Case 0 To 15:      Describe = &quot;cool&quot;
+        Case Else:         Describe = &quot;warm&quot;
+    End Select
+End Function
+
+Sub Main()
+    Dim readings, i As Long
+    readings = Array(12.5, 17, -3, 21.5)
+    For i = LBound(readings) To UBound(readings)
+        Debug.Print &quot;Reading &quot; &amp; i + 1 &amp; &quot;: &quot; &amp; readings(i) &amp; &quot; is &quot; &amp; Describe(readings(i))
+    Next
+    Debug.Print &quot;Average: &quot; &amp; Format(Average(readings), &quot;0.0&quot;)
+End Sub
+</code></pre>
+<pre><code class="language-text">Reading 1: 12.5 is cool
+Reading 2: 17 is warm
+Reading 3: -3 is freezing
+Reading 4: 21.5 is warm
+Average: 12.0
+</code></pre>
+<ul>
+<li><code>Option Explicit</code> makes the compiler refuse names that were never declared. Put it at the top of every file.</li>
+<li><code>Const</code> names a value. <code>Dim</code> declares variables: <code>sum As Double</code> holds numbers; <code>v</code> and <code>readings</code> have no type, so they are Variants and hold anything.</li>
+<li>A <code>Function</code> returns what is assigned to its own name. A <code>Sub</code> returns nothing.</li>
+<li><code>Sub Main</code> is where a program starts, by convention: the host calls it after the code outside procedures has run. Procedures can be used before the line that defines them.</li>
+<li><code>Array(...)</code> makes an array that starts at 0. <code>For Each</code> walks an array; its variable must be a Variant.</li>
+<li><code>&amp;</code> joins text and converts numbers on the way. <code>+</code> binds tighter than <code>&amp;</code>, so <code>i + 1</code> needs no parentheses.</li>
+<li><code>Debug.Print</code> writes a line of output. Where it goes is the host&#39;s choice; the command-line runner prints it.</li>
+</ul>
+
+      </article>
+      <nav class="guide-pager">
+        <a class="guide-previous" href="language-how-to-read-this-reference.html">&larr; How to read this reference</a>
+        <a class="guide-next" href="language-program-structure.html">Next: Program structure &rarr;</a>
+      </nav>
+    </main>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container site-footer-row">
+      <span>BasicScript is free software under the MIT license.</span>
+      <nav>
+        <a href="../guide/getting-started.html">Guide</a>
+        <a href="../reference/language.html">Reference</a>
+        <a href="../samples/index.html">Samples</a>
+        <a href="https://github.com/mchiver/basic-script">Repository</a>
+      </nav>
+    </div>
+  </footer>
+
+  <div class="lightbox" id="lightbox" hidden><img alt=""><button type="button" class="lightbox-close" title="close">&times;</button></div>
+</body>
+</html>

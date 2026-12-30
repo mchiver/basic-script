@@ -1,7 +1,7 @@
 'use strict';
 
 /*
- * Objects and the host (docs/basic-spec-objects.md, sections 9 and 10), with fake host objects:
+ * Objects and the host (docs/specs/basic-spec-objects.md, sections 9 and 10), with fake host objects:
  * script objects seen from JavaScript, module-level variables, host types, events that host
  * objects raise, host base classes, warnings.
  */

@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Run-time error numbers - BasicScript</title>
+  <meta name="description" content="BasicScript: Run-time error numbers.">
+  <link rel="icon" href="../images/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../css/bootstrap.min.css">
+  <link rel="stylesheet" href="../css/site.css">
+  <script src="../js/site.js"></script>
+</head>
+<body class="guide-page">
+
+  <header class="site-header">
+    <div class="container site-header-row">
+      <a class="brand" href="../index.html"><img class="brand-mark" src="../images/mark.svg" alt="">BasicScript</a>
+      <nav class="site-nav">
+        <a href="../guide/getting-started.html">Guide</a>
+        <a href="../reference/language.html" class="active">Reference</a>
+        <a href="../samples/index.html">Samples</a>
+        <a href="https://github.com/mchiver/basic-script">GitHub</a>
+        <button class="theme-toggle" type="button" data-theme-toggle title="light or dark"><span class="theme-sun" aria-hidden="true">&#9728;</span><span class="theme-moon" aria-hidden="true">&#9790;</span><span class="visually-hidden">Toggle the theme</span></button>
+      </nav>
+    </div>
+  </header>
+
+  <div class="container guide-layout">
+    <aside class="guide-side">
+      <div class="guide-side-title">The reference</div>
+      <nav class="guide-nav">
+        <a class="guide-link" href="language.html">The language</a>
+        <a class="guide-link" href="language-how-to-read-this-reference.html">How to read this reference</a>
+        <a class="guide-link" href="language-a-five-minute-tour.html">A five-minute tour</a>
+        <a class="guide-link" href="language-program-structure.html">Program structure</a>
+        <a class="guide-link" href="language-values-and-types.html">Values and types</a>
+        <a class="guide-link" href="language-variables-constants-and-arrays.html">Variables, constants and arrays</a>
+        <a class="guide-link" href="language-operators.html">Operators</a>
+        <a class="guide-link" href="language-statements.html">Statements</a>
+        <a class="guide-link" href="language-procedures.html">Procedures</a>
+        <a class="guide-link" href="language-classes-and-objects.html">Classes and objects</a>
+        <a class="guide-link" href="language-error-handling.html">Error handling</a>
+        <a class="guide-link" href="language-built-in-functions.html">Built-in functions</a>
+        <a class="guide-link" href="language-differences-from-visual-basic.html">Differences from Visual Basic</a>
+        <a class="guide-link active" href="language-run-time-error-numbers.html">Run-time error numbers</a>
+        <a class="guide-link" href="forms.html">Forms</a>
+      </nav>
+    </aside>
+    <main class="guide-main">
+      <article class="guide-article">
+<h1 id="run-time-error-numbers">Run-time error numbers</h1>
+<p>The numbers are Visual Basic&#39;s. <em>Description</em> is the text <code>Err.Description</code> starts with; the engine often adds detail after a colon (<code>Sub or Function not defined: Totl</code>).</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Number</th>
+<th>Description</th>
+<th>Raised when</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>5</td>
+<td>Invalid procedure call or argument</td>
+<td>An argument is outside what a built-in function accepts (<code>Mid(&quot;abc&quot;, 0)</code>, <code>Sqr(-1)</code>); a <code>Collection</code> key is not there; <code>Err.Raise 0</code>.</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Overflow</td>
+<td>A value does not fit the declared type of the variable it is stored in, or a result is too large for any number.</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Out of memory</td>
+<td>An array would have more than about 67 million elements.</td>
+</tr>
+<tr>
+<td>9</td>
+<td>Subscript out of range</td>
+<td>An array index is outside the bounds; a dynamic array is used before <code>ReDim</code>; a <code>Collection</code> position does not exist.</td>
+</tr>
+<tr>
+<td>10</td>
+<td>This array is fixed or temporarily locked</td>
+<td><code>ReDim</code> of a fixed-size array reached through a parameter.</td>
+</tr>
+<tr>
+<td>11</td>
+<td>Division by zero</td>
+<td><code>/</code>, <code>\</code> or <code>Mod</code> with a zero divisor.</td>
+</tr>
+<tr>
+<td>13</td>
+<td>Type mismatch</td>
+<td>A value cannot be converted to the type needed: text that is not a number, an object assigned without <code>Set</code>, an object of the wrong class.</td>
+</tr>
+<tr>
+<td>14</td>
+<td>Out of string space</td>
+<td>A text would be too long.</td>
+</tr>
+<tr>
+<td>20</td>
+<td>Resume without error</td>
+<td><code>Resume</code> outside an error handler.</td>
+</tr>
+<tr>
+<td>28</td>
+<td>Out of stack space</td>
+<td>Procedure calls nested about 500 deep, usually endless recursion.</td>
+</tr>
+<tr>
+<td>35</td>
+<td>Sub or Function not defined</td>
+<td>A call to a procedure that does not exist, in a file without <code>Option Explicit</code>; calling a <code>Private</code> procedure of another file.</td>
+</tr>
+<tr>
+<td>51</td>
+<td>Internal error</td>
+<td>A fault in the engine itself. Please report it.</td>
+</tr>
+<tr>
+<td>70</td>
+<td>Permission denied</td>
+<td>An object of the host asked the host whether the script may do something outside itself (read a file, run a program, send to an address), and the answer was no.</td>
+</tr>
+<tr>
+<td>91</td>
+<td>Object variable not set</td>
+<td>A member of <code>Nothing</code> is used.</td>
+</tr>
+<tr>
+<td>94</td>
+<td>Invalid use of Null</td>
+<td><code>Null</code> is stored in a typed variable or passed to a built-in function that needs a value.</td>
+</tr>
+<tr>
+<td>424</td>
+<td>Object required</td>
+<td>A member of something that is not an object is used; <code>Set</code> is given a value that is not an object.</td>
+</tr>
+<tr>
+<td>429</td>
+<td>Object cannot be created</td>
+<td>A page or control could not be created for a <code>Page</code> or <code>Control</code> block.</td>
+</tr>
+<tr>
+<td>438</td>
+<td>Object doesn&#39;t support this property or method</td>
+<td>The object has no such member, or the member is not accessible from there; an object is used where a plain value is needed.</td>
+</tr>
+<tr>
+<td>440</td>
+<td>Automation error</td>
+<td>An object of the host refused what was asked. <code>Err.Description</code> is the object&#39;s own message, not this text.</td>
+</tr>
+<tr>
+<td>446</td>
+<td>Object doesn&#39;t support named arguments</td>
+<td>Named arguments in a call to an object of the host.</td>
+</tr>
+<tr>
+<td>448</td>
+<td>Named argument not found</td>
+<td>A named argument the procedure does not have.</td>
+</tr>
+<tr>
+<td>449</td>
+<td>Argument not optional</td>
+<td>A required argument is missing; an event procedure declares more parameters than its event has.</td>
+</tr>
+<tr>
+<td>450</td>
+<td>Wrong number of arguments</td>
+<td>Too many arguments; an event procedure declares fewer parameters than its event has.</td>
+</tr>
+<tr>
+<td>457</td>
+<td>This key is already associated with an element of this collection</td>
+<td>A duplicate key in a <code>Collection</code> or <code>Dictionary</code>.</td>
+</tr>
+<tr>
+<td>459</td>
+<td>Object or class does not support the set of events</td>
+<td>A <code>WithEvents</code> variable with event procedures is given an object that raises no events.</td>
+</tr>
+<tr>
+<td>1001</td>
+<td>Step limit exceeded</td>
+<td>The host set a limit of steps (the command-line runner: <code>--max-steps</code>) and the script ran longer. Cannot be handled.</td>
+</tr>
+<tr>
+<td>1002</td>
+<td>Time limit exceeded</td>
+<td>The host set a limit of time and the script ran or waited longer. Cannot be handled.</td>
+</tr>
+<tr>
+<td>32811</td>
+<td>Element not found</td>
+<td><code>Dictionary.Remove</code> of a key that is not there.</td>
+</tr>
+</tbody></table></div>
+<p><code>Err.Raise</code> can raise any other number. Numbers that have a standard text in Visual Basic (53 &quot;File not found&quot;, 70 &quot;Permission denied&quot; and so on) get that text; all others get &quot;Application-defined or object-defined error&quot; unless a description is given.</p>
+<p>How an error is shown when nothing handles it is the host&#39;s choice. The command-line runner prints <code>file:line:column: runtime error N: description</code>, then the chain of calls.</p>
+
+      </article>
+      <nav class="guide-pager">
+        <a class="guide-previous" href="language-differences-from-visual-basic.html">&larr; Differences from Visual Basic</a>
+        <a class="guide-next" href="forms.html">Next: Forms &rarr;</a>
+      </nav>
+    </main>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container site-footer-row">
+      <span>BasicScript is free software under the MIT license.</span>
+      <nav>
+        <a href="../guide/getting-started.html">Guide</a>
+        <a href="../reference/language.html">Reference</a>
+        <a href="../samples/index.html">Samples</a>
+        <a href="https://github.com/mchiver/basic-script">Repository</a>
+      </nav>
+    </div>
+  </footer>
+
+  <div class="lightbox" id="lightbox" hidden><img alt=""><button type="button" class="lightbox-close" title="close">&times;</button></div>
+</body>
+</html>

@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BasicScript</title>
+  <meta name="description" content="BasicScript is a Visual Basic 5 style scripting language that runs inside a JavaScript program, in a browser or under Node.">
+  <link rel="icon" href="images/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/bootstrap.min.css">
+  <link rel="stylesheet" href="css/site.css">
+  <script src="js/site.js"></script>
+</head>
+<body>
+
+  <header class="site-header">
+    <div class="container site-header-row">
+      <a class="brand" href="index.html"><img class="brand-mark" src="images/mark.svg" alt="">BasicScript</a>
+      <nav class="site-nav">
+        <a href="guide/getting-started.html">Guide</a>
+        <a href="reference/language.html">Reference</a>
+        <a href="samples/index.html">Samples</a>
+        <a href="https://github.com/mchiver/basic-script">GitHub</a>
+        <button class="theme-toggle" type="button" data-theme-toggle title="light or dark"><span class="theme-sun" aria-hidden="true">&#9728;</span><span class="theme-moon" aria-hidden="true">&#9790;</span><span class="visually-hidden">Toggle the theme</span></button>
+      </nav>
+    </div>
+  </header>
+
+  <section class="hero">
+    <div class="container">
+      <svg class="hero-mark" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="6" width="52" height="52" rx="12"/><path d="M24 18v28h12a7.5 7.5 0 0 0 0-15H24h10a6.5 6.5 0 0 0 0-13H24"/></svg>
+      <div class="hero-name">BasicScript</div>
+      <h1>Visual Basic, <em>inside your JavaScript program.</em></h1>
+      <p class="hero-lead">BasicScript is a Visual Basic 5 style scripting language that runs inside a JavaScript program, in a browser or under Node. Your program is the host: it loads the scripts, calls their procedures, and decides what they may reach.</p>
+      <div class="hero-buttons">
+        <a class="btn btn-primary" href="guide/getting-started.html">Get started</a>
+        <a class="btn btn-outline-secondary" href="reference/language.html">Read the reference</a>
+      </div>
+      <pre><code>Option Explicit
+
+Function Describe(ByVal degrees As Double) As String
+    Select Case degrees
+        Case Is &lt; 0:  Describe = "freezing"
+        Case 0 To 15: Describe = "cool"
+        Case Else:    Describe = "warm"
+    End Select
+End Function
+
+Sub Main()
+    Debug.Print "12.5 is " &amp; Describe(12.5)
+End Sub</code></pre>
+    </div>
+  </section>
+
+  <section class="section" id="parts">
+    <div class="container">
+      <h2 class="section-title">Three parts</h2>
+      <p class="section-lead">Take the engine alone, or the forms and the Studio with it.</p>
+      <div class="cards">
+        <div class="card-plain">
+          <h3>The engine</h3>
+          <p>Compiles and runs scripts. Nine plain script files with no dependency, loaded with script tags in a browser or with <code>require</code> under Node. A script sees the language and the objects the host hands it, and nothing else.</p>
+        </div>
+        <div class="card-plain">
+          <h3>Forms</h3>
+          <p>A script describes a window with <code>Page</code> and <code>Control</code> blocks: text boxes, buttons, lists, tables and grids. The forms runtime draws it in a page and brings its events to the script.</p>
+        </div>
+        <div class="card-plain">
+          <h3>The Studio</h3>
+          <p>An editor and debugger for scripts, with a form designer: a desktop application, and a library for a web page. It opens a folder of scripts, or the scripts a running host holds.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="get-started">
+    <div class="container">
+      <h2 class="section-title">Get started</h2>
+      <p class="section-lead">The code is public at <a href="https://github.com/mchiver/basic-script">github.com/mchiver/basic-script</a>, and the engine is on npm.</p>
+      <div class="cards">
+        <div class="card-plain">
+          <span class="tag">Take it</span>
+          <h3>From npm</h3>
+          <p>The engine, the forms runtime and the command-line runner.</p>
+          <pre><code>npm install @mchiver/basic-script</code></pre>
+          <p class="card-more"><a href="guide/getting-started.html">Getting started, in the guide.</a></p>
+        </div>
+        <div class="card-plain">
+          <span class="tag">Read</span>
+          <h3>The reference</h3>
+          <p>What the language has and how it is written, with examples that the tests run. And the forms: how a program turns them on, and every control.</p>
+          <p class="card-more"><a href="reference/language.html">The language</a> &middot; <a href="reference/forms.html">Forms</a></p>
+        </div>
+        <div class="card-plain">
+          <span class="tag">Look</span>
+          <h3>The samples</h3>
+          <p>Small projects to open, run and read: programs in the language alone, programs with forms, and applications that run scripts.</p>
+          <p class="card-more"><a href="samples/index.html">The samples.</a></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer class="site-footer">
+    <div class="container site-footer-row">
+      <span>BasicScript is free software under the MIT license.</span>
+      <nav>
+        <a href="guide/getting-started.html">Guide</a>
+        <a href="reference/language.html">Reference</a>
+        <a href="samples/index.html">Samples</a>
+        <a href="https://github.com/mchiver/basic-script">Repository</a>
+      </nav>
+    </div>
+  </footer>
+
+</body>
+</html>

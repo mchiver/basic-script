@@ -37,7 +37,7 @@ The same editor is a library for a web page, in Chrome and Edge: it opens real f
 </script>
 ```
 
-An application with scripts of its own calls `editor.attach({ runtime, folder, ... })` in place of `restore()` (`src/web.js`, and `web/sample.js`). An application with forms makes its `Runtime` through the forms runtime and gives each form a place in its own page (`../docs/forms.md`); the sample does, with the form `Hello`. The page must be served over https or from localhost. In a browser, deleting a file is for good, and the browser asks for leave to use a folder again after the page is loaded again.
+An application with scripts of its own calls `editor.attach({ runtime, folder, ... })` in place of `restore()` (`src/web.js`, and `web/sample.js`). An application with forms makes its `Runtime` through the forms runtime and gives each form a place in its own page (`../docs/reference/forms.md`); the sample does, with the form `Hello`. The page must be served over https or from localhost. In a browser, deleting a file is for good, and the browser asks for leave to use a folder again after the page is loaded again.
 
 ## What it does
 

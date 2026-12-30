@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Statements - BasicScript</title>
+  <meta name="description" content="BasicScript: Statements.">
+  <link rel="icon" href="../images/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../css/bootstrap.min.css">
+  <link rel="stylesheet" href="../css/site.css">
+  <script src="../js/site.js"></script>
+</head>
+<body class="guide-page">
+
+  <header class="site-header">
+    <div class="container site-header-row">
+      <a class="brand" href="../index.html"><img class="brand-mark" src="../images/mark.svg" alt="">BasicScript</a>
+      <nav class="site-nav">
+        <a href="../guide/getting-started.html">Guide</a>
+        <a href="../reference/language.html" class="active">Reference</a>
+        <a href="../samples/index.html">Samples</a>
+        <a href="https://github.com/mchiver/basic-script">GitHub</a>
+        <button class="theme-toggle" type="button" data-theme-toggle title="light or dark"><span class="theme-sun" aria-hidden="true">&#9728;</span><span class="theme-moon" aria-hidden="true">&#9790;</span><span class="visually-hidden">Toggle the theme</span></button>
+      </nav>
+    </div>
+  </header>
+
+  <div class="container guide-layout">
+    <aside class="guide-side">
+      <div class="guide-side-title">The reference</div>
+      <nav class="guide-nav">
+        <a class="guide-link" href="language.html">The language</a>
+        <a class="guide-link" href="language-how-to-read-this-reference.html">How to read this reference</a>
+        <a class="guide-link" href="language-a-five-minute-tour.html">A five-minute tour</a>
+        <a class="guide-link" href="language-program-structure.html">Program structure</a>
+        <a class="guide-link" href="language-values-and-types.html">Values and types</a>
+        <a class="guide-link" href="language-variables-constants-and-arrays.html">Variables, constants and arrays</a>
+        <a class="guide-link" href="language-operators.html">Operators</a>
+        <a class="guide-link active" href="language-statements.html">Statements</a>
+        <a class="guide-link" href="language-procedures.html">Procedures</a>
+        <a class="guide-link" href="language-classes-and-objects.html">Classes and objects</a>
+        <a class="guide-link" href="language-error-handling.html">Error handling</a>
+        <a class="guide-link" href="language-built-in-functions.html">Built-in functions</a>
+        <a class="guide-link" href="language-differences-from-visual-basic.html">Differences from Visual Basic</a>
+        <a class="guide-link" href="language-run-time-error-numbers.html">Run-time error numbers</a>
+        <a class="guide-link" href="forms.html">Forms</a>
+      </nav>
+    </aside>
+    <main class="guide-main">
+      <article class="guide-article">
+<h1 id="statements">Statements</h1>
+<h2 id="assignment">Assignment</h2>
+<pre><code class="language-vb">[Let] target = expression
+Set target = objectExpression
+</code></pre>
+<p>The target is a variable, an array element, a property or field of an object (<code>item.Title = &quot;x&quot;</code>), or an element of an object&#39;s default member (<code>dict(&quot;key&quot;) = 1</code>). <code>Let</code> is optional and rarely written. Objects are assigned with <code>Set</code>; see <a href="language-values-and-types.html#object-references-and-set">Object references and Set</a>.</p>
+<h2 id="if">If</h2>
+<pre><code class="language-vb">If condition Then
+    statements
+[ElseIf condition Then
+    statements] ...
+[Else
+    statements]
+End If
+
+If condition Then statement [: statement] ... [Else statement [: statement] ...]
+</code></pre>
+<p>The second form is the single-line <code>If</code>: everything after <code>Then</code> up to <code>Else</code> or the end of the line belongs to it, colons included, and there is no <code>End If</code>.</p>
+<p>A condition is true when it is a non-zero number (so <code>True</code>, which is -1). <code>Null</code> counts as false. Text that is not a number is error 13.</p>
+<pre><code class="language-vb">Dim n
+n = 2
+If n = 1 Then
+    Debug.Print &quot;one&quot;
+ElseIf n = 2 Then
+    Debug.Print &quot;two&quot;
+Else
+    Debug.Print &quot;many&quot;
+End If
+
+If n = 2 Then Debug.Print &quot;a&quot;: Debug.Print &quot;b&quot;
+If n = 3 Then Debug.Print &quot;c&quot;: Debug.Print &quot;d&quot;          &#39; prints nothing: both belong to the If
+If n = 3 Then Debug.Print &quot;e&quot; Else Debug.Print &quot;f&quot;: Debug.Print &quot;g&quot;
+</code></pre>
+<pre><code class="language-text">two
+a
+b
+f
+g
+</code></pre>
+<h2 id="select-case">Select Case</h2>
+<pre><code class="language-vb">Select Case expression
+    Case value [, value] ...
+        statements
+    [Case Else
+        statements]
+End Select
+</code></pre>
+<p>Each <code>value</code> is an expression, a range <code>low To high</code>, or a comparison <code>Is &lt; expression</code> (with any comparison operator). The expression after <code>Select Case</code> is evaluated once. The first <code>Case</code> that matches runs, and only that one; there is no fall-through. If nothing matches and there is no <code>Case Else</code>, nothing runs.</p>
+<pre><code class="language-vb">Function Size(ByVal n As Long) As String
+    Select Case n
+        Case 1, 2, 3
+            Size = &quot;small&quot;
+        Case 4 To 6, 10
+            Size = &quot;medium, or ten&quot;
+        Case Is &gt; 6
+            Size = &quot;large&quot;
+        Case Else
+            Size = &quot;none&quot;
+    End Select
+End Function
+
+Debug.Print Size(2); &quot; / &quot;; Size(10); &quot; / &quot;; Size(7); &quot; / &quot;; Size(0)
+
+Select Case &quot;pear&quot;
+    Case &quot;apple&quot;, &quot;pear&quot;: Debug.Print &quot;fruit&quot;
+    Case &quot;a&quot; To &quot;m&quot;:      Debug.Print &quot;first half&quot;
+    Case Else:            Debug.Print &quot;something else&quot;
+End Select
+</code></pre>
+<pre><code class="language-text">small / medium, or ten / large / none
+fruit
+</code></pre>
+<h2 id="for--next">For ... Next</h2>
+<pre><code class="language-vb">For counter = first To last [Step amount]
+    statements
+Next [counter]
+</code></pre>
+<ul>
+<li><code>last</code> and <code>amount</code> are evaluated once, before the first round. Changing them inside the loop does not change the loop.</li>
+<li>If <code>first</code> is already past <code>last</code>, the body does not run.</li>
+<li>After a loop that ran to the end, the counter is one step past <code>last</code>. A typed counter must be able to hold that value: <code>For i = 1 To 32767</code> with an <code>Integer</code> counter ends in error 6.</li>
+<li><code>Exit For</code> leaves the loop at once.</li>
+<li>Write each <code>Next</code> on its own; <code>Next i, j</code> is not supported.</li>
+</ul>
+<pre><code class="language-vb">Dim i, last
+last = 3
+For i = 1 To last
+    last = 10                &#39; too late: the loop runs to 3
+    Debug.Print i;
+Next
+Debug.Print &quot; then &quot;; i
+
+For i = 10 To 1 Step -4
+    Debug.Print i;
+Next
+Debug.Print &quot; then &quot;; i
+
+For i = 1 To 0
+    Debug.Print &quot;never&quot;
+Next
+</code></pre>
+<pre><code class="language-text">123 then 4
+1062 then -2
+</code></pre>
+<h2 id="for-each--next">For Each ... Next</h2>
+<pre><code class="language-vb">For Each element In group
+    statements
+Next [element]
+</code></pre>
+<p><code>group</code> is an array, a <code>Collection</code> (its items), a <code>Dictionary</code> (its keys), or an object of the host that can be walked. The variable must be a Variant or declared <code>As Object</code>; any other type is a compile error.</p>
+<p>The variable receives a copy of each element. Assigning to it does not change the array.</p>
+<pre><code class="language-vb">Dim prices, p, d As New Dictionary, key
+prices = Array(10, 20, 30)
+For Each p In prices
+    p = p * 2                &#39; changes p only
+Next
+Debug.Print prices(0); &quot; &quot;; p
+
+d(&quot;one&quot;) = 1: d(&quot;two&quot;) = 2
+For Each key In d
+    Debug.Print key; &quot;=&quot;; d(key); &quot; &quot;;
+    If key = &quot;one&quot; Then Exit For
+Next
+Debug.Print
+</code></pre>
+<pre><code class="language-text">10 60
+one=1 
+</code></pre>
+<p>Not supported: <code>For Each</code> over an object of a class you wrote. Give the class a method that returns a <code>Collection</code> or an array, and walk that.</p>
+<h2 id="do--loop-and-while--wend">Do ... Loop and While ... Wend</h2>
+<pre><code class="language-vb">Do [While condition | Until condition]
+    statements
+Loop
+
+Do
+    statements
+Loop [While condition | Until condition]
+
+While condition
+    statements
+Wend
+</code></pre>
+<p>A test after <code>Do</code> is made before each round; a test after <code>Loop</code> is made after each round, so the body runs at least once. <code>Do ... Loop</code> without a test runs until <code>Exit Do</code>. <code>While ... Wend</code> is the same as <code>Do While ... Loop</code> but has no <code>Exit</code>.</p>
+<pre><code class="language-vb">Dim n
+Do While n &lt; 3
+    n = n + 1
+Loop
+Do
+    n = n + 10
+Loop Until n &gt; 20
+Do
+    n = n + 1
+    If n Mod 5 = 0 Then Exit Do
+Loop
+Debug.Print n
+</code></pre>
+<pre><code class="language-text">25
+</code></pre>
+<p>A long loop does not freeze the host: the engine gives it a turn every few milliseconds. <code>DoEvents</code> is accepted and gives it a turn at once.</p>
+<h2 id="exit">Exit</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Statement</th>
+<th>Leaves</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>Exit For</code></td>
+<td>the innermost <code>For</code> or <code>For Each</code></td>
+</tr>
+<tr>
+<td><code>Exit Do</code></td>
+<td>the innermost <code>Do</code> loop</td>
+</tr>
+<tr>
+<td><code>Exit Sub</code>, <code>Exit Function</code>, <code>Exit Property</code></td>
+<td>the procedure; a function returns what has been assigned to its name so far</td>
+</tr>
+</tbody></table></div>
+<p>Using one outside the block it belongs to is a compile error.</p>
+<h2 id="with">With</h2>
+<p><code>With object ... End With</code> lets you write <code>.Member</code> for members of that object. The object expression is evaluated once. <code>With</code> blocks nest; a <code>.Member</code> belongs to the innermost one.</p>
+<pre><code class="language-vb">Dim people As New Collection
+With people
+    .Add &quot;Ann&quot;
+    .Add &quot;Bob&quot;
+    Debug.Print .Count; &quot; &quot;; .Item(1)
+End With
+</code></pre>
+<pre><code class="language-text">2 Ann
+</code></pre>
+<h2 id="goto-and-labels">GoTo and labels</h2>
+<p>A label is a name followed by a colon at the start of a line. <code>GoTo label</code> jumps to a label in the same procedure (or, in module-level code, in the module-level code of the same file). A <code>GoTo</code> to a label that is not there is a compile error; so is a label defined twice in one procedure.</p>
+<p>Labels are mostly used as the target of <a href="language-error-handling.html"><code>On Error GoTo</code></a>.</p>
+<pre><code class="language-vb">Dim tries
+Again:
+tries = tries + 1
+If tries &lt; 3 Then GoTo Again
+Debug.Print tries
+</code></pre>
+<pre><code class="language-text">3
+</code></pre>
+<p>Because a name with a colon at the start of a line is always a label, <code>Refresh: Refresh</code> is one label and one call. Line numbers, <code>GoSub</code>, <code>Return</code> and <code>On x GoTo</code> are not supported.</p>
+<h2 id="calling-procedures">Calling procedures</h2>
+<pre><code class="language-vb">name [argument [, argument] ...]
+Call name[(argument [, argument] ...)]
+result = name(argument [, argument] ...)
+object.method [argument [, argument] ...]
+</code></pre>
+<p>A call that is a statement takes its arguments <strong>without</strong> parentheses, or uses <code>Call</code> with parentheses. A call inside an expression always uses parentheses. A function may be called as a statement; its result is dropped. Details, and the trap with parentheses, are under <a href="language-procedures.html">Procedures</a>.</p>
+<h2 id="debugprint">Debug.Print</h2>
+<pre><code class="language-vb">Debug.Print [item [; | , item] ...] [; | ,]
+</code></pre>
+<p>Writes a line of output. Where the line goes is the host&#39;s choice. The command-line runner writes it to standard output.</p>
+<ul>
+<li>Items separated by <code>;</code> are written with nothing between them. Items separated by <code>,</code> are written with a tab between them.</li>
+<li>A <code>;</code> or <code>,</code> at the end keeps the line open: the next <code>Debug.Print</code> continues it.</li>
+<li>Each item is converted as by <code>CStr</code>. <code>Null</code> prints as <code>Null</code>, <code>Empty</code> as nothing.</li>
+<li><code>Debug.Print</code> alone writes an empty line.</li>
+</ul>
+<p>Differs from Visual Basic: numbers are not padded with spaces (<code>Debug.Print 1; 2</code> writes <code>12</code>), and <code>,</code> writes a tab rather than moving to a 14-column print zone. <code>Debug</code> has no other member; plain <code>Print</code> and <code>?</code> are not statements.</p>
+<pre><code class="language-vb">Debug.Print &quot;a&quot;; &quot;b&quot;; 1; 2
+Debug.Print &quot;x = &quot;; 1.50; &quot;, done = &quot;; True; &quot;, on &quot;; #2026-12-14#
+Debug.Print &quot;one &quot;;
+Debug.Print &quot;line&quot;
+Debug.Print
+Debug.Print &quot;[&quot;; Null; &quot;][&quot;; Empty; &quot;]&quot;
+</code></pre>
+<pre><code class="language-text">ab12
+x = 1.5, done = True, on 12/14/2026
+one line
+
+[Null][]
+</code></pre>
+<h2 id="end">End</h2>
+<p><code>End</code> on its own stops all script code that is under way: the procedure that is running, whatever called it, other procedures that are waiting (for a dialog, say), and module-level code that has not run yet. The program stays loaded, and later calls and events run their procedures as usual. It is seldom needed.</p>
+<pre><code class="language-vb">Sub Check(ByVal ok As Boolean)
+    If Not ok Then
+        Debug.Print &quot;stopping&quot;
+        End
+    End If
+End Sub
+
+Check True
+Check False
+Debug.Print &quot;not reached&quot;
+</code></pre>
+<pre><code class="language-text">stopping
+</code></pre>
+<p>A host that wants to know, for example to shut the engine down, gives <code>host.ended</code>. It is called once for each <code>End</code> that runs, with <code>{ runtime, run, script, line }</code>, before the call that ran it settles. That call still ends as if it had returned. <code>runtime</code> says which Runtime ran it, which matters when one host serves several (the editor runs unsaved text in a Runtime of its own).</p>
+<h2 id="stop">Stop</h2>
+<p><code>Stop</code> is a breakpoint written into the script. Under a debugger (the editor, or <code>runtime.debug</code>) it holds the script there, to be looked at and continued. Where there is nobody to debug it (no debugger, or the editor&#39;s Runner) it does nothing, so it does not end the program (a compiled Visual Basic program would).</p>
+<pre><code class="language-vb">Debug.Print &quot;before&quot;
+Stop
+Debug.Print &quot;after&quot;
+</code></pre>
+<pre><code class="language-text">before
+after
+</code></pre>
+
+      </article>
+      <nav class="guide-pager">
+        <a class="guide-previous" href="language-operators.html">&larr; Operators</a>
+        <a class="guide-next" href="language-procedures.html">Next: Procedures &rarr;</a>
+      </nav>
+    </main>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container site-footer-row">
+      <span>BasicScript is free software under the MIT license.</span>
+      <nav>
+        <a href="../guide/getting-started.html">Guide</a>
+        <a href="../reference/language.html">Reference</a>
+        <a href="../samples/index.html">Samples</a>
+        <a href="https://github.com/mchiver/basic-script">Repository</a>
+      </nav>
+    </div>
+  </footer>
+
+  <div class="lightbox" id="lightbox" hidden><img alt=""><button type="button" class="lightbox-close" title="close">&times;</button></div>
+</body>
+</html>

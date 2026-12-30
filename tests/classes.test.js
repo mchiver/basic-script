@@ -1,7 +1,7 @@
 'use strict';
 
 /*
- * Classes (docs/basic-spec-objects.md, section 1): fields, methods, properties, the Default
+ * Classes (docs/specs/basic-spec-objects.md, section 1): fields, methods, properties, the Default
  * member, constructors, Me, visibility, typed object variables, early and late binding,
  * TypeName / TypeOf / Is, and the VB.NET features that are refused by name.
  */

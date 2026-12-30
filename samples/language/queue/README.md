@@ -12,4 +12,4 @@ node bin/basic.js --call Main samples/language/queue/Queue.bas
 
 What it prints is in `expected.txt`.
 
-**Read more:** "Static", "With" and "Collection" in `docs/language.md`.
+**Read more:** "Static", "With" and "Collection" in `docs/reference/language.md`.

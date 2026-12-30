@@ -1055,7 +1055,7 @@
 
   /**
    * Holds loaded modules, their variables and the host's globals, and runs code.
-   * See docs/basic-spec.md, section 1, for the contract.
+   * See docs/specs/basic-spec.md, section 1, for the contract.
    */
   class Runtime {
     constructor(options) {
@@ -1275,7 +1275,7 @@
       });
     }
 
-    /* ---- Objects (docs/basic-spec-objects.md, sections 9 and 10) ---- */
+    /* ---- Objects (docs/specs/basic-spec-objects.md, sections 9 and 10) ---- */
 
     /**
      * Runs a few instructions as a thread of their own; resolves to what they leave on the stack

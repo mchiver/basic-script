@@ -12,4 +12,4 @@ npm run runner -- --folder ../samples/forms/explorer
 
 Click a book, type a note on the second tab, and choose another book: the note is kept, and the tab is marked.
 
-**Read more:** "The palette" in `docs/forms.md`, on trees, tabs and split panes.
+**Read more:** "The palette" in `docs/reference/forms.md`, on trees, tabs and split panes.

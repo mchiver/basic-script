@@ -26,7 +26,9 @@ Sub Main()
 End Sub
 ```
 
-[docs/language.md](docs/language.md) is the reference. Its examples are run by the tests.
+[docs/reference/language.md](docs/reference/language.md) is the reference. Its examples are run by the tests.
+
+`docs/` is the website: a guide, the reference and the samples, as pages. `npm run docs` renders it.
 
 ## Taking it
 
@@ -174,6 +176,7 @@ A script cannot reach JavaScript by itself: not the constructors every object le
 ```
 npm test                 the engine under Node: unit tests, 1,275 conformance programs, the examples of the reference, the walls, the gate
 npm run test:browser     the same conformance programs in a browser, and the forms drawn in one
+npm run docs             renders the website in docs/ and checks every link and image
 ```
 
 The browser tests use Playwright (`npm install`, then `npx playwright install chromium`). To use a browser that is already installed, set `BROWSER_CHANNEL` to `chrome` or `msedge`.
@@ -186,10 +189,13 @@ The browser tests use Playwright (`npm install`, then `npx playwright install ch
 | `index.js` | The way in under Node. |
 | `forms/`, `forms.js` | The forms runtime: what a control is, the default palette of controls, and what draws a form in a place of a page, with its stylesheet `forms/forms.css`. A program that wants forms loads it beside the engine. `forms.js` is the way in under Node. Open `forms/gallery.html` in a browser to see every control. |
 | `bin/basic.js` | The command-line runner. |
-| `docs/language.md` | The language reference. |
-| `docs/forms.md` | How a program turns forms on, and the palette. |
-| `docs/basic-spec.md`, `basic-spec-objects.md`, `basic-spec-designer.md` | The specifications the engine was built from. |
-| `docs/basic-notes.md` | Notes from building it. |
+| `bin/docs.js` | Builds the website in `docs/`. Not in the npm package. |
+| `docs/` | The website: the landing page `index.html`, `template.html`, the style and script, and every page rendered beside its markdown. |
+| `docs/guide/` | The guide. `pages.json` holds the order of its pages. |
+| `docs/reference/language.md` | The language reference. On the website it is one page a chapter. |
+| `docs/reference/forms.md` | How a program turns forms on, and the palette. |
+| `docs/specs/basic-spec.md`, `basic-spec-objects.md`, `basic-spec-designer.md` | The specifications the engine was built from. |
+| `docs/specs/basic-notes.md` | Notes from building it. |
 | `editor/` | A desktop editor for the language (Electron, CodeMirror). Not in the npm package. See [editor/README.md](editor/README.md). |
 | `tests/` | The tests. `tests/conformance/` holds the 1,275 conformance programs and what each must print. |
 

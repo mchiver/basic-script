@@ -12,4 +12,4 @@ node bin/basic.js --call Main samples/language/hello/Hello.bas
 
 What it prints is in `expected.txt`.
 
-**Read more:** "A five-minute tour" and "Statements" in `docs/language.md`.
+**Read more:** "A five-minute tour" and "Statements" in `docs/reference/language.md`.

@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Values and types - BasicScript</title>
+  <meta name="description" content="BasicScript: Values and types.">
+  <link rel="icon" href="../images/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../css/bootstrap.min.css">
+  <link rel="stylesheet" href="../css/site.css">
+  <script src="../js/site.js"></script>
+</head>
+<body class="guide-page">
+
+  <header class="site-header">
+    <div class="container site-header-row">
+      <a class="brand" href="../index.html"><img class="brand-mark" src="../images/mark.svg" alt="">BasicScript</a>
+      <nav class="site-nav">
+        <a href="../guide/getting-started.html">Guide</a>
+        <a href="../reference/language.html" class="active">Reference</a>
+        <a href="../samples/index.html">Samples</a>
+        <a href="https://github.com/mchiver/basic-script">GitHub</a>
+        <button class="theme-toggle" type="button" data-theme-toggle title="light or dark"><span class="theme-sun" aria-hidden="true">&#9728;</span><span class="theme-moon" aria-hidden="true">&#9790;</span><span class="visually-hidden">Toggle the theme</span></button>
+      </nav>
+    </div>
+  </header>
+
+  <div class="container guide-layout">
+    <aside class="guide-side">
+      <div class="guide-side-title">The reference</div>
+      <nav class="guide-nav">
+        <a class="guide-link" href="language.html">The language</a>
+        <a class="guide-link" href="language-how-to-read-this-reference.html">How to read this reference</a>
+        <a class="guide-link" href="language-a-five-minute-tour.html">A five-minute tour</a>
+        <a class="guide-link" href="language-program-structure.html">Program structure</a>
+        <a class="guide-link active" href="language-values-and-types.html">Values and types</a>
+        <a class="guide-link" href="language-variables-constants-and-arrays.html">Variables, constants and arrays</a>
+        <a class="guide-link" href="language-operators.html">Operators</a>
+        <a class="guide-link" href="language-statements.html">Statements</a>
+        <a class="guide-link" href="language-procedures.html">Procedures</a>
+        <a class="guide-link" href="language-classes-and-objects.html">Classes and objects</a>
+        <a class="guide-link" href="language-error-handling.html">Error handling</a>
+        <a class="guide-link" href="language-built-in-functions.html">Built-in functions</a>
+        <a class="guide-link" href="language-differences-from-visual-basic.html">Differences from Visual Basic</a>
+        <a class="guide-link" href="language-run-time-error-numbers.html">Run-time error numbers</a>
+        <a class="guide-link" href="forms.html">Forms</a>
+      </nav>
+    </aside>
+    <main class="guide-main">
+      <article class="guide-article">
+<h1 id="values-and-types">Values and types</h1>
+<h2 id="the-types">The types</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Type</th>
+<th>Holds</th>
+<th>Starts as</th>
+<th>When a value is assigned</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>Byte</code></td>
+<td>whole numbers 0 to 255</td>
+<td>0</td>
+<td>rounded to a whole number; outside the range is error 6</td>
+</tr>
+<tr>
+<td><code>Integer</code></td>
+<td>whole numbers -32768 to 32767</td>
+<td>0</td>
+<td>rounded; outside the range is error 6</td>
+</tr>
+<tr>
+<td><code>Long</code></td>
+<td>whole numbers -2147483648 to 2147483647</td>
+<td>0</td>
+<td>rounded; outside the range is error 6</td>
+</tr>
+<tr>
+<td><code>Single</code></td>
+<td>numbers, 7 significant digits</td>
+<td>0</td>
+<td>rounded to 7 significant decimal digits</td>
+</tr>
+<tr>
+<td><code>Double</code></td>
+<td>numbers, about 15 significant digits</td>
+<td>0</td>
+<td>kept as it is</td>
+</tr>
+<tr>
+<td><code>Currency</code></td>
+<td>numbers with 4 decimals</td>
+<td>0</td>
+<td>rounded to 4 decimals</td>
+</tr>
+<tr>
+<td><code>Boolean</code></td>
+<td><code>True</code> or <code>False</code></td>
+<td><code>False</code></td>
+<td>zero becomes <code>False</code>, any other number <code>True</code></td>
+</tr>
+<tr>
+<td><code>String</code></td>
+<td>text of any length</td>
+<td><code>&quot;&quot;</code></td>
+<td>converted to text as <code>CStr</code> does</td>
+</tr>
+<tr>
+<td><code>Date</code></td>
+<td>a date and time of day</td>
+<td>30 December 1899, midnight</td>
+<td>converted as <code>CDate</code> does</td>
+</tr>
+<tr>
+<td><code>Object</code></td>
+<td>a reference to any object, or <code>Nothing</code></td>
+<td><code>Nothing</code></td>
+<td>must be an object, assigned with <code>Set</code></td>
+</tr>
+<tr>
+<td><code>Variant</code>, or no type</td>
+<td>any of the above, an array, <code>Empty</code> or <code>Null</code></td>
+<td><code>Empty</code></td>
+<td>kept as it is</td>
+</tr>
+<tr>
+<td>a class, an interface or a type the host provides</td>
+<td>a reference to an object of that kind, or <code>Nothing</code></td>
+<td><code>Nothing</code></td>
+<td>must be such an object, assigned with <code>Set</code></td>
+</tr>
+<tr>
+<td>an <code>Enum</code></td>
+<td>a <code>Long</code></td>
+<td>0</td>
+<td>as <code>Long</code></td>
+</tr>
+</tbody></table></div>
+<p>Rounding to a whole number, here and everywhere else except <code>Format</code>, goes to the nearest; a value exactly half way goes to the even neighbour: 2.5 becomes 2 and 3.5 becomes 4.</p>
+<p>A value that cannot be converted to the type of the variable is error 13 (Type mismatch).</p>
+<pre><code class="language-vb">Dim count As Integer, price As Currency, name As String, done As Boolean
+count = 2.5
+price = 1.23456
+name = 42
+done = 7
+Debug.Print count; &quot; &quot;; price; &quot; &quot;; name &amp; &quot;!&quot;; &quot; &quot;; done
+count = &quot;12&quot;            &#39; text that is a number converts
+Debug.Print count + 1
+count = 40000           &#39; too big for an Integer
+</code></pre>
+<pre><code class="language-text">2 1.2346 42! True
+13
+Error 6 at line 9: Overflow
+</code></pre>
+<p><strong>Numbers are not tracked by type while a calculation runs.</strong> All arithmetic is done in double precision; the declared type only applies when a value is stored in a variable. This differs from Visual Basic in three ways you can observe:</p>
+<ul>
+<li><code>32767 + 1</code> is 32768, not an overflow. The overflow happens only if the result is assigned to an <code>Integer</code>.</li>
+<li><code>TypeName</code> and <code>VarType</code> of a number look at the value, not at where it came from: a whole number in Integer range is <code>Integer</code>, a larger whole number in Long range is <code>Long</code>, anything else is <code>Double</code>. They never answer <code>Byte</code>, <code>Single</code> or <code>Currency</code>.</li>
+<li><code>Single</code> keeps 7 decimal digits rather than binary single precision, and <code>Currency</code> is a rounded double rather than an exact decimal.</li>
+</ul>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Example</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>32767 + 1</code></td>
+<td><code>32768</code></td>
+</tr>
+<tr>
+<td><code>TypeName(5)</code></td>
+<td><code>Integer</code></td>
+</tr>
+<tr>
+<td><code>TypeName(CLng(5))</code></td>
+<td><code>Integer</code></td>
+</tr>
+<tr>
+<td><code>TypeName(70000)</code></td>
+<td><code>Long</code></td>
+</tr>
+<tr>
+<td><code>TypeName(2.5)</code></td>
+<td><code>Double</code></td>
+</tr>
+<tr>
+<td><code>TypeName(CCur(2.5))</code></td>
+<td><code>Double</code></td>
+</tr>
+<tr>
+<td><code>CSng(1 / 3)</code></td>
+<td><code>0.3333333</code></td>
+</tr>
+<tr>
+<td><code>CSng(123456789)</code></td>
+<td><code>123456800</code></td>
+</tr>
+</tbody></table></div>
+<h2 id="literals">Literals</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Kind</th>
+<th>Written</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Number</td>
+<td><code>123</code> <code>1.5</code> <code>.5</code> <code>1E3</code> <code>1.5E-3</code></td>
+<td></td>
+</tr>
+<tr>
+<td>Hexadecimal, octal</td>
+<td><code>&amp;HFF</code> <code>&amp;O17</code></td>
+<td><code>&amp;H8000</code> to <code>&amp;HFFFF</code> are negative, as 16-bit values are in Visual Basic; add a trailing <code>&amp;</code> for the positive value</td>
+</tr>
+<tr>
+<td>Text</td>
+<td><code>&quot;text&quot;</code></td>
+<td>a quotation mark inside is written twice: <code>&quot;say &quot;&quot;hi&quot;&quot;&quot;</code></td>
+</tr>
+<tr>
+<td>Date</td>
+<td><code>#2026-12-14#</code> <code>#12/14/2026#</code> <code>#12/14/2026 3:30:00 PM#</code> <code>#15:30#</code></td>
+<td>month first, or year-month-day; never day first</td>
+</tr>
+<tr>
+<td>Boolean</td>
+<td><code>True</code> <code>False</code></td>
+<td></td>
+</tr>
+<tr>
+<td>Other</td>
+<td><code>Nothing</code> <code>Empty</code> <code>Null</code></td>
+<td></td>
+</tr>
+</tbody></table></div>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Example</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>&amp;HFF</code></td>
+<td><code>255</code></td>
+</tr>
+<tr>
+<td><code>&amp;O17</code></td>
+<td><code>15</code></td>
+</tr>
+<tr>
+<td><code>&amp;HFFFF</code></td>
+<td><code>-1</code></td>
+</tr>
+<tr>
+<td><code>&amp;HFFFF&amp;</code></td>
+<td><code>65535</code></td>
+</tr>
+<tr>
+<td><code>1.5E-3</code></td>
+<td><code>0.0015</code></td>
+</tr>
+<tr>
+<td><code>&quot;say &quot;&quot;hi&quot;&quot;&quot;</code></td>
+<td><code>say &quot;hi&quot;</code></td>
+</tr>
+<tr>
+<td><code>#2026-12-14#</code></td>
+<td><code>12/14/2026</code></td>
+</tr>
+<tr>
+<td><code>#December 14, 2026 3:30 PM#</code></td>
+<td><code>12/14/2026 3:30:00 PM</code></td>
+</tr>
+<tr>
+<td><code>#15:30#</code></td>
+<td><code>3:30:00 PM</code></td>
+</tr>
+</tbody></table></div>
+<h2 id="how-values-convert">How values convert</h2>
+<p>Conversions happen by themselves when a value is assigned to a typed variable, passed to a typed parameter, or used by an operator. The functions <code>CStr</code>, <code>CLng</code>, <code>CDbl</code>, <code>CDate</code>, <code>CBool</code> and the others do the same on request.</p>
+<p><strong>Text to number.</strong> The text may have spaces around it, a sign, digits with a decimal point, an exponent, or be an <code>&amp;H</code> or <code>&amp;O</code> number. Anything else, the empty string included, is error 13. There are no thousands separators or currency signs. (<code>Val</code> is the forgiving alternative: it reads as much as looks like a number and never fails.)</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Example</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>CDbl(&quot; 42 &quot;)</code></td>
+<td><code>42</code></td>
+</tr>
+<tr>
+<td><code>CDbl(&quot;-.5e1&quot;)</code></td>
+<td><code>-5</code></td>
+</tr>
+<tr>
+<td><code>CLng(&quot;&amp;H10&quot;)</code></td>
+<td><code>16</code></td>
+</tr>
+<tr>
+<td><code>CLng(&quot;12.5&quot;)</code></td>
+<td><code>12</code></td>
+</tr>
+<tr>
+<td><code>CDbl(&quot;&quot;)</code></td>
+<td>error 13</td>
+</tr>
+<tr>
+<td><code>CDbl(&quot;1,000&quot;)</code></td>
+<td>error 13</td>
+</tr>
+<tr>
+<td><code>CDbl(&quot;12 apples&quot;)</code></td>
+<td>error 13</td>
+</tr>
+<tr>
+<td><code>Val(&quot;12 apples&quot;)</code></td>
+<td><code>12</code></td>
+</tr>
+</tbody></table></div>
+<p><strong>Number to text.</strong> Whole numbers are written in full up to 15 digits. Other numbers are written with up to 15 significant digits and no trailing zeros. Very large and very small numbers use the form <code>1E+20</code>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Example</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>CStr(0.5)</code></td>
+<td><code>0.5</code></td>
+</tr>
+<tr>
+<td><code>CStr(100000)</code></td>
+<td><code>100000</code></td>
+</tr>
+<tr>
+<td><code>0.1 + 0.2</code></td>
+<td><code>0.3</code></td>
+</tr>
+<tr>
+<td><code>1 / 3</code></td>
+<td><code>0.333333333333333</code></td>
+</tr>
+<tr>
+<td><code>123456789012345</code></td>
+<td><code>123456789012345</code></td>
+</tr>
+<tr>
+<td><code>1234567890123456</code></td>
+<td><code>1.23456789012346E+15</code></td>
+</tr>
+<tr>
+<td><code>1E+20</code></td>
+<td><code>1E+20</code></td>
+</tr>
+<tr>
+<td><code>0.00001</code></td>
+<td><code>0.00001</code></td>
+</tr>
+<tr>
+<td><code>0.000001</code></td>
+<td><code>1E-06</code></td>
+</tr>
+</tbody></table></div>
+<p><strong>Booleans.</strong> <code>True</code> is -1 as a number and <code>False</code> is 0. As text they are <code>True</code> and <code>False</code>. Text converts to Boolean if it is <code>&quot;True&quot;</code>, <code>&quot;False&quot;</code> (in any case) or a number.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Example</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>True + 0</code></td>
+<td><code>-1</code></td>
+</tr>
+<tr>
+<td><code>CInt(False)</code></td>
+<td><code>0</code></td>
+</tr>
+<tr>
+<td><code>CBool(2)</code></td>
+<td><code>True</code></td>
+</tr>
+<tr>
+<td><code>CBool(&quot;false&quot;)</code></td>
+<td><code>False</code></td>
+</tr>
+<tr>
+<td><code>CBool(&quot;0&quot;)</code></td>
+<td><code>False</code></td>
+</tr>
+<tr>
+<td><code>CBool(&quot;yes&quot;)</code></td>
+<td>error 13</td>
+</tr>
+<tr>
+<td><code>&quot;It is &quot; &amp; True</code></td>
+<td><code>It is True</code></td>
+</tr>
+</tbody></table></div>
+<p><strong>Dates.</strong> A date is held as a number of days since 30 December 1899, with the time of day as the fraction, in local time. A date plus a number is a date; a date minus a date is a number of days.</p>
+<p>A date is shown as <code>m/d/yyyy</code>, followed by <code>h:mm:ss AM</code> or <code>PM</code> when the time is not midnight. When the date part is zero only the time is shown. Use <code>Format</code> for any other layout.</p>
+<p>Text converts to a date when it is written month first (<code>12/14/2026</code>), year first (<code>2026-12-14</code>, also with <code>T</code> before the time) or with a month name, optionally with a time. A two-digit year from 00 to 29 means 20xx, from 30 to 99 means 19xx. Day-first dates such as <code>14/12/2026</code> are not accepted. Dates run from the year 100 to 9999.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Example</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>#2026-12-14# + 1</code></td>
+<td><code>12/15/2026</code></td>
+</tr>
+<tr>
+<td><code>#2026-12-14# + 0.5</code></td>
+<td><code>12/14/2026 12:00:00 PM</code></td>
+</tr>
+<tr>
+<td><code>#2026-12-25# - #2026-12-14#</code></td>
+<td><code>11</code></td>
+</tr>
+<tr>
+<td><code>CDate(&quot;2026-12-14 08:05&quot;)</code></td>
+<td><code>12/14/2026 8:05:00 AM</code></td>
+</tr>
+<tr>
+<td><code>CDate(&quot;14 Dec 2026&quot;)</code></td>
+<td><code>12/14/2026</code></td>
+</tr>
+<tr>
+<td><code>CDate(&quot;1/2/29&quot;)</code></td>
+<td><code>1/2/2029</code></td>
+</tr>
+<tr>
+<td><code>CDate(&quot;1/2/30&quot;)</code></td>
+<td><code>1/2/1930</code></td>
+</tr>
+<tr>
+<td><code>CDate(&quot;14/12/2026&quot;)</code></td>
+<td>error 13</td>
+</tr>
+<tr>
+<td><code>CDbl(#1/1/1900#)</code></td>
+<td><code>2</code></td>
+</tr>
+<tr>
+<td><code>CDate(0.75)</code></td>
+<td><code>6:00:00 PM</code></td>
+</tr>
+<tr>
+<td><code>Format(#2026-12-14#, &quot;d mmmm yyyy&quot;)</code></td>
+<td><code>14 December 2026</code></td>
+</tr>
+</tbody></table></div>
+<h2 id="empty-null-and-nothing">Empty, Null and Nothing</h2>
+<ul>
+<li><strong><code>Empty</code></strong> is what a Variant holds before anything is assigned to it. It acts as 0 where a number is needed and as <code>&quot;&quot;</code> where text is needed. Test for it with <code>IsEmpty</code>.</li>
+<li><strong><code>Null</code></strong> means &quot;no valid value&quot;. It passes through arithmetic and comparisons: anything plus <code>Null</code> is <code>Null</code>, and <code>Null = Null</code> is <code>Null</code>, not <code>True</code>. A <code>Null</code> condition counts as false. <code>&amp;</code> treats <code>Null</code> as <code>&quot;&quot;</code>. Assigning <code>Null</code> to a typed variable, or passing it to a built-in function that needs a value, is error 94 (Invalid use of Null). Test for it with <code>IsNull</code>.</li>
+<li><strong><code>Nothing</code></strong> is the object reference that refers to no object. Test for it with <code>Is Nothing</code>.</li>
+</ul>
+<pre><code class="language-vb">Dim v, answer
+Debug.Print IsEmpty(v); &quot; &quot;; v + 1; &quot; [&quot;; v &amp; &quot;&quot;; &quot;]&quot;
+answer = Null
+Debug.Print IsNull(answer + 1); &quot; &quot;; IsNull(answer = Null); &quot; [&quot;; answer &amp; &quot;&quot;; &quot;]&quot;
+If answer = Null Then Debug.Print &quot;equal&quot; Else Debug.Print &quot;not equal, not even to itself&quot;
+Dim n As Long
+n = answer
+</code></pre>
+<pre><code class="language-text">True 1 []
+True True []
+not equal, not even to itself
+Error 94 at line 7: Invalid use of Null
+</code></pre>
+<p>Differs from Visual Basic: <code>Len(Null)</code>, <code>UCase(Null)</code> and the like are error 94 here; Visual Basic returns <code>Null</code>. The exceptions are listed with the <a href="language-built-in-functions.html">built-in functions</a>.</p>
+<h2 id="object-references-and-set">Object references and Set</h2>
+<p>Variables that hold objects are assigned with <code>Set</code>. Two variables can refer to the same object; <code>Is</code> tells whether they do.</p>
+<pre><code class="language-vb">Dim a As Collection, b As Object
+Set a = New Collection
+Set b = a                   &#39; the same object, not a copy
+b.Add &quot;one&quot;
+Debug.Print a.Count; &quot; &quot;; a Is b; &quot; &quot;; TypeName(b)
+Set b = Nothing
+Debug.Print b Is Nothing; &quot; &quot;; a Is Nothing
+Debug.Print b.Count         &#39; b refers to no object
+</code></pre>
+<pre><code class="language-text">1 True Collection
+True False
+Error 91 at line 8: Object variable not set
+</code></pre>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Mistake</th>
+<th>Error</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>a = New Collection</code> (object without <code>Set</code>)</td>
+<td>13 Type mismatch</td>
+</tr>
+<tr>
+<td><code>Set v = 5</code> (<code>Set</code> with something that is not an object)</td>
+<td>424 Object required</td>
+</tr>
+<tr>
+<td><code>Set n = ...</code> where <code>n</code> is declared <code>As Long</code>, <code>As String</code> and so on</td>
+<td>compile error</td>
+</tr>
+<tr>
+<td>using a member of <code>Nothing</code></td>
+<td>91 Object variable not set</td>
+</tr>
+<tr>
+<td>using a member of a number or a text</td>
+<td>424 Object required</td>
+</tr>
+<tr>
+<td>using an object where a plain value is needed (<code>Debug.Print a</code>)</td>
+<td>438 Object doesn&#39;t support this property or method</td>
+</tr>
+</tbody></table></div>
+
+      </article>
+      <nav class="guide-pager">
+        <a class="guide-previous" href="language-program-structure.html">&larr; Program structure</a>
+        <a class="guide-next" href="language-variables-constants-and-arrays.html">Next: Variables, constants and arrays &rarr;</a>
+      </nav>
+    </main>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container site-footer-row">
+      <span>BasicScript is free software under the MIT license.</span>
+      <nav>
+        <a href="../guide/getting-started.html">Guide</a>
+        <a href="../reference/language.html">Reference</a>
+        <a href="../samples/index.html">Samples</a>
+        <a href="https://github.com/mchiver/basic-script">Repository</a>
+      </nav>
+    </div>
+  </footer>
+
+  <div class="lightbox" id="lightbox" hidden><img alt=""><button type="button" class="lightbox-close" title="close">&times;</button></div>
+</body>
+</html>

@@ -1,7 +1,7 @@
 'use strict';
 
 /*
- * Proves the examples of docs/language.md that need only the engine. The document and this
+ * Proves the examples of docs/reference/language.md that need only the engine. The document and this
  * test cannot drift apart: the programs, their expected output, the example tables and the
  * error table are all read from the document (tests/helpers/docs.js describes the conventions).
  */
@@ -13,29 +13,29 @@ const { BasicScript, runProgram, evaluate, errorText, refusal } = require('./hel
 
 const text = docs.read();
 
-test('docs/language.md: every code block follows one of the conventions', function () {
+test('docs/reference/language.md: every code block follows one of the conventions', function () {
   assert.deepEqual(docs.strays(text).map(function (b) { return 'line ' + b.line + ': ' + b.info; }), []);
 });
 
 const programs = docs.examples('run', text);
 
-test('docs/language.md has runnable examples', function () {
+test('docs/reference/language.md has runnable examples', function () {
   assert.ok(programs.length >= 40, 'only ' + programs.length + ' runnable examples found');
 });
 
 programs.forEach(function (example) {
-  test('docs/language.md, line ' + example.line + ': the example prints what the document says', async function () {
+  test('docs/reference/language.md, line ' + example.line + ': the example prints what the document says', async function () {
     assert.equal(await runProgram(example.files, example.order), example.expected);
   });
 });
 
-test('docs/language.md: a runnable example that changes no longer matches its stated output', async function () {
+test('docs/reference/language.md: a runnable example that changes no longer matches its stated output', async function () {
   const example = programs.find(function (p) { return p.order.length === 1 && /Debug\.Print/.test(p.files[p.order[0]]); });
   const changed = example.files[example.order[0]] + '\nDebug.Print "one more line"\n';
   assert.notEqual(await runProgram({ 'Example.bas': changed }), example.expected);
 });
 
-test('docs/language.md: the fragments are accepted by the compiler', function () {
+test('docs/reference/language.md: the fragments are accepted by the compiler', function () {
   const refused = [];
   docs.fragments(text).forEach(function (block) {
     const errors = refusal(block.body);
@@ -46,7 +46,7 @@ test('docs/language.md: the fragments are accepted by the compiler', function ()
 
 const rows = docs.tableExamples(text);
 
-test('docs/language.md: every row of the example tables gives the stated result', async function () {
+test('docs/reference/language.md: every row of the example tables gives the stated result', async function () {
   assert.ok(rows.length >= 100, 'only ' + rows.length + ' table examples found');
   const wrong = [];
   for (const row of rows) {
@@ -60,7 +60,7 @@ test('docs/language.md: every row of the example tables gives the stated result'
   assert.deepEqual(wrong, []);
 });
 
-test('docs/language.md: the built-in function tables cover every built-in function, each with an example', function () {
+test('docs/reference/language.md: the built-in function tables cover every built-in function, each with an example', function () {
   const chapter = docs.section('Built-in functions', text);
   const listed = new Set();       // names in the first column of the chapter's tables
   const shown = new Set();        // names used in an Example cell anywhere in the document
@@ -88,7 +88,7 @@ test('docs/language.md: the built-in function tables cover every built-in functi
   assert.deepEqual(Array.from(listed).filter(function (n) { return !known.has(n); }), [], 'listed as built-in functions but not in the engine');
 });
 
-test('docs/language.md: every built-in constant is listed with its value', async function () {
+test('docs/reference/language.md: every built-in constant is listed with its value', async function () {
   const chapter = docs.section('Built-in functions', text);
   const wrong = [];
   const listed = new Map();
@@ -121,7 +121,7 @@ test('docs/language.md: every built-in constant is listed with its value', async
   assert.deepEqual(wrong, []);
 });
 
-test('docs/language.md: the error table gives each number the text the engine gives it', async function () {
+test('docs/reference/language.md: the error table gives each number the text the engine gives it', async function () {
   const errors = docs.errorRows(text);
   assert.ok(errors.length >= 20, 'only ' + errors.length + ' rows found');
   const wrong = [];
@@ -132,7 +132,7 @@ test('docs/language.md: the error table gives each number the text the engine gi
   assert.deepEqual(wrong, []);
 });
 
-test('docs/language.md: what the "not supported" tables show is refused, with the stated message', async function () {
+test('docs/reference/language.md: what the "not supported" tables show is refused, with the stated message', async function () {
   const refused = docs.refusedRows(text);
   assert.ok(refused.length >= 20, 'only ' + refused.length + ' rows found');
   const wrong = [];
@@ -145,12 +145,12 @@ test('docs/language.md: what the "not supported" tables show is refused, with th
   assert.deepEqual(wrong, []);
 });
 
-test('docs/language.md: the list of reserved words is the engine\'s', function () {
+test('docs/reference/language.md: the list of reserved words is the engine\'s', function () {
   const listed = docs.spans(docs.section('Reserved words', text).split('\n').find(function (line) { return /^`And`|^`AddressOf`/.test(line); }) || '');
   assert.deepEqual(listed, BasicScript.keywords.slice());
 });
 
-test('docs/language.md: the links of the table of contents lead somewhere', function () {
+test('docs/reference/language.md: the links of the table of contents lead somewhere', function () {
   const anchors = docs.anchors(text);
   assert.deepEqual(anchors.filter(function (a, i) { return anchors.indexOf(a) !== i; }), [], 'two headings with the same anchor');
   assert.ok(docs.internalLinks(text).length >= 14);

@@ -8,4 +8,4 @@ A web page of a bicycle hire. The heading and the list of bookings are the page'
 
 It has no `expected.txt`: it is looked at, not compared.
 
-**Read more:** "Turning forms on" and "Forms on screen" in `docs/forms.md`.
+**Read more:** "Turning forms on" and "Forms on screen" in `docs/reference/forms.md`.

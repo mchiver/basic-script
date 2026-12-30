@@ -1,0 +1,1511 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Built-in functions - BasicScript</title>
+  <meta name="description" content="BasicScript: Built-in functions.">
+  <link rel="icon" href="../images/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../css/bootstrap.min.css">
+  <link rel="stylesheet" href="../css/site.css">
+  <script src="../js/site.js"></script>
+</head>
+<body class="guide-page">
+
+  <header class="site-header">
+    <div class="container site-header-row">
+      <a class="brand" href="../index.html"><img class="brand-mark" src="../images/mark.svg" alt="">BasicScript</a>
+      <nav class="site-nav">
+        <a href="../guide/getting-started.html">Guide</a>
+        <a href="../reference/language.html" class="active">Reference</a>
+        <a href="../samples/index.html">Samples</a>
+        <a href="https://github.com/mchiver/basic-script">GitHub</a>
+        <button class="theme-toggle" type="button" data-theme-toggle title="light or dark"><span class="theme-sun" aria-hidden="true">&#9728;</span><span class="theme-moon" aria-hidden="true">&#9790;</span><span class="visually-hidden">Toggle the theme</span></button>
+      </nav>
+    </div>
+  </header>
+
+  <div class="container guide-layout">
+    <aside class="guide-side">
+      <div class="guide-side-title">The reference</div>
+      <nav class="guide-nav">
+        <a class="guide-link" href="language.html">The language</a>
+        <a class="guide-link" href="language-how-to-read-this-reference.html">How to read this reference</a>
+        <a class="guide-link" href="language-a-five-minute-tour.html">A five-minute tour</a>
+        <a class="guide-link" href="language-program-structure.html">Program structure</a>
+        <a class="guide-link" href="language-values-and-types.html">Values and types</a>
+        <a class="guide-link" href="language-variables-constants-and-arrays.html">Variables, constants and arrays</a>
+        <a class="guide-link" href="language-operators.html">Operators</a>
+        <a class="guide-link" href="language-statements.html">Statements</a>
+        <a class="guide-link" href="language-procedures.html">Procedures</a>
+        <a class="guide-link" href="language-classes-and-objects.html">Classes and objects</a>
+        <a class="guide-link" href="language-error-handling.html">Error handling</a>
+        <a class="guide-link active" href="language-built-in-functions.html">Built-in functions</a>
+        <a class="guide-link" href="language-differences-from-visual-basic.html">Differences from Visual Basic</a>
+        <a class="guide-link" href="language-run-time-error-numbers.html">Run-time error numbers</a>
+        <a class="guide-link" href="forms.html">Forms</a>
+      </nav>
+    </aside>
+    <main class="guide-main">
+      <article class="guide-article">
+<h1 id="built-in-functions">Built-in functions</h1>
+<p>All names ignore case. A type character may follow the name (<code>Left$</code>, <code>Chr$</code>) and changes nothing. A procedure of your own with the same name takes the place of the built-in one.</p>
+<p>Unless a row says otherwise:</p>
+<ul>
+<li>arguments are converted as needed (<code>Len(123)</code> is 3; <code>Sqr(&quot;16&quot;)</code> is 4), and an argument that cannot be converted is error 13;</li>
+<li>a <code>Null</code> argument is error 94 (Visual Basic returns <code>Null</code> from many of these);</li>
+<li>an argument out of range is error 5;</li>
+<li>optional arguments are shown in brackets, and only <code>MsgBox</code> and <code>InputBox</code> take named arguments.</li>
+</ul>
+<p>Functions from Visual Basic 6 that Visual Basic 5 lacks are included: <code>Replace</code>, <code>Split</code>, <code>Join</code>, <code>InStrRev</code>, <code>StrReverse</code>, <code>Round</code>, <code>MonthName</code>, <code>WeekdayName</code>.</p>
+<h2 id="text">Text</h2>
+<p>Positions in text count from 1. Functions with a <code>compare</code> argument take <code>vbBinaryCompare</code> (case matters) or <code>vbTextCompare</code> (case ignored); without it they follow the file&#39;s <code>Option Compare</code>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Gives</th>
+<th>Example</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>Len(text)</code></td>
+<td>The number of characters.</td>
+<td><code>Len(&quot;hello&quot;)</code></td>
+<td><code>5</code></td>
+</tr>
+<tr>
+<td><code>Left(text, n)</code></td>
+<td>The first <code>n</code> characters.</td>
+<td><code>Left(&quot;hello&quot;, 2)</code></td>
+<td><code>he</code></td>
+</tr>
+<tr>
+<td><code>Right(text, n)</code></td>
+<td>The last <code>n</code> characters.</td>
+<td><code>Right(&quot;hello&quot;, 3)</code></td>
+<td><code>llo</code></td>
+</tr>
+<tr>
+<td><code>Mid(text, start [, length])</code></td>
+<td>The part from position <code>start</code>, to the end or <code>length</code> characters long. <code>start</code> below 1 is error 5. There is no <code>Mid</code> statement for replacing part of a text.</td>
+<td><code>Mid(&quot;hello&quot;, 2, 3)</code><br><code>Mid(&quot;hello&quot;, 4)</code></td>
+<td><code>ell</code><br><code>lo</code></td>
+</tr>
+<tr>
+<td><code>InStr([start,] text, find [, compare])</code></td>
+<td>The position of the first <code>find</code> in <code>text</code> at or after <code>start</code>; 0 if there is none. With <code>compare</code>, <code>start</code> must be given too.</td>
+<td><code>InStr(&quot;hello&quot;, &quot;l&quot;)</code><br><code>InStr(4, &quot;hello&quot;, &quot;l&quot;)</code><br><code>InStr(1, &quot;Hello&quot;, &quot;h&quot;, vbTextCompare)</code><br><code>InStr(&quot;hello&quot;, &quot;z&quot;)</code></td>
+<td><code>3</code><br><code>4</code><br><code>1</code><br><code>0</code></td>
+</tr>
+<tr>
+<td><code>InStrRev(text, find [, start [, compare]])</code></td>
+<td>The position of the last <code>find</code>, searching backwards from <code>start</code> (the end if left out); 0 if there is none.</td>
+<td><code>InStrRev(&quot;a/b/c&quot;, &quot;/&quot;)</code><br><code>InStrRev(&quot;a/b/c&quot;, &quot;/&quot;, 3)</code></td>
+<td><code>4</code><br><code>2</code></td>
+</tr>
+<tr>
+<td><code>UCase(text)</code></td>
+<td>In capitals.</td>
+<td><code>UCase(&quot;Hello&quot;)</code></td>
+<td><code>HELLO</code></td>
+</tr>
+<tr>
+<td><code>LCase(text)</code></td>
+<td>In small letters.</td>
+<td><code>LCase(&quot;Hello&quot;)</code></td>
+<td><code>hello</code></td>
+</tr>
+<tr>
+<td><code>Trim(text)</code></td>
+<td>Without spaces at either end. Only spaces are removed, not tabs or line breaks.</td>
+<td><code>&quot;[&quot; &amp; Trim(&quot;  a b  &quot;) &amp; &quot;]&quot;</code></td>
+<td><code>[a b]</code></td>
+</tr>
+<tr>
+<td><code>LTrim(text)</code></td>
+<td>Without spaces at the start.</td>
+<td><code>&quot;[&quot; &amp; LTrim(&quot;  a &quot;) &amp; &quot;]&quot;</code></td>
+<td><code>[a ]</code></td>
+</tr>
+<tr>
+<td><code>RTrim(text)</code></td>
+<td>Without spaces at the end.</td>
+<td><code>&quot;[&quot; &amp; RTrim(&quot; a  &quot;) &amp; &quot;]&quot;</code></td>
+<td><code>[ a]</code></td>
+</tr>
+<tr>
+<td><code>Space(n)</code></td>
+<td><code>n</code> spaces.</td>
+<td><code>&quot;[&quot; &amp; Space(3) &amp; &quot;]&quot;</code></td>
+<td><code>[   ]</code></td>
+</tr>
+<tr>
+<td><code>String(n, character)</code></td>
+<td>One character <code>n</code> times. The character is the first of a text, or a character code.</td>
+<td><code>String(3, &quot;x&quot;)</code><br><code>String(2, 65)</code></td>
+<td><code>xxx</code><br><code>AA</code></td>
+</tr>
+<tr>
+<td><code>Replace(text, find, replacement [, start [, count [, compare]]])</code></td>
+<td><code>text</code> with every <code>find</code> replaced, or the first <code>count</code> of them. With <code>start</code>, the result begins at that position of <code>text</code>.</td>
+<td><code>Replace(&quot;a-b-c&quot;, &quot;-&quot;, &quot;+&quot;)</code><br><code>Replace(&quot;a-b-c&quot;, &quot;-&quot;, &quot;+&quot;, 1, 1)</code><br><code>Replace(&quot;a-b-c&quot;, &quot;-&quot;, &quot;+&quot;, 3)</code></td>
+<td><code>a+b+c</code><br><code>a+b-c</code><br><code>b+c</code></td>
+</tr>
+<tr>
+<td><code>Split(text [, delimiter [, limit [, compare]]])</code></td>
+<td>An array, starting at 0, of the parts of <code>text</code> between delimiters (a space if left out). At most <code>limit</code> parts; the last takes the rest. <code>Split(&quot;&quot;)</code> is an empty array.</td>
+<td><code>Split(&quot;a,b,c&quot;, &quot;,&quot;)(1)</code><br><code>UBound(Split(&quot;a b c&quot;))</code><br><code>Split(&quot;a,b,c&quot;, &quot;,&quot;, 2)(1)</code><br><code>UBound(Split(&quot;&quot;))</code></td>
+<td><code>b</code><br><code>2</code><br><code>b,c</code><br><code>-1</code></td>
+</tr>
+<tr>
+<td><code>Join(array [, delimiter])</code></td>
+<td>The elements of an array as one text, with the delimiter (a space if left out) between them. <code>Null</code> elements count as <code>&quot;&quot;</code>.</td>
+<td><code>Join(Array(&quot;a&quot;, &quot;b&quot;, 3), &quot;-&quot;)</code><br><code>Join(Array(1, 2))</code></td>
+<td><code>a-b-3</code><br><code>1 2</code></td>
+</tr>
+<tr>
+<td><code>StrComp(a, b [, compare])</code></td>
+<td>-1 if <code>a</code> sorts before <code>b</code>, 0 if they are equal, 1 if after. <code>Null</code> if either is <code>Null</code>.</td>
+<td><code>StrComp(&quot;a&quot;, &quot;b&quot;)</code><br><code>StrComp(&quot;a&quot;, &quot;A&quot;, vbTextCompare)</code></td>
+<td><code>-1</code><br><code>0</code></td>
+</tr>
+<tr>
+<td><code>StrReverse(text)</code></td>
+<td>The characters in reverse order.</td>
+<td><code>StrReverse(&quot;abc&quot;)</code></td>
+<td><code>cba</code></td>
+</tr>
+<tr>
+<td><code>Asc(text)</code></td>
+<td>The character code of the first character. <code>&quot;&quot;</code> is error 5.</td>
+<td><code>Asc(&quot;A&quot;)</code></td>
+<td><code>65</code></td>
+</tr>
+<tr>
+<td><code>AscW(text)</code></td>
+<td>The same as <code>Asc</code>.</td>
+<td><code>AscW(&quot;é&quot;)</code></td>
+<td><code>233</code></td>
+</tr>
+<tr>
+<td><code>Chr(code)</code></td>
+<td>The character with that code, 0 to 65535.</td>
+<td><code>Chr(65)</code></td>
+<td><code>A</code></td>
+</tr>
+<tr>
+<td><code>ChrW(code)</code></td>
+<td>The same as <code>Chr</code>.</td>
+<td><code>ChrW(233)</code></td>
+<td><code>é</code></td>
+</tr>
+<tr>
+<td><code>Val(text)</code></td>
+<td>The number at the start of the text, ignoring spaces; 0 if there is none. Never fails on text. Reads <code>&amp;H</code> and <code>&amp;O</code> numbers.</td>
+<td><code>Val(&quot;12.5 kg&quot;)</code><br><code>Val(&quot; 1 234&quot;)</code><br><code>Val(&quot;abc&quot;)</code><br><code>Val(&quot;&amp;H1F&quot;)</code></td>
+<td><code>12.5</code><br><code>1234</code><br><code>0</code><br><code>31</code></td>
+</tr>
+<tr>
+<td><code>Str(number)</code></td>
+<td>The number as text, with a space in front unless it is negative.</td>
+<td><code>&quot;[&quot; &amp; Str(5) &amp; &quot;]&quot;</code><br><code>Str(-5)</code><br><code>&quot;[&quot; &amp; Str(0.5) &amp; &quot;]&quot;</code></td>
+<td><code>[ 5]</code><br><code>-5</code><br><code>[ 0.5]</code></td>
+</tr>
+<tr>
+<td><code>Hex(number)</code></td>
+<td>The whole number in hexadecimal. Negative numbers as 16-bit values, or 32-bit below -32768. <code>Null</code> gives <code>Null</code>.</td>
+<td><code>Hex(255)</code><br><code>Hex(-1)</code></td>
+<td><code>FF</code><br><code>FFFF</code></td>
+</tr>
+<tr>
+<td><code>Oct(number)</code></td>
+<td>The whole number in octal; otherwise as <code>Hex</code>.</td>
+<td><code>Oct(8)</code></td>
+<td><code>10</code></td>
+</tr>
+<tr>
+<td><code>Format(value [, pattern])</code></td>
+<td>The value as text, laid out by a pattern; see <a href="#format">Format</a>.</td>
+<td><code>Format(1234.5, &quot;#,##0.00&quot;)</code></td>
+<td><code>1,234.50</code></td>
+</tr>
+</tbody></table></div>
+<p>Differs from Visual Basic:</p>
+<ul>
+<li>Text is Unicode throughout. <code>Asc</code> and <code>Chr</code> work with Unicode character codes, as <code>AscW</code> and <code>ChrW</code> do; there is no ANSI code page, and no <code>LenB</code>, <code>AscB</code> or <code>StrConv</code>.</li>
+<li><code>Str</code> keeps the zero before a decimal point: <code>Str(0.5)</code> is <code>&quot; 0.5&quot;</code>, not <code>&quot; .5&quot;</code>.</li>
+<li><code>Split</code> gives an array of Variants, not of Strings.</li>
+</ul>
+<h2 id="format">Format</h2>
+<p><code>Format(value)</code> without a pattern is <code>CStr(value)</code>, except that <code>Format(Null)</code> is <code>&quot;&quot;</code>. The pattern decides how the value is read: a pattern with <code>0</code> or <code>#</code> is a number pattern; otherwise one with date letters is a date pattern.</p>
+<p><strong>Numbers</strong></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>In the pattern</th>
+<th>Means</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>0</code></td>
+<td>a digit, or 0 if there is none there</td>
+</tr>
+<tr>
+<td><code>#</code></td>
+<td>a digit, or nothing if there is none there</td>
+</tr>
+<tr>
+<td><code>.</code></td>
+<td>the decimal point</td>
+</tr>
+<tr>
+<td><code>,</code></td>
+<td>between digit places: thousands separators. Just before the decimal point or at the end: divide by 1000.</td>
+</tr>
+<tr>
+<td><code>%</code></td>
+<td>multiply by 100 and show the percent sign</td>
+</tr>
+<tr>
+<td><code>E+00</code> <code>E-00</code></td>
+<td>scientific notation</td>
+</tr>
+<tr>
+<td><code>&quot;text&quot;</code> or <code>\c</code></td>
+<td>literal text, or one literal character</td>
+</tr>
+<tr>
+<td><code>positive;negative;zero</code></td>
+<td>up to three patterns separated by semicolons</td>
+</tr>
+</tbody></table></div>
+<p>The number is rounded to the places shown, with halves <strong>away from zero</strong>. (<code>Round</code>, <code>CInt</code> and assignments round halves to the even neighbour.)</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Example</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>Format(1234.567, &quot;0.00&quot;)</code></td>
+<td><code>1234.57</code></td>
+</tr>
+<tr>
+<td><code>Format(1234.567, &quot;#,##0.0&quot;)</code></td>
+<td><code>1,234.6</code></td>
+</tr>
+<tr>
+<td><code>Format(5, &quot;000&quot;)</code></td>
+<td><code>005</code></td>
+</tr>
+<tr>
+<td><code>Format(0.5, &quot;#.##&quot;)</code></td>
+<td><code>.5</code></td>
+</tr>
+<tr>
+<td><code>Format(0.256, &quot;0.0%&quot;)</code></td>
+<td><code>25.6%</code></td>
+</tr>
+<tr>
+<td><code>Format(2.5, &quot;0&quot;)</code></td>
+<td><code>3</code></td>
+</tr>
+<tr>
+<td><code>Round(2.5)</code></td>
+<td><code>2</code></td>
+</tr>
+<tr>
+<td><code>Format(1234567, &quot;#,##0,&quot;)</code></td>
+<td><code>1,235</code></td>
+</tr>
+<tr>
+<td><code>Format(12345, &quot;0.00E+00&quot;)</code></td>
+<td><code>1.23E+04</code></td>
+</tr>
+<tr>
+<td><code>Format(7, &quot;0 &quot;&quot;km&quot;&quot;&quot;)</code></td>
+<td><code>7 km</code></td>
+</tr>
+<tr>
+<td><code>Format(-5, &quot;0.0;(0.0);zero&quot;)</code></td>
+<td><code>(5.0)</code></td>
+</tr>
+<tr>
+<td><code>Format(0, &quot;0.0;(0.0);zero&quot;)</code></td>
+<td><code>zero</code></td>
+</tr>
+<tr>
+<td><code>Format(&quot;12.5&quot;, &quot;0.00&quot;)</code></td>
+<td><code>12.50</code></td>
+</tr>
+<tr>
+<td><code>Format(&quot;abc&quot;, &quot;0.00&quot;)</code></td>
+<td><code>abc</code></td>
+</tr>
+</tbody></table></div>
+<p><strong>Dates and times</strong></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>In the pattern</th>
+<th>Means</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>d</code> <code>dd</code></td>
+<td>day of the month, without or with a leading zero</td>
+</tr>
+<tr>
+<td><code>ddd</code> <code>dddd</code></td>
+<td>name of the day, short or in full</td>
+</tr>
+<tr>
+<td><code>m</code> <code>mm</code></td>
+<td>month number; minutes when it follows <code>h</code> or comes before <code>s</code></td>
+</tr>
+<tr>
+<td><code>mmm</code> <code>mmmm</code></td>
+<td>name of the month, short or in full</td>
+</tr>
+<tr>
+<td><code>yy</code> <code>yyyy</code></td>
+<td>year, two or four digits</td>
+</tr>
+<tr>
+<td><code>h</code> <code>hh</code></td>
+<td>hour; 12-hour when the pattern has <code>AM/PM</code>, else 24-hour</td>
+</tr>
+<tr>
+<td><code>n</code> <code>nn</code></td>
+<td>minutes</td>
+</tr>
+<tr>
+<td><code>s</code> <code>ss</code></td>
+<td>seconds</td>
+</tr>
+<tr>
+<td><code>AM/PM</code> <code>am/pm</code> <code>A/P</code> <code>a/p</code></td>
+<td>morning or afternoon marker</td>
+</tr>
+<tr>
+<td><code>q</code> <code>y</code> <code>w</code> <code>ww</code></td>
+<td>quarter, day of the year, day of the week (Sunday is 1), week of the year</td>
+</tr>
+<tr>
+<td><code>&quot;text&quot;</code> or <code>\c</code></td>
+<td>literal text, or one literal character</td>
+</tr>
+</tbody></table></div>
+<p>Day and month names are always English.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Example</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>Format(Now, &quot;yyyy-mm-dd&quot;)</code></td>
+<td><code>2026-12-14</code></td>
+</tr>
+<tr>
+<td><code>Format(Now, &quot;yyyy-mm-dd hh:nn:ss&quot;)</code></td>
+<td><code>2026-12-14 15:30:45</code></td>
+</tr>
+<tr>
+<td><code>Format(Now, &quot;dddd, d mmmm yyyy&quot;)</code></td>
+<td><code>Monday, 14 December 2026</code></td>
+</tr>
+<tr>
+<td><code>Format(Now, &quot;d mmm yy&quot;)</code></td>
+<td><code>14 Dec 26</code></td>
+</tr>
+<tr>
+<td><code>Format(Now, &quot;h:nn AM/PM&quot;)</code></td>
+<td><code>3:30 PM</code></td>
+</tr>
+<tr>
+<td><code>Format(Now, &quot;hh:mm&quot;)</code></td>
+<td><code>15:30</code></td>
+</tr>
+<tr>
+<td><code>Format(Now, &quot;&quot;&quot;Week&quot;&quot; ww&quot;)</code></td>
+<td><code>Week 51</code></td>
+</tr>
+<tr>
+<td><code>Format(&quot;2026-12-25&quot;, &quot;dddd&quot;)</code></td>
+<td><code>Friday</code></td>
+</tr>
+</tbody></table></div>
+<p><strong>Named formats</strong></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Example</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>Format(1234.5, &quot;General Number&quot;)</code></td>
+<td><code>1234.5</code></td>
+</tr>
+<tr>
+<td><code>Format(1234.5, &quot;Fixed&quot;)</code></td>
+<td><code>1234.50</code></td>
+</tr>
+<tr>
+<td><code>Format(1234.567, &quot;Standard&quot;)</code></td>
+<td><code>1,234.57</code></td>
+</tr>
+<tr>
+<td><code>Format(0.256, &quot;Percent&quot;)</code></td>
+<td><code>25.60%</code></td>
+</tr>
+<tr>
+<td><code>Format(1234.5, &quot;Currency&quot;)</code></td>
+<td><code>$1,234.50</code></td>
+</tr>
+<tr>
+<td><code>Format(-1234.5, &quot;Currency&quot;)</code></td>
+<td><code>($1,234.50)</code></td>
+</tr>
+<tr>
+<td><code>Format(12345.678, &quot;Scientific&quot;)</code></td>
+<td><code>1.23E+04</code></td>
+</tr>
+<tr>
+<td><code>Format(1, &quot;Yes/No&quot;)</code></td>
+<td><code>Yes</code></td>
+</tr>
+<tr>
+<td><code>Format(0, &quot;True/False&quot;)</code></td>
+<td><code>False</code></td>
+</tr>
+<tr>
+<td><code>Format(1, &quot;On/Off&quot;)</code></td>
+<td><code>On</code></td>
+</tr>
+<tr>
+<td><code>Format(Now, &quot;General Date&quot;)</code></td>
+<td><code>12/14/2026 3:30:45 PM</code></td>
+</tr>
+<tr>
+<td><code>Format(Now, &quot;Long Date&quot;)</code></td>
+<td><code>Monday, December 14, 2026</code></td>
+</tr>
+<tr>
+<td><code>Format(Now, &quot;Medium Date&quot;)</code></td>
+<td><code>14-Dec-26</code></td>
+</tr>
+<tr>
+<td><code>Format(Now, &quot;Short Date&quot;)</code></td>
+<td><code>12/14/2026</code></td>
+</tr>
+<tr>
+<td><code>Format(Now, &quot;Long Time&quot;)</code></td>
+<td><code>3:30:45 PM</code></td>
+</tr>
+<tr>
+<td><code>Format(Now, &quot;Medium Time&quot;)</code></td>
+<td><code>03:30 PM</code></td>
+</tr>
+<tr>
+<td><code>Format(Now, &quot;Short Time&quot;)</code></td>
+<td><code>15:30</code></td>
+</tr>
+</tbody></table></div>
+<p><strong>Text</strong>: <code>&gt;</code> gives capitals, <code>&lt;</code> small letters; <code>@</code> is a character or a space, <code>&amp;</code> a character or nothing, filled from the right unless the pattern has <code>!</code>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Example</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>Format(&quot;abc&quot;, &quot;&gt;&quot;)</code></td>
+<td><code>ABC</code></td>
+</tr>
+<tr>
+<td><code>&quot;[&quot; &amp; Format(&quot;abc&quot;, &quot;@@@@@&quot;) &amp; &quot;]&quot;</code></td>
+<td><code>[  abc]</code></td>
+</tr>
+<tr>
+<td><code>&quot;[&quot; &amp; Format(&quot;abc&quot;, &quot;!@@@@@&quot;) &amp; &quot;]&quot;</code></td>
+<td><code>[abc  ]</code></td>
+</tr>
+</tbody></table></div>
+<p>Differs from Visual Basic: formats do not follow the regional settings of the computer. The decimal point is always <code>.</code>, the thousands separator <code>,</code>, the currency sign <code>$</code>, and dates are month first. There is no <code>FormatNumber</code>, <code>FormatCurrency</code>, <code>FormatPercent</code> or <code>FormatDateTime</code>.</p>
+<h2 id="numbers">Numbers</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Gives</th>
+<th>Example</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>Abs(n)</code></td>
+<td>The value without its sign.</td>
+<td><code>Abs(-3.5)</code></td>
+<td><code>3.5</code></td>
+</tr>
+<tr>
+<td><code>Sgn(n)</code></td>
+<td>-1, 0 or 1 for a negative, zero or positive number.</td>
+<td><code>Sgn(-2)</code></td>
+<td><code>-1</code></td>
+</tr>
+<tr>
+<td><code>Int(n)</code></td>
+<td>The nearest whole number below: rounds down.</td>
+<td><code>Int(2.7)</code><br><code>Int(-2.7)</code></td>
+<td><code>2</code><br><code>-3</code></td>
+</tr>
+<tr>
+<td><code>Fix(n)</code></td>
+<td>The whole part: rounds towards zero.</td>
+<td><code>Fix(2.7)</code><br><code>Fix(-2.7)</code></td>
+<td><code>2</code><br><code>-2</code></td>
+</tr>
+<tr>
+<td><code>Round(n [, digits])</code></td>
+<td>Rounded to that many decimals (0 if left out); a half goes to the even neighbour.</td>
+<td><code>Round(2.5)</code><br><code>Round(3.5)</code><br><code>Round(2.675, 2)</code><br><code>Round(1234.5678, 1)</code></td>
+<td><code>2</code><br><code>4</code><br><code>2.68</code><br><code>1234.6</code></td>
+</tr>
+<tr>
+<td><code>Sqr(n)</code></td>
+<td>The square root. A negative number is error 5.</td>
+<td><code>Sqr(16)</code></td>
+<td><code>4</code></td>
+</tr>
+<tr>
+<td><code>Exp(n)</code></td>
+<td>e to the power <code>n</code>.</td>
+<td><code>Exp(1)</code></td>
+<td><code>2.71828182845905</code></td>
+</tr>
+<tr>
+<td><code>Log(n)</code></td>
+<td>The natural logarithm. Zero or less is error 5.</td>
+<td><code>Log(10)</code><br><code>Log(100) / Log(10)</code></td>
+<td><code>2.30258509299405</code><br><code>2</code></td>
+</tr>
+<tr>
+<td><code>Sin(n)</code></td>
+<td>The sine of an angle in radians.</td>
+<td><code>Sin(0)</code></td>
+<td><code>0</code></td>
+</tr>
+<tr>
+<td><code>Cos(n)</code></td>
+<td>The cosine.</td>
+<td><code>Cos(0)</code></td>
+<td><code>1</code></td>
+</tr>
+<tr>
+<td><code>Tan(n)</code></td>
+<td>The tangent.</td>
+<td><code>Tan(0)</code></td>
+<td><code>0</code></td>
+</tr>
+<tr>
+<td><code>Atn(n)</code></td>
+<td>The arctangent, in radians.</td>
+<td><code>Atn(1) * 4</code></td>
+<td><code>3.14159265358979</code></td>
+</tr>
+<tr>
+<td><code>Rnd([n])</code></td>
+<td>A random number from 0 up to, but not including, 1. <code>Rnd(0)</code> repeats the last one; a negative <code>n</code> starts a sequence that depends on <code>n</code>.</td>
+<td><code>Rnd &lt; 1</code><br><code>Int(Rnd * 6) + 1</code></td>
+<td><code>True</code><br><code>5</code></td>
+</tr>
+<tr>
+<td><code>Randomize [seed]</code></td>
+<td>A statement: starts a new sequence for <code>Rnd</code>, from the seed or, without one, from the clock.</td>
+<td></td>
+<td></td>
+</tr>
+</tbody></table></div>
+<p><code>Rnd</code> gives the same sequence every time the program starts, as in Visual Basic. Call <code>Randomize</code> once, in <code>Sub Main</code>, for numbers that differ from run to run. After <code>Randomize</code> with the same seed the sequence repeats:</p>
+<pre><code class="language-vb">Dim first, second
+Randomize 42
+first = Rnd
+Randomize 42
+second = Rnd
+Debug.Print first = second; &quot; &quot;; first &gt;= 0 And first &lt; 1
+</code></pre>
+<pre><code class="language-text">True True
+</code></pre>
+<h2 id="conversion">Conversion</h2>
+<p>Each converts its argument as an assignment to a variable of that type would; see <a href="language-values-and-types.html#how-values-convert">How values convert</a>. A value that does not convert is error 13, one outside the range of the type error 6.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Gives</th>
+<th>Example</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>CBool(v)</code></td>
+<td><code>True</code> or <code>False</code>.</td>
+<td><code>CBool(2)</code><br><code>CBool(&quot;false&quot;)</code></td>
+<td><code>True</code><br><code>False</code></td>
+</tr>
+<tr>
+<td><code>CByte(v)</code></td>
+<td>A whole number, 0 to 255.</td>
+<td><code>CByte(200.4)</code><br><code>CByte(256)</code></td>
+<td><code>200</code><br>error 6</td>
+</tr>
+<tr>
+<td><code>CInt(v)</code></td>
+<td>A whole number in <code>Integer</code> range. Halves go to the even neighbour.</td>
+<td><code>CInt(2.5)</code><br><code>CInt(3.5)</code><br><code>CInt(&quot;12&quot;)</code><br><code>CInt(40000)</code></td>
+<td><code>2</code><br><code>4</code><br><code>12</code><br>error 6</td>
+</tr>
+<tr>
+<td><code>CLng(v)</code></td>
+<td>A whole number in <code>Long</code> range.</td>
+<td><code>CLng(&quot;42&quot;)</code><br><code>CLng(-2.5)</code></td>
+<td><code>42</code><br><code>-2</code></td>
+</tr>
+<tr>
+<td><code>CSng(v)</code></td>
+<td>A number with 7 significant digits.</td>
+<td><code>CSng(3.14159265358979)</code></td>
+<td><code>3.141593</code></td>
+</tr>
+<tr>
+<td><code>CDbl(v)</code></td>
+<td>A number.</td>
+<td><code>CDbl(&quot;1.5&quot;)</code></td>
+<td><code>1.5</code></td>
+</tr>
+<tr>
+<td><code>CCur(v)</code></td>
+<td>A number with 4 decimals.</td>
+<td><code>CCur(1.23456)</code></td>
+<td><code>1.2346</code></td>
+</tr>
+<tr>
+<td><code>CStr(v)</code></td>
+<td>Text.</td>
+<td><code>CStr(1.5)</code><br><code>CStr(True)</code><br><code>CStr(#2026-12-14#)</code></td>
+<td><code>1.5</code><br><code>True</code><br><code>12/14/2026</code></td>
+</tr>
+<tr>
+<td><code>CDate(v)</code></td>
+<td>A date.</td>
+<td><code>CDate(&quot;2026-12-14&quot;)</code><br><code>CDate(&quot;12/14/2026 3:30 PM&quot;)</code><br><code>CDate(46000.5)</code></td>
+<td><code>12/14/2026</code><br><code>12/14/2026 3:30:00 PM</code><br><code>12/9/2025 12:00:00 PM</code></td>
+</tr>
+<tr>
+<td><code>CVar(v)</code></td>
+<td>The value unchanged.</td>
+<td><code>CVar(&quot;a&quot;)</code></td>
+<td><code>a</code></td>
+</tr>
+</tbody></table></div>
+<p>There is no <code>CDec</code>, <code>CVErr</code> or <code>CVDate</code>.</p>
+<h2 id="inspection">Inspection</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Gives</th>
+<th>Example</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>IsNumeric(v)</code></td>
+<td><code>True</code> for a number, a Boolean, <code>Empty</code>, and text that converts to a number.</td>
+<td><code>IsNumeric(&quot;12.5&quot;)</code><br><code>IsNumeric(&quot;12 kg&quot;)</code><br><code>IsNumeric(&quot;&quot;)</code><br><code>IsNumeric(&quot;1,000&quot;)</code></td>
+<td><code>True</code><br><code>False</code><br><code>False</code><br><code>False</code></td>
+</tr>
+<tr>
+<td><code>IsDate(v)</code></td>
+<td><code>True</code> for a date, and text that converts to one.</td>
+<td><code>IsDate(&quot;2026-02-28&quot;)</code><br><code>IsDate(&quot;2026-02-30&quot;)</code><br><code>IsDate(&quot;hello&quot;)</code></td>
+<td><code>True</code><br><code>False</code><br><code>False</code></td>
+</tr>
+<tr>
+<td><code>IsEmpty(v)</code></td>
+<td><code>True</code> for a Variant that has never been assigned.</td>
+<td><code>IsEmpty(Empty)</code><br><code>IsEmpty(&quot;&quot;)</code></td>
+<td><code>True</code><br><code>False</code></td>
+</tr>
+<tr>
+<td><code>IsNull(v)</code></td>
+<td><code>True</code> for <code>Null</code>.</td>
+<td><code>IsNull(Null)</code><br><code>IsNull(Null + 1)</code></td>
+<td><code>True</code><br><code>True</code></td>
+</tr>
+<tr>
+<td><code>IsArray(v)</code></td>
+<td><code>True</code> for an array.</td>
+<td><code>IsArray(Array(1, 2))</code><br><code>IsArray(&quot;abc&quot;)</code></td>
+<td><code>True</code><br><code>False</code></td>
+</tr>
+<tr>
+<td><code>IsObject(v)</code></td>
+<td><code>True</code> for an object reference, <code>Nothing</code> included.</td>
+<td><code>IsObject(New Collection)</code><br><code>IsObject(Nothing)</code><br><code>IsObject(5)</code></td>
+<td><code>True</code><br><code>True</code><br><code>False</code></td>
+</tr>
+<tr>
+<td><code>IsMissing(parameter)</code></td>
+<td><code>True</code> for an optional parameter without type and default that was left out of the call. See <a href="language-procedures.html#optional-parameters">Optional parameters</a>.</td>
+<td><code>IsMissing(5)</code></td>
+<td><code>False</code></td>
+</tr>
+<tr>
+<td><code>TypeName(v)</code></td>
+<td>The name of the kind of value.</td>
+<td><code>TypeName(1)</code><br><code>TypeName(70000)</code><br><code>TypeName(1.5)</code><br><code>TypeName(&quot;a&quot;)</code><br><code>TypeName(True)</code><br><code>TypeName(Now)</code><br><code>TypeName(Empty)</code><br><code>TypeName(Null)</code><br><code>TypeName(Nothing)</code><br><code>TypeName(New Collection)</code><br><code>TypeName(Array(1))</code></td>
+<td><code>Integer</code><br><code>Long</code><br><code>Double</code><br><code>String</code><br><code>Boolean</code><br><code>Date</code><br><code>Empty</code><br><code>Null</code><br><code>Nothing</code><br><code>Collection</code><br><code>Variant()</code></td>
+</tr>
+<tr>
+<td><code>VarType(v)</code></td>
+<td>The same as a number; see the <a href="#constants"><code>VarType</code> constants</a>.</td>
+<td><code>VarType(1)</code><br><code>VarType(&quot;a&quot;)</code><br><code>VarType(Array(1)) = vbArray + vbVariant</code></td>
+<td><code>2</code><br><code>8</code><br><code>True</code></td>
+</tr>
+</tbody></table></div>
+<p>For numbers, <code>TypeName</code> and <code>VarType</code> answer <code>Integer</code>, <code>Long</code> or <code>Double</code> according to the value, whatever the declared type of the variable; see <a href="language-values-and-types.html#the-types">The types</a>. For objects, <code>TypeName</code> gives the name of the class, of the host&#39;s type, or of the <code>Page</code> or <code>Control</code> block. <code>IsNumeric</code> accepts exactly what converts by itself, so not <code>&quot;1,000&quot;</code> or <code>&quot;$5&quot;</code>. There is no <code>IsError</code>.</p>
+<h2 id="dates-and-times">Dates and times</h2>
+<p>The examples were run on Monday 14 December 2026 at 15:30:45.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Gives</th>
+<th>Example</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>Now</code></td>
+<td>The current date and time.</td>
+<td><code>Now</code></td>
+<td><code>12/14/2026 3:30:45 PM</code></td>
+</tr>
+<tr>
+<td><code>Date</code></td>
+<td>The current date.</td>
+<td><code>Date</code></td>
+<td><code>12/14/2026</code></td>
+</tr>
+<tr>
+<td><code>Time</code></td>
+<td>The current time of day.</td>
+<td><code>Time</code></td>
+<td><code>3:30:45 PM</code></td>
+</tr>
+<tr>
+<td><code>Timer</code></td>
+<td>Seconds since midnight, with fractions.</td>
+<td><code>Timer</code></td>
+<td><code>55845</code></td>
+</tr>
+<tr>
+<td><code>Year(d)</code></td>
+<td>The year.</td>
+<td><code>Year(Now)</code></td>
+<td><code>2026</code></td>
+</tr>
+<tr>
+<td><code>Month(d)</code></td>
+<td>The month, 1 to 12.</td>
+<td><code>Month(Now)</code></td>
+<td><code>12</code></td>
+</tr>
+<tr>
+<td><code>Day(d)</code></td>
+<td>The day of the month.</td>
+<td><code>Day(Now)</code></td>
+<td><code>14</code></td>
+</tr>
+<tr>
+<td><code>Hour(d)</code></td>
+<td>The hour, 0 to 23.</td>
+<td><code>Hour(Now)</code></td>
+<td><code>15</code></td>
+</tr>
+<tr>
+<td><code>Minute(d)</code></td>
+<td>The minute.</td>
+<td><code>Minute(Now)</code></td>
+<td><code>30</code></td>
+</tr>
+<tr>
+<td><code>Second(d)</code></td>
+<td>The second.</td>
+<td><code>Second(Now)</code></td>
+<td><code>45</code></td>
+</tr>
+<tr>
+<td><code>Weekday(d [, firstDay])</code></td>
+<td>The day of the week, 1 to 7, counting from Sunday or from <code>firstDay</code> (<code>vbMonday</code> and so on).</td>
+<td><code>Weekday(Now)</code><br><code>Weekday(Now, vbMonday)</code></td>
+<td><code>2</code><br><code>1</code></td>
+</tr>
+<tr>
+<td><code>DateSerial(year, month, day)</code></td>
+<td>The date. Months and days outside their range carry over. Years 0 to 29 mean 2000 to 2029, 30 to 99 mean 1930 to 1999.</td>
+<td><code>DateSerial(2026, 12, 25)</code><br><code>DateSerial(2026, 14, 1)</code><br><code>DateSerial(2026, 3, 0)</code></td>
+<td><code>12/25/2026</code><br><code>2/1/2027</code><br><code>2/28/2026</code></td>
+</tr>
+<tr>
+<td><code>TimeSerial(hour, minute, second)</code></td>
+<td>The time of day.</td>
+<td><code>TimeSerial(15, 30, 0)</code><br><code>TimeSerial(0, 90, 0)</code></td>
+<td><code>3:30:00 PM</code><br><code>1:30:00 AM</code></td>
+</tr>
+<tr>
+<td><code>DateValue(d)</code></td>
+<td>The date part.</td>
+<td><code>DateValue(&quot;December 14, 2026 3:30 PM&quot;)</code></td>
+<td><code>12/14/2026</code></td>
+</tr>
+<tr>
+<td><code>TimeValue(d)</code></td>
+<td>The time part.</td>
+<td><code>TimeValue(&quot;12/14/2026 3:30 PM&quot;)</code></td>
+<td><code>3:30:00 PM</code></td>
+</tr>
+<tr>
+<td><code>DateAdd(interval, n, d)</code></td>
+<td>The date <code>n</code> intervals later (earlier if negative). Adding months or years never runs past the end of a month.</td>
+<td><code>DateAdd(&quot;d&quot;, 30, #2026-12-14#)</code><br><code>DateAdd(&quot;m&quot;, 1, #2026-01-31#)</code><br><code>DateAdd(&quot;h&quot;, -16, #2026-12-14#)</code></td>
+<td><code>1/13/2027</code><br><code>2/28/2026</code><br><code>12/13/2026 8:00:00 AM</code></td>
+</tr>
+<tr>
+<td><code>DateDiff(interval, d1, d2 [, firstDay])</code></td>
+<td>How many interval boundaries lie between <code>d1</code> and <code>d2</code>; negative if <code>d2</code> is earlier. It counts boundaries crossed, not full intervals.</td>
+<td><code>DateDiff(&quot;d&quot;, #2026-12-14#, #2027-01-01#)</code><br><code>DateDiff(&quot;yyyy&quot;, #2026-12-31#, #2027-01-01#)</code><br><code>DateDiff(&quot;n&quot;, #8:00 AM#, #9:30 AM#)</code></td>
+<td><code>18</code><br><code>1</code><br><code>90</code></td>
+</tr>
+<tr>
+<td><code>DatePart(interval, d [, firstDay [, firstWeek]])</code></td>
+<td>One part of the date, as a number.</td>
+<td><code>DatePart(&quot;q&quot;, Now)</code><br><code>DatePart(&quot;y&quot;, Now)</code><br><code>DatePart(&quot;ww&quot;, Now)</code></td>
+<td><code>4</code><br><code>348</code><br><code>51</code></td>
+</tr>
+<tr>
+<td><code>MonthName(month [, abbreviate])</code></td>
+<td>The English name of a month.</td>
+<td><code>MonthName(12)</code><br><code>MonthName(12, True)</code></td>
+<td><code>December</code><br><code>Dec</code></td>
+</tr>
+<tr>
+<td><code>WeekdayName(day [, abbreviate [, firstDay]])</code></td>
+<td>The English name of a day of the week, day 1 being Sunday or <code>firstDay</code>.</td>
+<td><code>WeekdayName(2)</code><br><code>WeekdayName(1, True, vbMonday)</code></td>
+<td><code>Monday</code><br><code>Mon</code></td>
+</tr>
+</tbody></table></div>
+<p>The intervals of <code>DateAdd</code>, <code>DateDiff</code> and <code>DatePart</code>:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Interval</th>
+<th>Unit</th>
+<th>Interval</th>
+<th>Unit</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>&quot;yyyy&quot;</code></td>
+<td>year</td>
+<td><code>&quot;w&quot;</code></td>
+<td>weekday (for <code>DateAdd</code>: a day; for <code>DateDiff</code>: full weeks)</td>
+</tr>
+<tr>
+<td><code>&quot;q&quot;</code></td>
+<td>quarter</td>
+<td><code>&quot;ww&quot;</code></td>
+<td>week</td>
+</tr>
+<tr>
+<td><code>&quot;m&quot;</code></td>
+<td>month</td>
+<td><code>&quot;h&quot;</code></td>
+<td>hour</td>
+</tr>
+<tr>
+<td><code>&quot;y&quot;</code></td>
+<td>day of the year (for <code>DateAdd</code> and <code>DateDiff</code>: a day)</td>
+<td><code>&quot;n&quot;</code></td>
+<td>minute</td>
+</tr>
+<tr>
+<td><code>&quot;d&quot;</code></td>
+<td>day</td>
+<td><code>&quot;s&quot;</code></td>
+<td>second</td>
+</tr>
+</tbody></table></div>
+<p><code>Date</code> and <code>Time</code> are functions only: the clock cannot be set (<code>Date = ...</code> is not a statement). Dates are in the local time of the computer.</p>
+<h2 id="choosing-arrays-and-the-rest">Choosing, arrays and the rest</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Gives</th>
+<th>Example</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>IIf(condition, a, b)</code></td>
+<td><code>a</code> if the condition is true, else <code>b</code>. <strong>Both <code>a</code> and <code>b</code> are evaluated</strong>, whichever is returned.</td>
+<td><code>IIf(1 &gt; 2, &quot;yes&quot;, &quot;no&quot;)</code></td>
+<td><code>no</code></td>
+</tr>
+<tr>
+<td><code>Choose(index, v1 [, v2] ...)</code></td>
+<td>The value at position <code>index</code>, counting from 1; <code>Null</code> if there is none. All are evaluated.</td>
+<td><code>Choose(2, &quot;a&quot;, &quot;b&quot;, &quot;c&quot;)</code><br><code>IsNull(Choose(5, &quot;a&quot;, &quot;b&quot;))</code></td>
+<td><code>b</code><br><code>True</code></td>
+</tr>
+<tr>
+<td><code>Switch(c1, v1 [, c2, v2] ...)</code></td>
+<td>The value after the first condition that is true; <code>Null</code> if none is. All are evaluated.</td>
+<td><code>Switch(1 &gt; 2, &quot;a&quot;, 2 &gt; 1, &quot;b&quot;)</code></td>
+<td><code>b</code></td>
+</tr>
+<tr>
+<td><code>Array([v1 [, v2] ...])</code></td>
+<td>A Variant array of the values. Starts at 0, or at 1 under <code>Option Base 1</code>.</td>
+<td><code>Array(&quot;a&quot;, &quot;b&quot;)(1)</code><br><code>UBound(Array())</code></td>
+<td><code>b</code><br><code>-1</code></td>
+</tr>
+<tr>
+<td><code>LBound(array [, dimension])</code></td>
+<td>The lowest index.</td>
+<td><code>LBound(Array(1, 2, 3))</code></td>
+<td><code>0</code></td>
+</tr>
+<tr>
+<td><code>UBound(array [, dimension])</code></td>
+<td>The highest index. An array that has no size yet is error 9.</td>
+<td><code>UBound(Array(1, 2, 3))</code></td>
+<td><code>2</code></td>
+</tr>
+<tr>
+<td><code>RGB(red, green, blue)</code></td>
+<td>A colour number from three parts, each 0 to 255.</td>
+<td><code>RGB(255, 128, 0)</code></td>
+<td><code>33023</code></td>
+</tr>
+<tr>
+<td><code>MsgBox(prompt [, buttons [, title]])</code></td>
+<td>Shows a message; the result is the button pressed. The dialog is the host&#39;s. A host without dialogs prints the prompt and answers <code>vbOK</code>.</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td><code>InputBox(prompt [, title [, default]])</code></td>
+<td>Asks for a line of text. A host without dialogs answers the default.</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td><code>DoEvents</code></td>
+<td>A statement: gives the host a turn at once. Rarely needed.</td>
+<td></td>
+<td></td>
+</tr>
+</tbody></table></div>
+<p>Because <code>IIf</code> evaluates both values, <code>IIf(n = 0, 0, total / n)</code> still divides by zero. Use <code>If ... Then ... Else</code> when one branch must not run.</p>
+<pre><code class="language-vb">Dim i As Long, sum As Long
+For i = 1 To 100000
+    If i Mod 1000 = 0 Then DoEvents
+    sum = sum + i Mod 7
+Next
+Debug.Print sum
+Debug.Print MsgBox(&quot;Printed when run from the command line&quot;)
+Debug.Print InputBox(&quot;Name?&quot;, , &quot;Ann&quot;)
+</code></pre>
+<pre><code class="language-text">300000
+Printed when run from the command line
+1
+Ann
+</code></pre>
+<h2 id="constants">Constants</h2>
+<p><strong>Text</strong></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Constant</th>
+<th>Value</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>vbCrLf</code></td>
+<td><code>Chr(13) &amp; Chr(10)</code></td>
+<td>carriage return and line feed</td>
+</tr>
+<tr>
+<td><code>vbNewLine</code></td>
+<td><code>Chr(13) &amp; Chr(10)</code></td>
+<td>the same</td>
+</tr>
+<tr>
+<td><code>vbCr</code></td>
+<td><code>Chr(13)</code></td>
+<td>carriage return</td>
+</tr>
+<tr>
+<td><code>vbLf</code></td>
+<td><code>Chr(10)</code></td>
+<td>line feed</td>
+</tr>
+<tr>
+<td><code>vbTab</code></td>
+<td><code>Chr(9)</code></td>
+<td>tab</td>
+</tr>
+<tr>
+<td><code>vbNullString</code></td>
+<td><code>&quot;&quot;</code></td>
+<td>the empty text</td>
+</tr>
+<tr>
+<td><code>vbNullChar</code></td>
+<td><code>Chr(0)</code></td>
+<td>the character with code 0</td>
+</tr>
+<tr>
+<td><code>vbBack</code></td>
+<td><code>Chr(8)</code></td>
+<td>backspace</td>
+</tr>
+<tr>
+<td><code>vbFormFeed</code></td>
+<td><code>Chr(12)</code></td>
+<td>form feed</td>
+</tr>
+<tr>
+<td><code>vbVerticalTab</code></td>
+<td><code>Chr(11)</code></td>
+<td>vertical tab</td>
+</tr>
+</tbody></table></div>
+<p>Text from a browser breaks its lines with a single line feed. Split such text with <code>vbLf</code>. Splitting text that has both characters with <code>vbLf</code> leaves a carriage return at the end of each line.</p>
+<p><strong>MsgBox</strong></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Constant</th>
+<th>Value</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>vbOKOnly</code></td>
+<td>0</td>
+<td>buttons: OK</td>
+</tr>
+<tr>
+<td><code>vbOKCancel</code></td>
+<td>1</td>
+<td>OK, Cancel</td>
+</tr>
+<tr>
+<td><code>vbAbortRetryIgnore</code></td>
+<td>2</td>
+<td>Abort, Retry, Ignore</td>
+</tr>
+<tr>
+<td><code>vbYesNoCancel</code></td>
+<td>3</td>
+<td>Yes, No, Cancel</td>
+</tr>
+<tr>
+<td><code>vbYesNo</code></td>
+<td>4</td>
+<td>Yes, No</td>
+</tr>
+<tr>
+<td><code>vbRetryCancel</code></td>
+<td>5</td>
+<td>Retry, Cancel</td>
+</tr>
+<tr>
+<td><code>vbCritical</code></td>
+<td>16</td>
+<td>icon: critical</td>
+</tr>
+<tr>
+<td><code>vbQuestion</code></td>
+<td>32</td>
+<td>question</td>
+</tr>
+<tr>
+<td><code>vbExclamation</code></td>
+<td>48</td>
+<td>warning</td>
+</tr>
+<tr>
+<td><code>vbInformation</code></td>
+<td>64</td>
+<td>information</td>
+</tr>
+<tr>
+<td><code>vbDefaultButton1</code></td>
+<td>0</td>
+<td>default button: the first</td>
+</tr>
+<tr>
+<td><code>vbDefaultButton2</code></td>
+<td>256</td>
+<td>the second</td>
+</tr>
+<tr>
+<td><code>vbDefaultButton3</code></td>
+<td>512</td>
+<td>the third</td>
+</tr>
+<tr>
+<td><code>vbOK</code></td>
+<td>1</td>
+<td>result: OK</td>
+</tr>
+<tr>
+<td><code>vbCancel</code></td>
+<td>2</td>
+<td>Cancel</td>
+</tr>
+<tr>
+<td><code>vbAbort</code></td>
+<td>3</td>
+<td>Abort</td>
+</tr>
+<tr>
+<td><code>vbRetry</code></td>
+<td>4</td>
+<td>Retry</td>
+</tr>
+<tr>
+<td><code>vbIgnore</code></td>
+<td>5</td>
+<td>Ignore</td>
+</tr>
+<tr>
+<td><code>vbYes</code></td>
+<td>6</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td><code>vbNo</code></td>
+<td>7</td>
+<td>No</td>
+</tr>
+</tbody></table></div>
+<p><strong>VarType</strong></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Constant</th>
+<th>Value</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>vbEmpty</code></td>
+<td>0</td>
+<td><code>Empty</code></td>
+</tr>
+<tr>
+<td><code>vbNull</code></td>
+<td>1</td>
+<td><code>Null</code></td>
+</tr>
+<tr>
+<td><code>vbInteger</code></td>
+<td>2</td>
+<td>a whole number in Integer range</td>
+</tr>
+<tr>
+<td><code>vbLong</code></td>
+<td>3</td>
+<td>a larger whole number in Long range</td>
+</tr>
+<tr>
+<td><code>vbSingle</code></td>
+<td>4</td>
+<td>never returned</td>
+</tr>
+<tr>
+<td><code>vbDouble</code></td>
+<td>5</td>
+<td>any other number</td>
+</tr>
+<tr>
+<td><code>vbCurrency</code></td>
+<td>6</td>
+<td>never returned</td>
+</tr>
+<tr>
+<td><code>vbDate</code></td>
+<td>7</td>
+<td>a date</td>
+</tr>
+<tr>
+<td><code>vbString</code></td>
+<td>8</td>
+<td>text</td>
+</tr>
+<tr>
+<td><code>vbObject</code></td>
+<td>9</td>
+<td>an object reference, <code>Nothing</code> included</td>
+</tr>
+<tr>
+<td><code>vbError</code></td>
+<td>10</td>
+<td>never returned</td>
+</tr>
+<tr>
+<td><code>vbBoolean</code></td>
+<td>11</td>
+<td><code>True</code> or <code>False</code></td>
+</tr>
+<tr>
+<td><code>vbVariant</code></td>
+<td>12</td>
+<td>only together with <code>vbArray</code></td>
+</tr>
+<tr>
+<td><code>vbDataObject</code></td>
+<td>13</td>
+<td>never returned</td>
+</tr>
+<tr>
+<td><code>vbDecimal</code></td>
+<td>14</td>
+<td>never returned</td>
+</tr>
+<tr>
+<td><code>vbByte</code></td>
+<td>17</td>
+<td>never returned</td>
+</tr>
+<tr>
+<td><code>vbArray</code></td>
+<td>8192</td>
+<td>added to the type of the elements for an array</td>
+</tr>
+</tbody></table></div>
+<p><strong>Comparing, dates and the rest</strong></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Constant</th>
+<th>Value</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>vbBinaryCompare</code></td>
+<td>0</td>
+<td>compare argument: case matters</td>
+</tr>
+<tr>
+<td><code>vbTextCompare</code></td>
+<td>1</td>
+<td>compare argument: case ignored</td>
+</tr>
+<tr>
+<td><code>vbUseSystemDayOfWeek</code></td>
+<td>0</td>
+<td>first day of the week: the default, Sunday</td>
+</tr>
+<tr>
+<td><code>vbSunday</code></td>
+<td>1</td>
+<td></td>
+</tr>
+<tr>
+<td><code>vbMonday</code></td>
+<td>2</td>
+<td></td>
+</tr>
+<tr>
+<td><code>vbTuesday</code></td>
+<td>3</td>
+<td></td>
+</tr>
+<tr>
+<td><code>vbWednesday</code></td>
+<td>4</td>
+<td></td>
+</tr>
+<tr>
+<td><code>vbThursday</code></td>
+<td>5</td>
+<td></td>
+</tr>
+<tr>
+<td><code>vbFriday</code></td>
+<td>6</td>
+<td></td>
+</tr>
+<tr>
+<td><code>vbSaturday</code></td>
+<td>7</td>
+<td></td>
+</tr>
+<tr>
+<td><code>vbUseSystem</code></td>
+<td>0</td>
+<td>first week of the year: the default, the week of 1 January</td>
+</tr>
+<tr>
+<td><code>vbFirstJan1</code></td>
+<td>1</td>
+<td>the week of 1 January</td>
+</tr>
+<tr>
+<td><code>vbFirstFourDays</code></td>
+<td>2</td>
+<td>the first week with four days in the year</td>
+</tr>
+<tr>
+<td><code>vbFirstFullWeek</code></td>
+<td>3</td>
+<td>the first full week</td>
+</tr>
+<tr>
+<td><code>vbGeneralDate</code></td>
+<td>0</td>
+<td>defined for compatibility; no function uses it</td>
+</tr>
+<tr>
+<td><code>vbLongDate</code></td>
+<td>1</td>
+<td>the same</td>
+</tr>
+<tr>
+<td><code>vbShortDate</code></td>
+<td>2</td>
+<td>the same</td>
+</tr>
+<tr>
+<td><code>vbLongTime</code></td>
+<td>3</td>
+<td>the same</td>
+</tr>
+<tr>
+<td><code>vbShortTime</code></td>
+<td>4</td>
+<td>the same</td>
+</tr>
+<tr>
+<td><code>vbTrue</code></td>
+<td>-1</td>
+<td></td>
+</tr>
+<tr>
+<td><code>vbFalse</code></td>
+<td>0</td>
+<td></td>
+</tr>
+<tr>
+<td><code>vbUseDefault</code></td>
+<td>-2</td>
+<td></td>
+</tr>
+<tr>
+<td><code>vbBlack</code></td>
+<td>0</td>
+<td>colours, as <code>RGB</code> makes them</td>
+</tr>
+<tr>
+<td><code>vbRed</code></td>
+<td>255</td>
+<td></td>
+</tr>
+<tr>
+<td><code>vbGreen</code></td>
+<td>65280</td>
+<td></td>
+</tr>
+<tr>
+<td><code>vbYellow</code></td>
+<td>65535</td>
+<td></td>
+</tr>
+<tr>
+<td><code>vbBlue</code></td>
+<td>16711680</td>
+<td></td>
+</tr>
+<tr>
+<td><code>vbMagenta</code></td>
+<td>16711935</td>
+<td></td>
+</tr>
+<tr>
+<td><code>vbCyan</code></td>
+<td>16776960</td>
+<td></td>
+</tr>
+<tr>
+<td><code>vbWhite</code></td>
+<td>16777215</td>
+<td></td>
+</tr>
+<tr>
+<td><code>vbModeless</code></td>
+<td>0</td>
+<td>a form&#39;s <code>Show</code>: the default, the script goes on at once</td>
+</tr>
+<tr>
+<td><code>vbModal</code></td>
+<td>1</td>
+<td>a form&#39;s <code>Show</code>: the script goes on when the form is closed</td>
+</tr>
+<tr>
+<td><code>vbObjectError</code></td>
+<td>-2147221504</td>
+<td>the base for error numbers of your own</td>
+</tr>
+</tbody></table></div>
+
+      </article>
+      <nav class="guide-pager">
+        <a class="guide-previous" href="language-error-handling.html">&larr; Error handling</a>
+        <a class="guide-next" href="language-differences-from-visual-basic.html">Next: Differences from Visual Basic &rarr;</a>
+      </nav>
+    </main>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container site-footer-row">
+      <span>BasicScript is free software under the MIT license.</span>
+      <nav>
+        <a href="../guide/getting-started.html">Guide</a>
+        <a href="../reference/language.html">Reference</a>
+        <a href="../samples/index.html">Samples</a>
+        <a href="https://github.com/mchiver/basic-script">Repository</a>
+      </nav>
+    </div>
+  </footer>
+
+  <div class="lightbox" id="lightbox" hidden><img alt=""><button type="button" class="lightbox-close" title="close">&times;</button></div>
+</body>
+</html>

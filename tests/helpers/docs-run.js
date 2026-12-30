@@ -1,5 +1,5 @@
 /*
- * Runs the engine-only examples of docs/language.md the way the document describes:
+ * Runs the engine-only examples of docs/reference/language.md the way the document describes:
  * the files of a program are loaded in order, their module-level code runs, then Sub Main
  * if there is one (as the application does at start-up). The clock is fixed, so examples
  * that show dates stay true.

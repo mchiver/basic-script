@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Program structure - BasicScript</title>
+  <meta name="description" content="BasicScript: Program structure.">
+  <link rel="icon" href="../images/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../css/bootstrap.min.css">
+  <link rel="stylesheet" href="../css/site.css">
+  <script src="../js/site.js"></script>
+</head>
+<body class="guide-page">
+
+  <header class="site-header">
+    <div class="container site-header-row">
+      <a class="brand" href="../index.html"><img class="brand-mark" src="../images/mark.svg" alt="">BasicScript</a>
+      <nav class="site-nav">
+        <a href="../guide/getting-started.html">Guide</a>
+        <a href="../reference/language.html" class="active">Reference</a>
+        <a href="../samples/index.html">Samples</a>
+        <a href="https://github.com/mchiver/basic-script">GitHub</a>
+        <button class="theme-toggle" type="button" data-theme-toggle title="light or dark"><span class="theme-sun" aria-hidden="true">&#9728;</span><span class="theme-moon" aria-hidden="true">&#9790;</span><span class="visually-hidden">Toggle the theme</span></button>
+      </nav>
+    </div>
+  </header>
+
+  <div class="container guide-layout">
+    <aside class="guide-side">
+      <div class="guide-side-title">The reference</div>
+      <nav class="guide-nav">
+        <a class="guide-link" href="language.html">The language</a>
+        <a class="guide-link" href="language-how-to-read-this-reference.html">How to read this reference</a>
+        <a class="guide-link" href="language-a-five-minute-tour.html">A five-minute tour</a>
+        <a class="guide-link active" href="language-program-structure.html">Program structure</a>
+        <a class="guide-link" href="language-values-and-types.html">Values and types</a>
+        <a class="guide-link" href="language-variables-constants-and-arrays.html">Variables, constants and arrays</a>
+        <a class="guide-link" href="language-operators.html">Operators</a>
+        <a class="guide-link" href="language-statements.html">Statements</a>
+        <a class="guide-link" href="language-procedures.html">Procedures</a>
+        <a class="guide-link" href="language-classes-and-objects.html">Classes and objects</a>
+        <a class="guide-link" href="language-error-handling.html">Error handling</a>
+        <a class="guide-link" href="language-built-in-functions.html">Built-in functions</a>
+        <a class="guide-link" href="language-differences-from-visual-basic.html">Differences from Visual Basic</a>
+        <a class="guide-link" href="language-run-time-error-numbers.html">Run-time error numbers</a>
+        <a class="guide-link" href="forms.html">Forms</a>
+      </nav>
+    </aside>
+    <main class="guide-main">
+      <article class="guide-article">
+<h1 id="program-structure">Program structure</h1>
+<h2 id="script-files-are-modules">Script files are modules</h2>
+<p>Each file the host loads is a module. All modules loaded together form one program. Script files usually end in <code>.bas</code>.</p>
+<p>A module holds, in any order:</p>
+<ul>
+<li><code>Option</code> statements;</li>
+<li>declarations: variables, constants, <code>Enum</code>s, procedures, classes, interfaces, <code>Page</code> and <code>Control</code> blocks;</li>
+<li>statements outside any procedure, called module-level code.</li>
+</ul>
+<p>When a program is loaded:</p>
+<ol>
+<li>Every file is compiled. If a file has an error, nothing runs, and the errors are reported with file and line.</li>
+<li><code>Page</code> and <code>Control</code> blocks are put in place: by the forms runtime (<code>forms.md</code>), or by a host that has controls of its own.</li>
+<li>The module-level code of each file runs, in the order the files were loaded.</li>
+<li><code>Sub Main</code> is called, if a module has a public one and the host calls it. The command-line runner does when given <code>--call Main</code>.</li>
+</ol>
+<p>Module-level code is a deviation from Visual Basic 5, which allows only declarations there. Use it to set up variables; keep the rest in procedures.</p>
+<pre><code class="language-vb">&#39; Main.bas
+Option Explicit
+
+Public Visits As Long           &#39; shared with every module
+Private started As Date         &#39; this module only
+
+started = Now
+Debug.Print &quot;Main.bas runs first&quot;
+
+Sub Main()
+    CountVisit
+    Debug.Print &quot;Sub Main runs last; visits = &quot; &amp; Visits
+End Sub
+</code></pre>
+<pre><code class="language-vb">&#39; Tools.bas
+Option Explicit
+
+Debug.Print &quot;Tools.bas runs second&quot;
+
+Sub CountVisit()
+    Visits = Visits + 1
+End Sub
+</code></pre>
+<pre><code class="language-text">Main.bas runs first
+Tools.bas runs second
+Sub Main runs last; visits = 1
+</code></pre>
+<h2 id="what-modules-share">What modules share</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Declared at module level</th>
+<th>Without a keyword</th>
+<th>Can be marked</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>Sub</code>, <code>Function</code></td>
+<td>public</td>
+<td><code>Private</code></td>
+</tr>
+<tr>
+<td><code>Class</code>, <code>Interface</code>, <code>Enum</code>, <code>Page</code>, <code>Control</code></td>
+<td>public</td>
+<td><code>Private</code></td>
+</tr>
+<tr>
+<td>Variable (<code>Dim</code>)</td>
+<td>private to the module</td>
+<td><code>Public</code> (or <code>Global</code>) instead of <code>Dim</code></td>
+</tr>
+<tr>
+<td><code>Const</code></td>
+<td>private to the module</td>
+<td><code>Public Const</code></td>
+</tr>
+</tbody></table></div>
+<ul>
+<li>Public names are visible in every module, without a prefix. There is no <code>ModuleName.</code> qualifier.</li>
+<li>The same public name in two modules is a compile error.</li>
+<li>A private name hides a public name of another module.</li>
+<li>Procedures and classes can be used before the line, or the file, that defines them. Variables get their values when the code that sets them runs, so the order of files matters for module-level code.</li>
+</ul>
+<p>A name is looked up in this order: the procedure&#39;s local variables and parameters; the class, inside a class; the module; public names of other modules; built-in functions and constants; the names the host provides. So a procedure of your own called <code>Trim</code> replaces the built-in one, and a variable with the name of one of the host&#39;s objects hides that object. Avoid both.</p>
+<h2 id="option-statements">Option statements</h2>
+<p>Each applies to the file it is in.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Statement</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>Option Explicit</code></td>
+<td>Every name must be declared. An undeclared name is a compile error, reported before anything runs.</td>
+</tr>
+<tr>
+<td><code>Option Base 1</code></td>
+<td>Arrays declared without a lower bound start at 1 instead of 0. <code>Option Base 0</code> is the default.</td>
+</tr>
+<tr>
+<td><code>Option Compare Text</code></td>
+<td>Text comparisons in the file ignore case: <code>=</code>, <code>&lt;</code>, <code>Like</code>, <code>InStr</code>, <code>Replace</code> and the other functions with a compare argument. <code>Option Compare Binary</code> is the default.</td>
+</tr>
+</tbody></table></div>
+<p>Without <code>Option Explicit</code>, a name that was never declared becomes a Variant variable. If module-level code uses the name, it is a variable of the module, and the module&#39;s procedures see it too; if only a procedure uses it, it is local to that procedure. A misspelt variable is then a new, empty variable. A call to a procedure that does not exist is run-time error 35 when the call is reached.</p>
+<pre><code class="language-vb">Option Explicit
+
+Dim total As Long
+totl = total + 1
+</code></pre>
+<pre><code class="language-text">Compile error at line 4: Variable not defined: totl
+</code></pre>
+<h2 id="source-text">Source text</h2>
+<ul>
+<li>Names and keywords ignore case: <code>debug.print</code>, <code>Debug.Print</code> and <code>DEBUG.PRINT</code> are the same.</li>
+<li>A name starts with a letter, followed by letters, digits and underscores, up to 255 characters.</li>
+<li>One statement per line. A colon separates statements on one line. A line ending in a space and an underscore continues on the next line.</li>
+<li>A comment starts with <code>&#39;</code> and runs to the end of the line. <code>Rem</code> starts a comment where a statement can start.</li>
+<li>The type characters of old BASIC (<code>name$</code>, <code>count%</code>, <code>total&amp;</code>, <code>Left$(...)</code>) are accepted and ignored. <code>Dim count%</code> declares a Variant, not an Integer.</li>
+<li>A name followed by a colon at the start of a line is a <a href="language-statements.html#goto-and-labels">label</a>, as in Visual Basic. So <code>Refresh: Refresh</code> is the label <code>Refresh</code> and one call, not two calls.</li>
+</ul>
+<pre><code class="language-vb">Dim message
+message = &quot;one&quot; &amp; _
+          &quot; statement&quot;      &#39; continued over two lines
+Debug.Print message: Debug.Print UCASE(MESSAGE)
+</code></pre>
+<pre><code class="language-text">one statement
+ONE STATEMENT
+</code></pre>
+<h2 id="reserved-words">Reserved words</h2>
+<p>These cannot be used as names of variables, procedures, classes or members:</p>
+<p><code>AddressOf</code> <code>And</code> <code>As</code> <code>Automatable</code> <code>Boolean</code> <code>ByRef</code> <code>Byte</code> <code>ByVal</code> <code>Call</code> <code>Case</code> <code>Class</code> <code>Const</code> <code>Currency</code> <code>Date</code> <code>Declare</code> <code>Dim</code> <code>Do</code> <code>Double</code> <code>Each</code> <code>Else</code> <code>ElseIf</code> <code>Empty</code> <code>End</code> <code>Enum</code> <code>Eqv</code> <code>Erase</code> <code>Event</code> <code>Exit</code> <code>False</code> <code>For</code> <code>Friend</code> <code>Function</code> <code>Global</code> <code>GoSub</code> <code>GoTo</code> <code>If</code> <code>Imp</code> <code>Implements</code> <code>In</code> <code>Inherits</code> <code>Integer</code> <code>Interface</code> <code>Is</code> <code>Let</code> <code>Like</code> <code>Long</code> <code>Loop</code> <code>LSet</code> <code>Me</code> <code>Mod</code> <code>MustInherit</code> <code>MustOverride</code> <code>MyBase</code> <code>New</code> <code>Next</code> <code>Not</code> <code>Nothing</code> <code>Null</code> <code>Object</code> <code>On</code> <code>Option</code> <code>Optional</code> <code>Or</code> <code>Overridable</code> <code>Overrides</code> <code>ParamArray</code> <code>Preserve</code> <code>Private</code> <code>Property</code> <code>Protected</code> <code>Public</code> <code>RaiseEvent</code> <code>ReDim</code> <code>Rem</code> <code>Resume</code> <code>Return</code> <code>RSet</code> <code>Select</code> <code>Set</code> <code>Single</code> <code>Static</code> <code>Step</code> <code>Stop</code> <code>String</code> <code>Sub</code> <code>Then</code> <code>To</code> <code>True</code> <code>Type</code> <code>TypeOf</code> <code>Until</code> <code>Variant</code> <code>Wend</code> <code>While</code> <code>With</code> <code>WithEvents</code> <code>Xor</code></p>
+<p><code>Page</code> and <code>Control</code> are not reserved. They start a block only in the form <code>Page Name</code> or <code>Control Name</code> alone on a line outside procedures.</p>
+<p>The names of built-in functions and constants are not reserved either, but a declaration of your own with such a name replaces the built-in one in its scope.</p>
+
+      </article>
+      <nav class="guide-pager">
+        <a class="guide-previous" href="language-a-five-minute-tour.html">&larr; A five-minute tour</a>
+        <a class="guide-next" href="language-values-and-types.html">Next: Values and types &rarr;</a>
+      </nav>
+    </main>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container site-footer-row">
+      <span>BasicScript is free software under the MIT license.</span>
+      <nav>
+        <a href="../guide/getting-started.html">Guide</a>
+        <a href="../reference/language.html">Reference</a>
+        <a href="../samples/index.html">Samples</a>
+        <a href="https://github.com/mchiver/basic-script">Repository</a>
+      </nav>
+    </div>
+  </footer>
+
+  <div class="lightbox" id="lightbox" hidden><img alt=""><button type="button" class="lightbox-close" title="close">&times;</button></div>
+</body>
+</html>

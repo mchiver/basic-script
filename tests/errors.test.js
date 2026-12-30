@@ -1,7 +1,7 @@
 'use strict';
 
 /*
- * Error handling (docs/basic-spec-objects.md, section 8): On Error GoTo, On Error Resume Next,
+ * Error handling (docs/specs/basic-spec-objects.md, section 8): On Error GoTo, On Error Resume Next,
  * On Error GoTo 0, Resume in its three forms, the Err object and when it is cleared,
  * Err.Raise and the Error statement, and what cannot be caught.
  */

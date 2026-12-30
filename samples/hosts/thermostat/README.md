@@ -12,4 +12,4 @@ node samples/hosts/thermostat/host.js
 
 What it prints is in `expected.txt`. `host.js` takes the engine from the repository; in a project of your own the line is `require('@mchiver/basic-script')`.
 
-**Read more:** "Using it under Node" and "What a host must know" in the root `README.md`; "Events" in `docs/language.md`.
+**Read more:** "Using it under Node" and "What a host must know" in the root `README.md`; "Events" in `docs/reference/language.md`.

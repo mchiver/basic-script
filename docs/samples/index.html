@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Samples - BasicScript</title>
+  <meta name="description" content="BasicScript: Samples.">
+  <link rel="icon" href="../images/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../css/bootstrap.min.css">
+  <link rel="stylesheet" href="../css/site.css">
+  <script src="../js/site.js"></script>
+</head>
+<body class="guide-page">
+
+  <header class="site-header">
+    <div class="container site-header-row">
+      <a class="brand" href="../index.html"><img class="brand-mark" src="../images/mark.svg" alt="">BasicScript</a>
+      <nav class="site-nav">
+        <a href="../guide/getting-started.html">Guide</a>
+        <a href="../reference/language.html">Reference</a>
+        <a href="../samples/index.html" class="active">Samples</a>
+        <a href="https://github.com/mchiver/basic-script">GitHub</a>
+        <button class="theme-toggle" type="button" data-theme-toggle title="light or dark"><span class="theme-sun" aria-hidden="true">&#9728;</span><span class="theme-moon" aria-hidden="true">&#9790;</span><span class="visually-hidden">Toggle the theme</span></button>
+      </nav>
+    </div>
+  </header>
+
+  <div class="container guide-layout">
+    <aside class="guide-side">
+      <div class="guide-side-title">On this page</div>
+      <nav class="guide-nav">
+        <a class="guide-link" href="#running-one">Running one</a>
+        <a class="guide-link" href="#the-samples">The samples</a>
+        <a class="guide-link" href="#reaching-outside">Reaching outside</a>
+        <a class="guide-link" href="#kept-working">Kept working</a>
+      </nav>
+    </aside>
+    <main class="guide-main">
+      <article class="guide-article">
+<h1 id="samples">Samples</h1>
+<p>Small projects to open, run and read. Each is a folder of its own with a short <code>README.md</code> that says what it shows and how to run it. There are three kinds:</p>
+<ul>
+<li><strong><code>language/</code></strong>: programs in BasicScript alone. They print what they do.</li>
+<li><strong><code>forms/</code></strong>: programs with forms.</li>
+<li><strong><code>hosts/</code></strong>: applications that run scripts. Each is a small JavaScript program with its scripts beside it.</li>
+</ul>
+<h2 id="running-one">Running one</h2>
+<p>From the folder of the repository:</p>
+<ul>
+<li><strong>A program in the language alone</strong>: <code>node bin/basic.js --call Main</code> followed by its files, as its <code>README.md</code> says. Or open its folder in the Studio and press F5.</li>
+<li><strong>A program with forms</strong>: open its folder in the Studio and press F5 (in <code>editor</code>: <code>npm start</code>, then File, Open Folder). The Runner does the same without an editor: <code>npm run runner -- --folder ../samples/forms/hello-form</code>.</li>
+<li><strong>A host</strong>: <code>node</code> and its <code>host.js</code>. A host for a browser is a page, <code>index.html</code>, opened straight from its folder. The two that use the Studio say in their own <code>README.md</code> how they are started.</li>
+</ul>
+<h2 id="the-samples">The samples</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Sample</th>
+<th>Kind</th>
+<th>What it shows</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><a href="https://github.com/mchiver/basic-script/tree/main/samples/language/hello"><code>language/hello</code></a></td>
+<td>language</td>
+<td>Variables, <code>If</code>, <code>For</code>, <code>Do</code>, <code>Sub</code> and <code>Function</code>, <code>Debug.Print</code>.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/mchiver/basic-script/tree/main/samples/language/word-count"><code>language/word-count</code></a></td>
+<td>language</td>
+<td>Text functions, <code>Like</code>, <code>Split</code>, a <code>Dictionary</code>, sorting an array.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/mchiver/basic-script/tree/main/samples/language/bank"><code>language/bank</code></a></td>
+<td>language</td>
+<td>A class with a property and events, <code>WithEvents</code>, an error of one&#39;s own, two files as one program.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/mchiver/basic-script/tree/main/samples/language/calendar"><code>language/calendar</code></a></td>
+<td>language</td>
+<td>Dates: <code>DateSerial</code>, <code>Weekday</code>, <code>DateAdd</code>, <code>DateDiff</code>, <code>Format</code> with date patterns, <code>Select Case</code>.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/mchiver/basic-script/tree/main/samples/language/hanoi"><code>language/hanoi</code></a></td>
+<td>language</td>
+<td>Recursion, <code>Optional</code> parameters, arguments by name, <code>ByRef</code> and <code>ByVal</code>, <code>ParamArray</code>.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/mchiver/basic-script/tree/main/samples/language/shapes"><code>language/shapes</code></a></td>
+<td>language</td>
+<td>Inheritance, <code>Overrides</code>, <code>MyBase</code>, an <code>Interface</code>, <code>TypeOf</code>, a <code>Collection</code> of objects.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/mchiver/basic-script/tree/main/samples/language/careful"><code>language/careful</code></a></td>
+<td>language</td>
+<td><code>On Error GoTo</code>, <code>On Error Resume Next</code>, <code>Resume</code>, the <code>Err</code> object, errors of one&#39;s own.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/mchiver/basic-script/tree/main/samples/language/sorting"><code>language/sorting</code></a></td>
+<td>language</td>
+<td>Dynamic arrays, <code>ReDim Preserve</code>, arrays passed by reference and copied by assignment, three sorts compared.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/mchiver/basic-script/tree/main/samples/language/life"><code>language/life</code></a></td>
+<td>language</td>
+<td>An array of two dimensions, nested loops, <code>Mod</code>: the game of Life.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/mchiver/basic-script/tree/main/samples/language/report"><code>language/report</code></a></td>
+<td>language</td>
+<td><code>Format</code> for numbers, dates and columns of text; <code>Enum</code>, <code>Currency</code>, a class in place of a <code>Type</code>.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/mchiver/basic-script/tree/main/samples/language/queue"><code>language/queue</code></a></td>
+<td>language</td>
+<td>A simulation: classes working together, a <code>Collection</code> as a queue, <code>Static</code>, <code>Rnd</code> with a seed, <code>With</code>.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/mchiver/basic-script/tree/main/samples/language/like-vb"><code>language/like-vb</code></a></td>
+<td>language</td>
+<td>One task with the Visual Basic 5 way beside each part: what is different here.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/mchiver/basic-script/tree/main/samples/language/calculator"><code>language/calculator</code></a></td>
+<td>language, larger</td>
+<td>Sums worked out from their text. Three files, <code>Private</code> and public between them, errors raised in one and handled in another.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/mchiver/basic-script/tree/main/samples/forms/hello-form"><code>forms/hello-form</code></a></td>
+<td>forms</td>
+<td>A <code>Page</code> block, <code>TextBox</code>, <code>Button</code>, <code>Label</code>, event procedures.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/mchiver/basic-script/tree/main/samples/forms/converter"><code>forms/converter</code></a></td>
+<td>forms</td>
+<td><code>Row</code> and <code>Column</code>, <code>NumberBox</code>, <code>Change</code> and <code>Validating</code>, <code>Error</code>, <code>Enabled</code>, <code>Alert</code>.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/mchiver/basic-script/tree/main/samples/forms/to-do"><code>forms/to-do</code></a></td>
+<td>forms</td>
+<td>Controls made and removed while the program runs, <code>CheckBox</code>, <code>ListBox</code>, <code>Panel</code>.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/mchiver/basic-script/tree/main/samples/forms/address-box"><code>forms/address-box</code></a></td>
+<td>forms</td>
+<td>A <code>Control</code> block: a control of one&#39;s own, with its own properties and event, used twice on a form.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/mchiver/basic-script/tree/main/samples/forms/inspector"><code>forms/inspector</code></a></td>
+<td>forms</td>
+<td><code>PropertyGrid</code> over an object of the script, <code>Automatable</code> methods, <code>ComboBox</code>.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/mchiver/basic-script/tree/main/samples/forms/calculator"><code>forms/calculator</code></a></td>
+<td>forms</td>
+<td>A <code>Layout</code> of cells, button styles, the rules in a class apart from the form.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/mchiver/basic-script/tree/main/samples/forms/invoice"><code>forms/invoice</code></a></td>
+<td>forms</td>
+<td>A <code>Table</code> with kinds of column, a formula, totals, sorting, rows added and removed.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/mchiver/basic-script/tree/main/samples/forms/explorer"><code>forms/explorer</code></a></td>
+<td>forms</td>
+<td><code>Tree</code>, <code>SplitPane</code>, <code>Tabs</code>.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/mchiver/basic-script/tree/main/samples/forms/sheet"><code>forms/sheet</code></a></td>
+<td>forms</td>
+<td><code>Grid</code>: cells, checks of a cell, undo, the whole content as text.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/mchiver/basic-script/tree/main/samples/forms/tic-tac-toe"><code>forms/tic-tac-toe</code></a></td>
+<td>forms</td>
+<td>Controls made in a loop and heard through <code>WithEvents</code>; the rules in a class apart from the form.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/mchiver/basic-script/tree/main/samples/forms/settings"><code>forms/settings</code></a></td>
+<td>forms</td>
+<td>A dialog shown <code>vbModal</code> with OK and Cancel; <code>Tabs</code>, <code>Panel</code>, <code>Validate()</code> of a whole form.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/mchiver/basic-script/tree/main/samples/forms/address-book"><code>forms/address-book</code></a></td>
+<td>forms, larger</td>
+<td>A <code>Table</code> of records that is searched and sorted, and a second form that changes one and says whether OK was pressed.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/mchiver/basic-script/tree/main/samples/hosts/smallest"><code>hosts/smallest</code></a></td>
+<td>host, Node</td>
+<td><code>compile</code>, <code>load</code>, <code>run</code>, <code>call</code>, <code>has</code>, <code>host.print</code>: all a host must do.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/mchiver/basic-script/tree/main/samples/hosts/thermostat"><code>hosts/thermostat</code></a></td>
+<td>host, Node</td>
+<td>An object handed to a script, its properties, methods and an event; a script that fails without stopping the application.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/mchiver/basic-script/tree/main/samples/hosts/till"><code>hosts/till</code></a></td>
+<td>host, Node</td>
+<td><code>BasicScript.data</code>: a frozen copy for a script to read, against an object handed over as it is.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/mchiver/basic-script/tree/main/samples/hosts/runaway"><code>hosts/runaway</code></a></td>
+<td>host, Node</td>
+<td>Scripts that do not compile, fail, never end or wait for ever: <code>CompileError</code>, <code>RuntimeError</code>, <code>maxSteps</code>, <code>maxMs</code>, a <code>signal</code>.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/mchiver/basic-script/tree/main/samples/hosts/doorman"><code>hosts/doorman</code></a></td>
+<td>host, Node</td>
+<td>The gate: <code>runtime.ask</code>, <code>host.allow</code>, and error 70 in the script.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/mchiver/basic-script/tree/main/samples/hosts/menu"><code>hosts/menu</code></a></td>
+<td>host, Node</td>
+<td>Automation: <code>runtime.create</code>, <code>members</code>, <code>invoke</code>, <code>get</code>, <code>set</code>, and <code>Automatable</code>.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/mchiver/basic-script/tree/main/samples/hosts/formulas"><code>hosts/formulas</code></a></td>
+<td>host, Node</td>
+<td>BasicScript as a language of formulas: compiled once, called often, a wrong one reported alone.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/mchiver/basic-script/tree/main/samples/hosts/watch"><code>hosts/watch</code></a></td>
+<td>host, Node</td>
+<td>A debugger of the application&#39;s own: <code>runtime.debug</code>, a breakpoint, steps, variables.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/mchiver/basic-script/tree/main/samples/hosts/plugins"><code>hosts/plugins</code></a></td>
+<td>host, Node, larger</td>
+<td>A folder of plugins, each a program in a <code>Runtime</code> of its own; one left out, one failing, one loaded again.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/mchiver/basic-script/tree/main/samples/hosts/with-studio"><code>hosts/with-studio</code></a></td>
+<td>host, Node</td>
+<td>An application that opens the Studio on its scripts: <code>adapter.listen</code>, the <code>world</code>, <code>reload</code>.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/mchiver/basic-script/tree/main/samples/hosts/drawing-board"><code>hosts/drawing-board</code></a></td>
+<td>host, browser</td>
+<td>The engine in a web page by script tags; a pen the page hands the script; limits.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/mchiver/basic-script/tree/main/samples/hosts/page-with-forms"><code>hosts/page-with-forms</code></a></td>
+<td>host, browser</td>
+<td>The forms runtime in a web page: <code>forms.create({ place })</code>, <code>forms.runtime</code>.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/mchiver/basic-script/tree/main/samples/hosts/page-with-studio"><code>hosts/page-with-studio</code></a></td>
+<td>host, browser</td>
+<td>An application and the Studio in one page: <code>BasicScriptEditor.create</code>, <code>editor.attach</code>.</td>
+</tr>
+</tbody></table></div>
+<h2 id="reaching-outside">Reaching outside</h2>
+<p>A script reaches files, programs and the web only through objects its host hands it, and the hosts here hand over small objects of their own. What a real host gives its scripts for that is the package <a href="https://github.com/mchiver/basic-script-access">@mchiver/basic-script-access</a>.</p>
+<h2 id="kept-working">Kept working</h2>
+<p><code>npm test</code> in the repository runs every program in <code>language/</code> and every host that has an <code>expected.txt</code>, and compares what they print with that file. The programs in <code>forms/</code> are loaded and started there with nothing drawn.</p>
+
+      </article>
+      <nav class="guide-pager">
+        <span></span>
+        <a class="guide-next" href="../index.html">Back to the start &rarr;</a>
+      </nav>
+    </main>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container site-footer-row">
+      <span>BasicScript is free software under the MIT license.</span>
+      <nav>
+        <a href="../guide/getting-started.html">Guide</a>
+        <a href="../reference/language.html">Reference</a>
+        <a href="../samples/index.html">Samples</a>
+        <a href="https://github.com/mchiver/basic-script">Repository</a>
+      </nav>
+    </div>
+  </footer>
+
+  <div class="lightbox" id="lightbox" hidden><img alt=""><button type="button" class="lightbox-close" title="close">&times;</button></div>
+</body>
+</html>

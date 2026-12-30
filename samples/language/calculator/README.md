@@ -14,4 +14,4 @@ node bin/basic.js --call Main samples/language/calculator/Main.bas samples/langu
 
 What it prints is in `expected.txt`.
 
-**Read more:** "Program structure" and "Classes and objects" in `docs/language.md`.
+**Read more:** "Program structure" and "Classes and objects" in `docs/reference/language.md`.

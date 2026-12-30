@@ -12,4 +12,4 @@ node bin/basic.js --call Main samples/language/like-vb/LikeVB.bas
 
 What it prints is in `expected.txt`.
 
-**Read more:** "Differences from Visual Basic" in `docs/language.md`, which has the whole list.
+**Read more:** "Differences from Visual Basic" in `docs/reference/language.md`, which has the whole list.

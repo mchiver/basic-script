@@ -12,4 +12,4 @@ node bin/basic.js --call Main samples/language/shapes/Shapes.bas
 
 What it prints is in `expected.txt`.
 
-**Read more:** "Inheritance" and "Interfaces" in `docs/language.md`.
+**Read more:** "Inheritance" and "Interfaces" in `docs/reference/language.md`.

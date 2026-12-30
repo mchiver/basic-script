@@ -1,6 +1,6 @@
 # Independent conformance programs for phase 4 (objects and error handling)
 
-These 583 programs check the BASIC engine against its specification rather than against itself. They were written from `docs/basic-spec-objects.md` (with `docs/basic-spec.md` for the core language) and from knowledge of Visual Basic 5 and VB.NET, without looking at the engine in `lang/basic/`, at its unit tests, at its notes or at its own conformance programs. The suite for the core language, written the same way, is in `../independent/`.
+These 583 programs check the BASIC engine against its specification rather than against itself. They were written from `docs/specs/basic-spec-objects.md` (with `docs/specs/basic-spec.md` for the core language) and from knowledge of Visual Basic 5 and VB.NET, without looking at the engine in `lang/basic/`, at its unit tests, at its notes or at its own conformance programs. The suite for the core language, written the same way, is in `../independent/`.
 
 Run them with `npm run test:basic`; the runner (`tests/basic/conformance.test.js`) reports each program as its own test.
 

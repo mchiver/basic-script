@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Getting started - BasicScript</title>
+  <meta name="description" content="BasicScript: Getting started.">
+  <link rel="icon" href="../images/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../css/bootstrap.min.css">
+  <link rel="stylesheet" href="../css/site.css">
+  <script src="../js/site.js"></script>
+</head>
+<body class="guide-page">
+
+  <header class="site-header">
+    <div class="container site-header-row">
+      <a class="brand" href="../index.html"><img class="brand-mark" src="../images/mark.svg" alt="">BasicScript</a>
+      <nav class="site-nav">
+        <a href="../guide/getting-started.html" class="active">Guide</a>
+        <a href="../reference/language.html">Reference</a>
+        <a href="../samples/index.html">Samples</a>
+        <a href="https://github.com/mchiver/basic-script">GitHub</a>
+        <button class="theme-toggle" type="button" data-theme-toggle title="light or dark"><span class="theme-sun" aria-hidden="true">&#9728;</span><span class="theme-moon" aria-hidden="true">&#9790;</span><span class="visually-hidden">Toggle the theme</span></button>
+      </nav>
+    </div>
+  </header>
+
+  <div class="container guide-layout">
+    <aside class="guide-side">
+      <div class="guide-side-title">The guide</div>
+      <nav class="guide-nav">
+        <a class="guide-link active" href="getting-started.html">Getting started</a>
+      </nav>
+    </aside>
+    <main class="guide-main">
+      <article class="guide-article">
+<h1 id="getting-started">Getting started</h1>
+<p>BasicScript is a scripting language in the style of Visual Basic 5. It runs inside a JavaScript program, in a browser or under Node. The program that runs the scripts is the <strong>host</strong>: it compiles script files, loads them, and calls their procedures. A script sees the language and the objects the host hands it, and nothing else of JavaScript, the browser or Node.</p>
+<p>This page takes the package, runs a first script from the command line, and then runs the same script from a small host.</p>
+<h2 id="taking-it">Taking it</h2>
+<p>BasicScript needs Node 18 or later.</p>
+<pre><code>npm install @mchiver/basic-script
+</code></pre>
+<p>The package holds the engine, the forms runtime and the command-line runner. It has no dependency. The code is public at <a href="https://github.com/mchiver/basic-script">github.com/mchiver/basic-script</a>, where the Studio and the samples are too.</p>
+<h2 id="a-first-script">A first script</h2>
+<p>Save this as <code>hello.bas</code>:</p>
+<pre><code class="language-vb">Option Explicit
+
+Function Describe(ByVal degrees As Double) As String
+    Select Case degrees
+        Case Is &lt; 0:  Describe = &quot;freezing&quot;
+        Case 0 To 15: Describe = &quot;cool&quot;
+        Case Else:    Describe = &quot;warm&quot;
+    End Select
+End Function
+
+Sub Main()
+    Dim degrees As Variant
+    For Each degrees In Array(-4, 12.5, 21)
+        Debug.Print degrees &amp; &quot; is &quot; &amp; Describe(degrees)
+    Next
+End Sub
+</code></pre>
+<p>Run it with the command-line runner:</p>
+<pre><code>npx basic-script --call Main hello.bas
+</code></pre>
+<pre><code class="language-text">-4 is freezing
+12.5 is cool
+21 is warm
+</code></pre>
+<p>The runner compiles the file, runs the code outside procedures, and then calls the procedure named by <code>--call</code>. What <code>Debug.Print</code> writes goes to the terminal. In a checkout of the repository the same runner is <code>node bin/basic.js</code>.</p>
+<p>A mistake is reported with its file, line and column. With the quotation marks around <code>cool</code> taken away:</p>
+<pre><code class="language-text">hello.bas:6:34: Variable not defined: cool
+</code></pre>
+<p><code>Option Explicit</code> is what makes this an error: every variable must be declared. Without it, <code>cool</code> would be a new, empty variable.</p>
+<h2 id="the-same-script-in-a-host">The same script in a host</h2>
+<p>A host is a JavaScript program that uses the engine. Save this as <code>host.js</code> beside <code>hello.bas</code>:</p>
+<pre><code class="language-js">const fs = require(&#39;fs&#39;);
+const BasicScript = require(&#39;@mchiver/basic-script&#39;);
+
+async function main() {
+  const runtime = new BasicScript.Runtime({
+    maxSteps: 1000000,
+    host: { print: function (line) { console.log(line); } }
+  });
+  const source = fs.readFileSync(&#39;hello.bas&#39;, &#39;utf8&#39;);
+  runtime.load(BasicScript.compile(source, { name: &#39;hello.bas&#39; }));
+  await runtime.run();
+  await runtime.call(&#39;Main&#39;, []);
+  console.log(await runtime.call(&#39;Describe&#39;, [30]));
+}
+
+main();
+</code></pre>
+<pre><code>node host.js
+</code></pre>
+<pre><code class="language-text">-4 is freezing
+12.5 is cool
+21 is warm
+warm
+</code></pre>
+<p>What the host did:</p>
+<ul>
+<li><strong><code>BasicScript.compile</code></strong> turned the text of one file into a compiled file. A mistake in the text is thrown here, as a <code>BasicScript.CompileError</code>.</li>
+<li><strong><code>runtime.load</code></strong> added the compiled file to the program. Several files form one program.</li>
+<li><strong><code>runtime.run</code></strong> ran the code outside procedures.</li>
+<li><strong><code>runtime.call</code></strong> called a public procedure by its name, with its arguments, and gave back what it returned.</li>
+<li><strong><code>host.print</code></strong> received every line of <code>Debug.Print</code>. A script has no terminal of its own.</li>
+<li><strong><code>maxSteps</code></strong> stops a script that never ends, after so many statements.</li>
+</ul>
+<h2 id="where-to-go-from-here">Where to go from here</h2>
+<ul>
+<li><a href="../reference/language.html">The language reference</a> says what the language has and how it is written. Its <a href="../reference/language-a-five-minute-tour.html">five-minute tour</a> is a program that shows most of it.</li>
+<li><a href="../reference/forms.html">The forms reference</a> says how a program gets windows, and lists every control.</li>
+<li><a href="../samples/index.html">The samples</a> are small projects to open, run and read: programs in the language alone, programs with forms, and applications that run scripts.</li>
+</ul>
+
+      </article>
+      <nav class="guide-pager">
+        <span></span>
+        <a class="guide-next" href="../index.html">Back to the start &rarr;</a>
+      </nav>
+    </main>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container site-footer-row">
+      <span>BasicScript is free software under the MIT license.</span>
+      <nav>
+        <a href="../guide/getting-started.html">Guide</a>
+        <a href="../reference/language.html">Reference</a>
+        <a href="../samples/index.html">Samples</a>
+        <a href="https://github.com/mchiver/basic-script">Repository</a>
+      </nav>
+    </div>
+  </footer>
+
+  <div class="lightbox" id="lightbox" hidden><img alt=""><button type="button" class="lightbox-close" title="close">&times;</button></div>
+</body>
+</html>

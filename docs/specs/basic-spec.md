@@ -239,7 +239,7 @@ Using a member of `Nothing` is error 91. Using a member of a non-object is error
 
 ## 13. Status
 
-Phase 3 is built to this specification. `docs/basic-notes.md` records how the engine reads each point the specification leaves open, the extra error numbers it uses (7, 10, 14, 448, 1001), and where phases 4 and 5 attach.
+Phase 3 is built to this specification. `docs/specs/basic-notes.md` records how the engine reads each point the specification leaves open, the extra error numbers it uses (7, 10, 14, 448, 1001), and where phases 4 and 5 attach.
 
 ## 14. Deviations from VB5, in one place
 

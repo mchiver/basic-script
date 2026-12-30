@@ -12,4 +12,4 @@ node bin/basic.js --call Main samples/language/careful/Careful.bas
 
 What it prints is in `expected.txt`.
 
-**Read more:** "Error handling" in `docs/language.md`.
+**Read more:** "Error handling" in `docs/reference/language.md`.

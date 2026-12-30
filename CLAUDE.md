@@ -27,7 +27,7 @@ It is not built for Consensus, and not for WebStarter. Both are hosts among othe
 
 Known places where a host still shows, to be made generic and not to be added to:
 
-- `Page` and `Control` blocks are part of the language (`docs/basic-spec-designer.md`). What a Page is comes from the host as a host class.
+- `Page` and `Control` blocks are part of the language (`docs/specs/basic-spec-designer.md`). What a Page is comes from the host as a host class.
 - The Studio's language service has rules for screens written on fixed names (`editor/lang/assist.js`: `facility === 'Page'`, `isPage`, `container`, `contains`, `placedIn`).
 - A host cannot yet tell the Studio which procedures it calls and with what arguments.
 
@@ -71,7 +71,7 @@ This repository has its own style. Write new code as the file around it is writt
 - `npm test` at the root: the engine under Node (`node --test`). `npm run test:browser`: the conformance programs in a browser.
 - `npm test` in `editor`: the Studio's unit tests, and the Studio in a real window.
 - Setting up the Studio: `npm install` and `npm run build` in `editor`. Where npm does not run install scripts, also `node install.js` in `editor/node_modules/electron`.
-- A change to the language comes with conformance programs in `tests/conformance/` and with its place in `docs/language.md`.
+- A change to the language comes with conformance programs in `tests/conformance/` and with its place in `docs/reference/language.md`.
 
 
 ### Versions and publishing

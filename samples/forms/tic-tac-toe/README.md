@@ -10,4 +10,4 @@ The game, against the program. The nine squares are not written in the form: a l
 npm run runner -- --folder ../samples/forms/tic-tac-toe
 ```
 
-**Read more:** "A form" in `docs/forms.md`, on `Add`; "Events" in `docs/language.md`.
+**Read more:** "A form" in `docs/reference/forms.md`, on `Add`; "Events" in `docs/reference/language.md`.

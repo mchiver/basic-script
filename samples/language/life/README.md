@@ -12,4 +12,4 @@ node bin/basic.js --call Main samples/language/life/Life.bas
 
 What it prints is in `expected.txt`.
 
-**Read more:** "Arrays" and "Operators" in `docs/language.md`.
+**Read more:** "Arrays" and "Operators" in `docs/reference/language.md`.

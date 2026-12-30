@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Calling into scripts - BasicScript</title>
+  <meta name="description" content="BasicScript: Calling into scripts.">
+  <link rel="icon" href="../images/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../css/bootstrap.min.css">
+  <link rel="stylesheet" href="../css/site.css">
+  <script src="../js/site.js"></script>
+</head>
+<body class="guide-page">
+
+  <header class="site-header">
+    <div class="container site-header-row">
+      <a class="brand" href="../index.html"><img class="brand-mark" src="../images/mark.svg" alt="">BasicScript</a>
+      <nav class="site-nav">
+        <a href="../guide/getting-started.html" class="active">Guide</a>
+        <a href="../reference/language.html">Reference</a>
+        <a href="../samples/index.html">Samples</a>
+        <a href="https://github.com/mchiver/basic-script">GitHub</a>
+        <button class="theme-toggle" type="button" data-theme-toggle title="light or dark"><span class="theme-sun" aria-hidden="true">&#9728;</span><span class="theme-moon" aria-hidden="true">&#9790;</span><span class="visually-hidden">Toggle the theme</span></button>
+      </nav>
+    </div>
+  </header>
+
+  <div class="container guide-layout">
+    <aside class="guide-side">
+      <div class="guide-side-title">The guide</div>
+      <nav class="guide-nav">
+        <a class="guide-link" href="getting-started.html">Getting started</a>
+        <a class="guide-link" href="smallest-host.html">The smallest host</a>
+        <a class="guide-link" href="browser.html">In a browser</a>
+        <a class="guide-link" href="objects.html">Handing objects to scripts</a>
+        <a class="guide-link" href="events.html">Events</a>
+        <a class="guide-link active" href="calling.html">Calling into scripts</a>
+        <a class="guide-link" href="limits.html">Limits and scripts that fail</a>
+        <a class="guide-link" href="gate.html">The gate</a>
+        <a class="guide-link" href="debugger.html">A debugger of your own</a>
+        <a class="guide-link" href="studio-on-your-scripts.html">Opening the Studio on your scripts</a>
+        <a class="guide-link" href="forms-in-your-page.html">Forms in your page</a>
+        <a class="guide-link" href="studio-in-your-page.html">The Studio in your page</a>
+      </nav>
+    </aside>
+    <main class="guide-main">
+      <article class="guide-article">
+<h1 id="calling-into-scripts">Calling into scripts</h1>
+<p>A host calls procedures of a script, reads and sets its variables, and makes and drives objects of its classes. This page goes through each, and through automation: the way a script says which of its procedures are meant to be called from outside.</p>
+<h2 id="procedures">Procedures</h2>
+<p><code>runtime.call(name, args)</code> calls a public <code>Sub</code> or <code>Function</code> of any loaded file. The arguments are converted as <a href="objects.html#how-values-cross">values cross</a>, and so is the result.</p>
+<pre><code class="language-vb">Option Explicit
+
+Public Counter As Long
+
+Function Total(ByVal prices As Variant, ByVal discount As Double) As Double
+    Dim price As Variant
+    For Each price In prices
+        Total = Total + price
+    Next
+    Total = Round(Total * (1 - discount), 2)
+    Counter = Counter + 1
+End Function
+
+Function Words(ByVal text As String) As Variant
+    Words = Split(text, &quot; &quot;)
+End Function
+</code></pre>
+<pre><code class="language-js">const fs = require(&#39;fs&#39;);
+const BasicScript = require(&#39;@mchiver/basic-script&#39;);
+
+async function main() {
+  const runtime = new BasicScript.Runtime({ maxSteps: 100000, maxMs: 2000 });
+  runtime.load(BasicScript.compile(fs.readFileSync(&#39;Orders.bas&#39;, &#39;utf8&#39;), { name: &#39;Orders.bas&#39; }));
+  await runtime.run();
+
+  console.log(await runtime.call(&#39;Total&#39;, [[12.5, 7.25, 30], 0.1]));
+  console.log(await runtime.call(&#39;Words&#39;, [&#39;one two three&#39;]));
+
+  // A public variable outside procedures, read and set by name.
+  console.log(await runtime.getVariable(&#39;Counter&#39;));
+  await runtime.setVariable(&#39;Counter&#39;, 10);
+  await runtime.call(&#39;Total&#39;, [[1], 0]);
+  console.log(await runtime.getVariable(&#39;Counter&#39;));
+
+  console.log(runtime.has(&#39;Total&#39;), runtime.has(&#39;Refund&#39;));
+}
+
+main();
+</code></pre>
+<pre><code class="language-text">44.78
+[ &#39;one&#39;, &#39;two&#39;, &#39;three&#39; ]
+1
+11
+true false
+</code></pre>
+<ul>
+<li><strong><code>runtime.has(name)</code></strong> says whether there is a public procedure of that name, for a host that calls a procedure only where a script has it.</li>
+<li><strong><code>runtime.getVariable(name)</code></strong> and <strong><code>runtime.setVariable(name, value)</code></strong> read and set a public variable declared outside procedures.</li>
+<li>Every call starts with the runtime&#39;s limits, counted from its own start. A call can bring limits of its own: <code>runtime.call(name, args, { maxSteps, maxMs })</code>.</li>
+</ul>
+<h2 id="objects-of-a-scripts-classes">Objects of a script&#39;s classes</h2>
+<p>A host can make an object of a class the script declares, and work with it through the runtime. The object the host holds stands for the script&#39;s object: handed back to a script, it is the same object.</p>
+<pre><code class="language-vb">Option Explicit
+
+Class Account
+    Public Owner As String
+    Private money As Double
+
+    Public Sub New(ByVal owner As String, ByVal opening As Double)
+        Me.Owner = owner
+        money = opening
+    End Sub
+
+    Public Property Get Balance() As Double
+        Balance = money
+    End Property
+
+    Public Sub Deposit(ByVal amount As Double)
+        If amount &lt;= 0 Then Err.Raise 5, , &quot;A deposit is more than nothing&quot;
+        money = money + amount
+    End Sub
+
+    Public Function Describe() As String
+        Describe = Owner &amp; &quot; has &quot; &amp; Format(money, &quot;0.00&quot;)
+    End Function
+End Class
+</code></pre>
+<pre><code class="language-js">const fs = require(&#39;fs&#39;);
+const BasicScript = require(&#39;@mchiver/basic-script&#39;);
+
+async function main() {
+  const runtime = new BasicScript.Runtime({ maxSteps: 100000, maxMs: 2000 });
+  runtime.load(BasicScript.compile(fs.readFileSync(&#39;Account.bas&#39;, &#39;utf8&#39;), { name: &#39;Account.bas&#39; }));
+  await runtime.run();
+
+  const account = await runtime.create(&#39;Account&#39;, [&#39;Ann&#39;, 10]);      // New Account(&quot;Ann&quot;, 10)
+  await runtime.invoke(account, &#39;Deposit&#39;, [5]);                     // account.Deposit 5
+  console.log(await runtime.get(account, &#39;Balance&#39;));                // account.Balance
+  await runtime.set(account, &#39;Owner&#39;, &#39;Bob&#39;);                        // account.Owner = &quot;Bob&quot;
+  console.log(await runtime.invoke(account, &#39;Describe&#39;, []));
+
+  console.log(runtime.typeName(account), runtime.hasMember(account, &#39;Deposit&#39;), runtime.hasMember(account, &#39;money&#39;));
+
+  try {
+    await runtime.invoke(account, &#39;Deposit&#39;, [-1]);
+  } catch (error) {
+    console.log(&#39;Error &#39; + error.number + &#39;: &#39; + error.message);
+  }
+}
+
+main();
+</code></pre>
+<pre><code class="language-text">15
+Bob has 15.00
+Account true false
+Error 5: A deposit is more than nothing
+</code></pre>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Call</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>runtime.create(className, args)</code></td>
+<td><code>New</code>. Resolves to the object.</td>
+</tr>
+<tr>
+<td><code>runtime.invoke(object, name, args)</code></td>
+<td>Calls a public method. Resolves to what it returned.</td>
+</tr>
+<tr>
+<td><code>runtime.get(object, name)</code></td>
+<td>Reads a public field or property.</td>
+</tr>
+<tr>
+<td><code>runtime.set(object, name, value)</code></td>
+<td>Assigns one. <code>runtime.setObject</code> does what <code>Set</code> does, for an object.</td>
+</tr>
+<tr>
+<td><code>runtime.hasMember(object, name)</code></td>
+<td>Whether the object&#39;s class has a public member of that name.</td>
+</tr>
+<tr>
+<td><code>runtime.members(object)</code></td>
+<td>Its public members, as data. See below.</td>
+</tr>
+<tr>
+<td><code>runtime.typeName(object)</code></td>
+<td>The name of its class.</td>
+</tr>
+<tr>
+<td><code>runtime.isInstance(object, name)</code></td>
+<td>Whether it is of that class, a class that inherits from it, or one that implements that interface.</td>
+</tr>
+<tr>
+<td><code>runtime.hasClass(name)</code>, <code>runtime.classNames()</code></td>
+<td>What the loaded files declare.</td>
+</tr>
+<tr>
+<td><code>runtime.toArray(collection)</code></td>
+<td>The items of a <code>Collection</code>, or the keys of a <code>Dictionary</code>, as an array.</td>
+</tr>
+</tbody></table></div>
+<p>A <code>Collection</code> or a <code>Dictionary</code> that a script returns reaches the host as itself, not as an array; <code>runtime.toArray</code> gives its items.</p>
+<h2 id="automation">Automation</h2>
+<p>A host that offers a script&#39;s procedures to a person, as a menu or as steps of a task, needs to know which are meant for that. The script says so with the word <code>Automatable</code> on a <code>Sub</code> of a class. <code>runtime.members(object)</code> lists what an object has, and marks those.</p>
+<pre><code class="language-vb">Option Explicit
+
+Class Robot
+    Public X As Long
+
+    Automatable Sub Forward()
+        X = X + 1
+    End Sub
+
+    Private Automatable Sub Home()
+        X = 0
+    End Sub
+
+    Public Function Distance() As Long
+        Distance = Abs(X)
+    End Function
+
+    Private Sub Recalibrate()
+    End Sub
+End Class
+</code></pre>
+<pre><code class="language-js">const fs = require(&#39;fs&#39;);
+const BasicScript = require(&#39;@mchiver/basic-script&#39;);
+
+async function main() {
+  const runtime = new BasicScript.Runtime({ maxSteps: 100000, maxMs: 2000 });
+  runtime.load(BasicScript.compile(fs.readFileSync(&#39;Robot.bas&#39;, &#39;utf8&#39;), { name: &#39;Robot.bas&#39; }));
+  await runtime.run();
+
+  const robot = await runtime.create(&#39;Robot&#39;, []);
+  runtime.members(robot).forEach(function (member) {
+    console.log(member.kind + &#39; &#39; + member.name + (member.isAutomatable ? &#39; (automatable, &#39; + member.access + &#39;)&#39; : &#39;&#39;));
+  });
+
+  await runtime.invoke(robot, &#39;Forward&#39;, []);
+  await runtime.invoke(robot, &#39;Forward&#39;, []);
+  console.log(&#39;X is &#39; + await runtime.get(robot, &#39;X&#39;));
+  await runtime.invoke(robot, &#39;Home&#39;, []);
+  console.log(&#39;X is &#39; + await runtime.get(robot, &#39;X&#39;));
+
+  try {
+    await runtime.invoke(robot, &#39;Recalibrate&#39;, []);
+  } catch (error) {
+    console.log(&#39;Recalibrate: error &#39; + error.number);
+  }
+}
+
+main();
+</code></pre>
+<pre><code class="language-text">field X
+method Forward (automatable, Public)
+method Home (automatable, Private)
+method Distance
+X is 2
+X is 0
+Recalibrate: error 438
+</code></pre>
+<ul>
+<li><strong><code>runtime.members(object)</code></strong> gives <code>[{ name, kind, type, parameters, canRead, canWrite, isAutomatable, access }]</code>: the public members of the object, and its <code>Automatable</code> Subs whatever their access. <code>kind</code> is <code>&#39;field&#39;</code>, <code>&#39;property&#39;</code>, <code>&#39;method&#39;</code> or <code>&#39;event&#39;</code>.</li>
+<li><strong>An <code>Automatable</code> Sub is reached by <code>runtime.invoke</code> whatever its access.</strong> <code>Home</code> is private: no other code of the script can call it, and the host can. This is the one way a host reaches a member that is not public.</li>
+<li><strong>A private Sub without the word stays out of reach</strong>, for the host as for other code.</li>
+</ul>
+<h2 id="telling-runs-apart">Telling runs apart</h2>
+<p>A host that runs several calls at once can name each, to tell what they print from each other: <code>runtime.call(name, args, { run: 7 })</code> makes the script&#39;s lines arrive as <code>host.print(line, 7)</code>. What a named call starts while it executes, such as a procedure for an event, prints under its name too.</p>
+<h2 id="samples">Samples</h2>
+<ul>
+<li><a href="https://github.com/mchiver/basic-script/tree/main/samples/hosts/menu"><code>hosts/menu</code></a>: a robot driven from outside, with a menu made of its <code>Automatable</code> Subs.</li>
+<li><a href="https://github.com/mchiver/basic-script/tree/main/samples/hosts/formulas"><code>hosts/formulas</code></a>: text a person wrote turned into functions the application calls.</li>
+<li><a href="https://github.com/mchiver/basic-script/tree/main/samples/hosts/plugins"><code>hosts/plugins</code></a>: procedures called only where a plugin has them.</li>
+</ul>
+
+      </article>
+      <nav class="guide-pager">
+        <a class="guide-previous" href="events.html">&larr; Events</a>
+        <a class="guide-next" href="limits.html">Next: Limits and scripts that fail &rarr;</a>
+      </nav>
+    </main>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container site-footer-row">
+      <span>BasicScript is free software under the MIT license.</span>
+      <nav>
+        <a href="../guide/getting-started.html">Guide</a>
+        <a href="../reference/language.html">Reference</a>
+        <a href="../samples/index.html">Samples</a>
+        <a href="https://github.com/mchiver/basic-script">Repository</a>
+      </nav>
+    </div>
+  </footer>
+
+  <div class="lightbox" id="lightbox" hidden><img alt=""><button type="button" class="lightbox-close" title="close">&times;</button></div>
+</body>
+</html>

@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Handing objects to scripts - BasicScript</title>
+  <meta name="description" content="BasicScript: Handing objects to scripts.">
+  <link rel="icon" href="../images/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../css/bootstrap.min.css">
+  <link rel="stylesheet" href="../css/site.css">
+  <script src="../js/site.js"></script>
+</head>
+<body class="guide-page">
+
+  <header class="site-header">
+    <div class="container site-header-row">
+      <a class="brand" href="../index.html"><img class="brand-mark" src="../images/mark.svg" alt="">BasicScript</a>
+      <nav class="site-nav">
+        <a href="../guide/getting-started.html" class="active">Guide</a>
+        <a href="../reference/language.html">Reference</a>
+        <a href="../samples/index.html">Samples</a>
+        <a href="https://github.com/mchiver/basic-script">GitHub</a>
+        <button class="theme-toggle" type="button" data-theme-toggle title="light or dark"><span class="theme-sun" aria-hidden="true">&#9728;</span><span class="theme-moon" aria-hidden="true">&#9790;</span><span class="visually-hidden">Toggle the theme</span></button>
+      </nav>
+    </div>
+  </header>
+
+  <div class="container guide-layout">
+    <aside class="guide-side">
+      <div class="guide-side-title">The guide</div>
+      <nav class="guide-nav">
+        <a class="guide-link" href="getting-started.html">Getting started</a>
+        <a class="guide-link" href="smallest-host.html">The smallest host</a>
+        <a class="guide-link" href="browser.html">In a browser</a>
+        <a class="guide-link active" href="objects.html">Handing objects to scripts</a>
+        <a class="guide-link" href="events.html">Events</a>
+        <a class="guide-link" href="calling.html">Calling into scripts</a>
+        <a class="guide-link" href="limits.html">Limits and scripts that fail</a>
+        <a class="guide-link" href="gate.html">The gate</a>
+        <a class="guide-link" href="debugger.html">A debugger of your own</a>
+        <a class="guide-link" href="studio-on-your-scripts.html">Opening the Studio on your scripts</a>
+        <a class="guide-link" href="forms-in-your-page.html">Forms in your page</a>
+        <a class="guide-link" href="studio-in-your-page.html">The Studio in your page</a>
+      </nav>
+    </aside>
+    <main class="guide-main">
+      <article class="guide-article">
+<h1 id="handing-objects-to-scripts">Handing objects to scripts</h1>
+<p>A script sees the language and nothing else. Whatever more it is to see, the host hands it: an object by a name. This page says how, what a script can then do with the object, and how to hand over something a script must not change.</p>
+<h2 id="an-object-by-a-name">An object by a name</h2>
+<p>The <code>globals</code> of a runtime are the objects its scripts see by name. A script uses such a name like a variable of its own.</p>
+<pre><code class="language-vb">Option Explicit
+
+Sub Main()
+    Debug.Print &quot;It is &quot; &amp; Thermostat.Temperature &amp; &quot; degrees in the &quot; &amp; Thermostat.Room &amp; &quot;.&quot;
+    Thermostat.Target = 21.5
+    If Thermostat.Temperature &lt; Thermostat.Target Then Thermostat.Switch True
+    Debug.Print Thermostat.Describe
+End Sub
+</code></pre>
+<pre><code class="language-js">const fs = require(&#39;fs&#39;);
+const BasicScript = require(&#39;@mchiver/basic-script&#39;);
+
+// The application&#39;s own object. The script sees it as &quot;Thermostat&quot;.
+const thermostat = {
+  Room: &#39;kitchen&#39;,
+  Temperature: 18.5,
+  Target: 20,
+  Heating: false,
+  _serial: &#39;T-4471&#39;,
+  Switch: function (on) {
+    thermostat.Heating = (on === true);
+    console.log(&#39;(the application switches the heating &#39; + (thermostat.Heating ? &#39;on&#39; : &#39;off&#39;) + &#39;)&#39;);
+  },
+  Describe: function () {
+    return &#39;Target &#39; + thermostat.Target + &#39;, heating &#39; + (thermostat.Heating ? &#39;on&#39; : &#39;off&#39;);
+  }
+};
+
+async function main() {
+  const runtime = new BasicScript.Runtime({
+    maxSteps: 100000,
+    maxMs: 2000,
+    globals: { Thermostat: thermostat },
+    host: { print: function (line) { console.log(line); } }
+  });
+  runtime.load(BasicScript.compile(fs.readFileSync(&#39;Rules.bas&#39;, &#39;utf8&#39;), { name: &#39;Rules.bas&#39; }));
+  await runtime.run();
+  await runtime.call(&#39;Main&#39;, []);
+  console.log(&#39;The application sees the target &#39; + thermostat.Target + &#39;.&#39;);
+}
+
+main();
+</code></pre>
+<pre><code class="language-text">It is 18.5 degrees in the kitchen.
+(the application switches the heating on)
+Target 21.5, heating on
+The application sees the target 21.5.
+</code></pre>
+<p>What a script can do with an object it was handed:</p>
+<ul>
+<li><strong>Read a member</strong>: <code>Thermostat.Temperature</code>. Names are found without regard to case, as everywhere in BASIC.</li>
+<li><strong>Assign a member</strong>: <code>Thermostat.Target = 21.5</code> sets the JavaScript property. The member must exist already; assigning to one that does not is error 438.</li>
+<li><strong>Call a function</strong>: <code>Thermostat.Switch True</code>. The arguments arrive as JavaScript values, and what the function returns reaches the script. A function that returns a promise is waited for.</li>
+<li><strong>Read a function</strong>: <code>Thermostat.Describe</code> calls it with no arguments. BASIC does not tell <code>obj.Count</code> from <code>obj.Count()</code>.</li>
+<li><strong>Not see some members</strong>: a member whose name starts with <code>_</code>, and <code>constructor</code>, <code>prototype</code> and <code>__proto__</code>, are never visible. The script above cannot read <code>_serial</code>: a name of the language does not begin with <code>_</code>.</li>
+</ul>
+<p>A global can be added or replaced later with <code>runtime.setGlobal(name, value)</code>. A global that is a function is called like a procedure of the language.</p>
+<h2 id="a-property-with-code-behind-it">A property with code behind it</h2>
+<p>A member with <code>get</code> and <code>set</code>, as JavaScript writes them, is a property to the script, and the host&#39;s code runs when it is read and when it is assigned.</p>
+<pre><code class="language-vb">Option Explicit
+
+Sub Main()
+    Room.Topic = &quot;  the weather  &quot;
+    Debug.Print &quot;[&quot; &amp; Room.Topic &amp; &quot;]&quot;
+End Sub
+</code></pre>
+<pre><code class="language-js">const fs = require(&#39;fs&#39;);
+const BasicScript = require(&#39;@mchiver/basic-script&#39;);
+
+let topic = &#39;&#39;;
+const room = {
+  get Topic() { return topic; },
+  set Topic(text) { topic = String(text).trim(); }
+};
+
+async function main() {
+  const runtime = new BasicScript.Runtime({
+    maxSteps: 100000,
+    globals: { Room: room },
+    host: { print: function (line) { console.log(line); } }
+  });
+  runtime.load(BasicScript.compile(fs.readFileSync(&#39;Topic.bas&#39;, &#39;utf8&#39;), { name: &#39;Topic.bas&#39; }));
+  await runtime.run();
+  await runtime.call(&#39;Main&#39;, []);
+}
+
+main();
+</code></pre>
+<pre><code class="language-text">[the weather]
+</code></pre>
+<h2 id="how-values-cross">How values cross</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>From JavaScript</th>
+<th>In BASIC</th>
+<th></th>
+<th>From BASIC</th>
+<th>In JavaScript</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>number, string, boolean</td>
+<td>the same</td>
+<td></td>
+<td>number, text, <code>Boolean</code></td>
+<td>the same</td>
+</tr>
+<tr>
+<td><code>undefined</code></td>
+<td><code>Empty</code></td>
+<td></td>
+<td><code>Empty</code></td>
+<td><code>undefined</code></td>
+</tr>
+<tr>
+<td><code>null</code></td>
+<td><code>Nothing</code></td>
+<td></td>
+<td><code>Nothing</code>, <code>Null</code></td>
+<td><code>null</code></td>
+</tr>
+<tr>
+<td><code>Date</code></td>
+<td>a date</td>
+<td></td>
+<td>a date</td>
+<td><code>Date</code></td>
+</tr>
+<tr>
+<td>array</td>
+<td>an array from 0, its items converted</td>
+<td></td>
+<td>array</td>
+<td>an array</td>
+</tr>
+<tr>
+<td>promise</td>
+<td>waited for, then converted</td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>any other object, a function</td>
+<td>an object</td>
+<td></td>
+<td>an object</td>
+<td>the same object</td>
+</tr>
+</tbody></table></div>
+<p>A script walks an array of the host with <code>For Each</code>, or by index from 0 with <code>UBound</code> for the last. An error thrown by the host&#39;s code reaches the script as error 440 with the host&#39;s message, which the script can handle with <code>On Error</code>.</p>
+<h2 id="data-a-script-may-read-and-not-change">Data a script may read and not change</h2>
+<p>An object handed over as it is can be changed by the script: that is what the thermostat above wants. For values a script is only meant to read, hand over a copy made by <code>BasicScript.data(value)</code>. Objects and arrays are copied and frozen all the way down, functions are left out, and nothing in the copy leads back to the original.</p>
+<pre><code class="language-vb">Option Explicit
+
+Sub Report(ByVal shop As Object)
+    Dim sale As Variant, total As Double
+    For Each sale In Today.Sales
+        total = total + sale.Quantity * sale.Price
+    Next
+    Debug.Print shop.Name &amp; &quot; sold for &quot; &amp; Format(total, &quot;0.00&quot;) &amp; &quot; on &quot; &amp; Today.Date
+End Sub
+
+Sub Tamper()
+    On Error Resume Next
+    Today.Sales(0).Quantity = 300
+    Debug.Print &quot;Tamper: error &quot; &amp; Err.Number
+End Sub
+</code></pre>
+<pre><code class="language-js">const fs = require(&#39;fs&#39;);
+const BasicScript = require(&#39;@mchiver/basic-script&#39;);
+
+const sales = [
+  { Item: &#39;tea&#39;, Quantity: 3, Price: 2.5 },
+  { Item: &#39;cake&#39;, Quantity: 1, Price: 4.25 }
+];
+
+async function main() {
+  const runtime = new BasicScript.Runtime({
+    maxSteps: 100000,
+    globals: { Today: BasicScript.data({ Date: &#39;2027-02-15&#39;, Sales: sales }) },
+    host: { print: function (line) { console.log(line); } }
+  });
+  runtime.load(BasicScript.compile(fs.readFileSync(&#39;Report.bas&#39;, &#39;utf8&#39;), { name: &#39;Report.bas&#39; }));
+  await runtime.run();
+  // An argument of a call is handed over the same way.
+  await runtime.call(&#39;Report&#39;, [BasicScript.data({ Name: &#39;The Corner Cafe&#39; })]);
+  await runtime.call(&#39;Tamper&#39;, []);
+  console.log(&#39;The till still has &#39; + sales[0].Quantity + &#39; tea.&#39;);
+}
+
+main();
+</code></pre>
+<pre><code class="language-text">The Corner Cafe sold for 11.75 on 2027-02-15
+Tamper: error 440
+The till still has 3 tea.
+</code></pre>
+<p>The rule for a host:</p>
+<ul>
+<li><strong>Hand over data with <code>BasicScript.data</code></strong>, as a global or as an argument, whenever the script is only meant to read it.</li>
+<li><strong>Hand over an object as it is only when the script is meant to act through it.</strong> Then every member of it, and everything those members return, is within the script&#39;s reach.</li>
+</ul>
+<p>A script cannot reach JavaScript by itself: not the constructors every object leads to, not the names of Node or of a browser. What the host hands it is what it has.</p>
+<h2 id="names-for-kinds-of-objects">Names for kinds of objects</h2>
+<p>A host can give names to its kinds of objects, so that a script can declare a variable of one. Each name comes with a test that says whether a value is of that kind.</p>
+<pre><code class="language-vb">Option Explicit
+
+Sub Main()
+    Dim device As Sensor
+    Debug.Print device Is Nothing
+    Set device = Hall
+    Debug.Print TypeOf device Is Sensor
+    Debug.Print device.Reading
+
+    On Error Resume Next
+    Set device = Desk
+    Debug.Print &quot;A desk is no sensor: error &quot; &amp; Err.Number
+End Sub
+</code></pre>
+<pre><code class="language-js">const fs = require(&#39;fs&#39;);
+const BasicScript = require(&#39;@mchiver/basic-script&#39;);
+
+async function main() {
+  const runtime = new BasicScript.Runtime({
+    maxSteps: 100000,
+    types: {
+      Sensor: function (value) { return value !== null &amp;&amp; typeof value === &#39;object&#39; &amp;&amp; value.Kind === &#39;sensor&#39;; }
+    },
+    globals: {
+      Hall: { Kind: &#39;sensor&#39;, Reading: 19 },
+      Desk: { Kind: &#39;furniture&#39; }
+    },
+    host: { print: function (line) { console.log(line); } }
+  });
+  runtime.load(BasicScript.compile(fs.readFileSync(&#39;Typed.bas&#39;, &#39;utf8&#39;), { name: &#39;Typed.bas&#39; }));
+  await runtime.run();
+  await runtime.call(&#39;Main&#39;, []);
+}
+
+main();
+</code></pre>
+<pre><code class="language-text">True
+True
+19
+A desk is no sensor: error 13
+</code></pre>
+<p>Without such a name a script declares the variable <code>As Object</code>, which holds any object.</p>
+<h2 id="more-control-over-how-an-object-is-seen">More control over how an object is seen</h2>
+<p>An object can decide for itself what its members are, by a function under one of these symbols. Each may return a promise.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Symbol</th>
+<th>Called for</th>
+<th>What it gets and gives</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>BasicScript.hostGet</code></td>
+<td><code>obj.Name</code>, <code>obj.Name(args)</code></td>
+<td><code>(name, args)</code>. Returns the value, or <code>BasicScript.noSuchMember</code> to let the ordinary lookup go on.</td>
+</tr>
+<tr>
+<td><code>BasicScript.hostSet</code></td>
+<td><code>obj.Name = value</code></td>
+<td><code>(name, value)</code>. Returns <code>true</code> if it took the value.</td>
+</tr>
+<tr>
+<td><code>BasicScript.hostCall</code></td>
+<td><code>obj(args)</code></td>
+<td><code>(args)</code>. Returns the value.</td>
+</tr>
+<tr>
+<td><code>BasicScript.hostLet</code></td>
+<td><code>obj(args) = value</code></td>
+<td><code>(args, value)</code>.</td>
+</tr>
+<tr>
+<td><code>BasicScript.hostEnumerate</code></td>
+<td><code>For Each item In obj</code></td>
+<td><code>()</code>. Returns something that can be walked.</td>
+</tr>
+<tr>
+<td><code>BasicScript.hostListen</code></td>
+<td>a <code>WithEvents</code> variable that takes the object</td>
+<td><code>(event, callback)</code>. See <a href="events.html">Events</a>.</td>
+</tr>
+</tbody></table></div>
+<h2 id="samples">Samples</h2>
+<ul>
+<li><a href="https://github.com/mchiver/basic-script/tree/main/samples/hosts/thermostat"><code>hosts/thermostat</code></a>: an object with properties, methods and an event.</li>
+<li><a href="https://github.com/mchiver/basic-script/tree/main/samples/hosts/till"><code>hosts/till</code></a>: the same records handed over with <code>BasicScript.data</code>, and as they are.</li>
+<li><a href="https://github.com/mchiver/basic-script/tree/main/samples/hosts/plugins"><code>hosts/plugins</code></a>: an object for each of several programs, with a property that has code behind it.</li>
+</ul>
+
+      </article>
+      <nav class="guide-pager">
+        <a class="guide-previous" href="browser.html">&larr; In a browser</a>
+        <a class="guide-next" href="events.html">Next: Events &rarr;</a>
+      </nav>
+    </main>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container site-footer-row">
+      <span>BasicScript is free software under the MIT license.</span>
+      <nav>
+        <a href="../guide/getting-started.html">Guide</a>
+        <a href="../reference/language.html">Reference</a>
+        <a href="../samples/index.html">Samples</a>
+        <a href="https://github.com/mchiver/basic-script">Repository</a>
+      </nav>
+    </div>
+  </footer>
+
+  <div class="lightbox" id="lightbox" hidden><img alt=""><button type="button" class="lightbox-close" title="close">&times;</button></div>
+</body>
+</html>

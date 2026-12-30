@@ -1,3 +1,14 @@
 [
-  { "File": "getting-started.md", "Title": "Getting started" }
+  { "File": "getting-started.md", "Title": "Getting started" },
+  { "File": "smallest-host.md", "Title": "The smallest host" },
+  { "File": "browser.md", "Title": "In a browser" },
+  { "File": "objects.md", "Title": "Handing objects to scripts" },
+  { "File": "events.md", "Title": "Events" },
+  { "File": "calling.md", "Title": "Calling into scripts" },
+  { "File": "limits.md", "Title": "Limits and scripts that fail" },
+  { "File": "gate.md", "Title": "The gate" },
+  { "File": "debugger.md", "Title": "A debugger of your own" },
+  { "File": "studio-on-your-scripts.md", "Title": "Opening the Studio on your scripts" },
+  { "File": "forms-in-your-page.md", "Title": "Forms in your page" },
+  { "File": "studio-in-your-page.md", "Title": "The Studio in your page" }
 ]

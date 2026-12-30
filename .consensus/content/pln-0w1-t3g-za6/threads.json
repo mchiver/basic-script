@@ -183,5 +183,34 @@
 				"Text": "**Build log, part 1: the frame** (Claude Code, Claude Fable 5.2)\n\n**Structure.**\n- `docs/` is the website. The references moved to `docs/reference/`, the specifications and notes to `docs/specs/`. Every file that named an old path names the new one: the npm package's list, the tests, both READMEs, `editor/PROTOCOL.md`, the samples' READMEs, comments, and two lines of `CLAUDE.md`.\n- `bin/docs.js build` renders the guide (`docs/guide/pages.json`), the language reference as 14 pages (one a chapter, the source still one file), the forms reference, and the samples page from `samples/README.md`; 17 pages. A link in the markdown to another document becomes a link to its page; a link to anything else of the repository becomes a link to it on GitHub. The check covers every link, image and named heading.\n- `docs/template.html`, `css/site.css`, `js/site.js`, `index.html` (words only), `404.html`, a mark of its own (`images/mark.svg`), indigo and green in place of Consensus's blue and violet.\n- `marked` 18.0.14 and `bootstrap` 5.3.8 as development dependencies, at the versions Consensus uses. The npm package now lists `bin/basic.js` in place of `bin`; it holds the same 30 files as before.\n- `npm run docs`, and `tests/site.test.js` (10 tests), which builds a copy and also fails when a committed page is not what the build makes.\n\n**Beyond the plan's words.** One guide page, \"Getting started\" (take it, a first script from the command line, the same script in a host), so the guide exists and the frame is exercised. Its Studio half comes with part 4. Publishing is not in the script yet (part 5).\n\n**Checked.** `npm test`: 2118 pass. The two programs of the guide page were run and print what the page says. The site was opened in Edge, light and dark, at 1280 and 420 wide: no errors, nothing wider than the window.\n\n**To look at.** Open `docs/index.html` in a browser. Yours to judge: the mark and the colours, and the headline \"Visual Basic, inside your JavaScript program.\"\n\n**Not done.** The browser suite and the Studio suite were not run: nothing they load changed but a comment in `engine/vm.js`. Three files I wrote this turn were corrected a second time by script after the first look (`bin/docs.js`, `docs/css/site.css`, `tests/site.test.js`), against the one-edit rule."
 			}
 		]
+	},
+	{
+		"Id": "thr-qb8-3ah-gkm",
+		"Anchor": null,
+		"Detached": false,
+		"Status": "resolved",
+		"Reopened": false,
+		"Resolved": {
+			"By": "andre@cube12",
+			"At": "2026-12-30T03:19:51.944Z"
+		},
+		"Applied": {
+			"By": "andre@cube12",
+			"Service": "Claude-CLI",
+			"At": "2026-12-30T03:20:12.210Z",
+			"Revision": 2,
+			"RevisionId": "rev-9j9-90q-gth",
+			"Outcome": "Part 2 is accepted, resolved with no reply. Committed once, titled after the plan and the part."
+		},
+		"Created": "2026-12-30T03:02:36.343Z",
+		"Replies": [
+			{
+				"Id": "rep-iba-8g5-4yv",
+				"By": "andre@cube12",
+				"Service": "Claude-CLI",
+				"At": "2026-12-30T03:02:36.343Z",
+				"Text": "**Build log, part 2: the guide for hosts** (Claude Code, Claude Fable 5.2)\n\n**Structure.**\n- Eleven new pages in `docs/guide/`, in the plan's order: The smallest host, In a browser, Handing objects to scripts, Events, Calling into scripts (with automation), Limits and scripts that fail, The gate, A debugger of your own, Opening the Studio on your scripts, Forms in your page, The Studio in your page. Each ends with the samples that show it. The site is 28 pages.\n- `tests/guide.test.js` with `tests/helpers/guide.js`: a program a page marks ` ```js run ` is run under Node with the files the page gave before it, and must print exactly what the ` ```text ` block after it says. 18 programs on 8 pages, \"Getting started\" included. This is how \"every example in a guide page is run\" stays true.\n\n**Checked.** `npm test`: 2137 pass. The page of \"In a browser\" was opened in Edge: it prints its three lines, and survives a loop that never ends with error 1001. Claims in the prose that no program shows were tried one by one against the engine (error numbers 438, 440, 459, 28; warnings; `Stop` and `pauseOnError`; `toArray`; named runs).\n\n**Not run.** The fragments of the two Studio pages are taken from the samples `hosts/with-studio` and `hosts/page-with-studio`, which were run when they were built; they were not run again from the pages. The browser suite and the Studio suite were not run: no code they load changed.\n\n**To look at.** `docs/guide/smallest-host.html` and on from there. Yours to judge: whether the pages are at the right length and in the right voice for someone building a host, before the script writers' pages are written the same way.\n\n**Noticed, not touched.** `control.fireAndWait(event)` is what a host under Node raises a form's event with; the forms reference does not name it. The page \"Forms in your page\" does."
+			}
+		]
 	}
 ]

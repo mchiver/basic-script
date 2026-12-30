@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>A debugger of your own - BasicScript</title>
+  <meta name="description" content="BasicScript: A debugger of your own.">
+  <link rel="icon" href="../images/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../css/bootstrap.min.css">
+  <link rel="stylesheet" href="../css/site.css">
+  <script src="../js/site.js"></script>
+</head>
+<body class="guide-page">
+
+  <header class="site-header">
+    <div class="container site-header-row">
+      <a class="brand" href="../index.html"><img class="brand-mark" src="../images/mark.svg" alt="">BasicScript</a>
+      <nav class="site-nav">
+        <a href="../guide/getting-started.html" class="active">Guide</a>
+        <a href="../reference/language.html">Reference</a>
+        <a href="../samples/index.html">Samples</a>
+        <a href="https://github.com/mchiver/basic-script">GitHub</a>
+        <button class="theme-toggle" type="button" data-theme-toggle title="light or dark"><span class="theme-sun" aria-hidden="true">&#9728;</span><span class="theme-moon" aria-hidden="true">&#9790;</span><span class="visually-hidden">Toggle the theme</span></button>
+      </nav>
+    </div>
+  </header>
+
+  <div class="container guide-layout">
+    <aside class="guide-side">
+      <div class="guide-side-title">The guide</div>
+      <nav class="guide-nav">
+        <a class="guide-link" href="getting-started.html">Getting started</a>
+        <a class="guide-link" href="smallest-host.html">The smallest host</a>
+        <a class="guide-link" href="browser.html">In a browser</a>
+        <a class="guide-link" href="objects.html">Handing objects to scripts</a>
+        <a class="guide-link" href="events.html">Events</a>
+        <a class="guide-link" href="calling.html">Calling into scripts</a>
+        <a class="guide-link" href="limits.html">Limits and scripts that fail</a>
+        <a class="guide-link" href="gate.html">The gate</a>
+        <a class="guide-link active" href="debugger.html">A debugger of your own</a>
+        <a class="guide-link" href="studio-on-your-scripts.html">Opening the Studio on your scripts</a>
+        <a class="guide-link" href="forms-in-your-page.html">Forms in your page</a>
+        <a class="guide-link" href="studio-in-your-page.html">The Studio in your page</a>
+      </nav>
+    </aside>
+    <main class="guide-main">
+      <article class="guide-article">
+<h1 id="a-debugger-of-your-own">A debugger of your own</h1>
+<p>A host can hold a script at a line, step through it, and look at its variables. The Studio does this for a person; this page is for a host that wants to do it itself, for a tracer, a teaching tool, or an editor of its own.</p>
+<h2 id="holding-a-script">Holding a script</h2>
+<p><code>runtime.debug(options)</code> makes the debugger of a runtime. Its <code>pause</code> function is called each time a script is held, and the script stays held until the host lets it go on.</p>
+<pre><code class="language-vb">Option Explicit
+
+Function Half(ByVal n As Long) As Long
+    Half = n \ 2
+End Function
+
+Sub Main()
+    Dim n As Long, total As Long
+    n = 20
+    Do While n &gt; 2
+        n = Half(n)
+        total = total + n
+    Loop
+    Debug.Print &quot;total &quot; &amp; total
+End Sub
+</code></pre>
+<pre><code class="language-js">const fs = require(&#39;fs&#39;);
+const BasicScript = require(&#39;@mchiver/basic-script&#39;);
+
+async function main() {
+  const runtime = new BasicScript.Runtime({
+    maxSteps: 100000,
+    host: { print: function (line) { console.log(&#39;prints: &#39; + line); } }
+  });
+
+  let held = 0;
+  const debug = runtime.debug({
+    pause: function (at) {
+      held += 1;
+      // The variables of the innermost procedure, as name=value.
+      const locals = at.variables(0)[0].items.map(function (item) { return item.name + &#39;=&#39; + item.value; });
+      console.log(&#39;line &#39; + at.line + &#39; (&#39; + at.reason + &#39;) in &#39; + at.stack[0].procedure + &#39;: &#39; + locals.join(&#39;, &#39;));
+      // Four lines one by one, then let it run to the next breakpoint.
+      if (held &lt; 4) debug.stepOver();
+      else debug.resume();
+    }
+  });
+
+  runtime.load(BasicScript.compile(fs.readFileSync(&#39;Sum.bas&#39;, &#39;utf8&#39;), { name: &#39;Sum.bas&#39; }));
+  runtime.link();
+
+  // Breakpoints of a file. The answer is the lines that were used.
+  console.log(&#39;breakpoints on &#39; + debug.breakpoints(&#39;Sum.bas&#39;, [8, 14]).join(&#39;, &#39;));
+
+  await runtime.run();
+  await runtime.call(&#39;Main&#39;, []);
+  console.log(&#39;held &#39; + held + &#39; times&#39;);
+}
+
+main();
+</code></pre>
+<pre><code class="language-text">breakpoints on 9, 14
+line 9 (breakpoint) in Main: n=0, total=0
+line 10 (step) in Main: n=20, total=0
+line 11 (step) in Main: n=20, total=0
+line 12 (step) in Main: n=10, total=0
+line 14 (breakpoint) in Main: n=2, total=17
+prints: total 17
+held 5 times
+</code></pre>
+<p>The order matters:</p>
+<ol>
+<li><strong><code>runtime.debug(options)</code></strong> before the files are loaded.</li>
+<li><strong><code>runtime.load</code></strong> for each file, then <strong><code>runtime.link()</code></strong>, which puts the program together without running it.</li>
+<li><strong><code>debug.breakpoints(script, lines)</code></strong> for each file. A line with nothing to run moves down to the next that has: line 8 above, the <code>Dim</code>, became line 9. The answer says which lines are used.</li>
+<li><strong><code>runtime.run()</code></strong> and the calls.</li>
+</ol>
+<h2 id="what-a-pause-holds">What a pause holds</h2>
+<p><code>pause(at)</code> is given:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Member</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>at.reason</code></td>
+<td><code>&#39;breakpoint&#39;</code>, <code>&#39;step&#39;</code>, <code>&#39;pause&#39;</code>, <code>&#39;stop&#39;</code> or <code>&#39;error&#39;</code>.</td>
+</tr>
+<tr>
+<td><code>at.script</code>, <code>at.line</code></td>
+<td>Where the script is held.</td>
+</tr>
+<tr>
+<td><code>at.stack</code></td>
+<td>The procedures that are running, innermost first, each <code>{ procedure, script, line }</code>.</td>
+</tr>
+<tr>
+<td><code>at.variables(frame)</code></td>
+<td>The variables of one procedure of the stack: <code>[{ scope, items: [{ name, value, type, ref }] }]</code>. The scopes are the locals, <code>Me</code>, and the variables of the file.</td>
+</tr>
+<tr>
+<td><code>at.expand(ref)</code></td>
+<td>The parts of an object or an array, for an item that has a <code>ref</code>.</td>
+</tr>
+<tr>
+<td><code>at.lookup(frame, name)</code></td>
+<td>One variable by its name.</td>
+</tr>
+<tr>
+<td><code>at.error</code></td>
+<td>With the reason <code>&#39;error&#39;</code>: the error that nothing handled.</td>
+</tr>
+</tbody></table></div>
+<p>Values are descriptions as text. Looking runs no code of the script and calls nothing of the host&#39;s, with one exception: a JavaScript <code>Proxy</code> handed to a script cannot be told from another object, so it is asked for its keys when a person looks at it.</p>
+<h2 id="letting-it-go-on">Letting it go on</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Call</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>debug.resume()</code></td>
+<td>Runs to the next breakpoint, or to the end.</td>
+</tr>
+<tr>
+<td><code>debug.stepOver()</code></td>
+<td>Runs the line, with the procedures it calls, and holds at the next.</td>
+</tr>
+<tr>
+<td><code>debug.stepInto()</code></td>
+<td>Holds at the first line of a procedure the line calls.</td>
+</tr>
+<tr>
+<td><code>debug.stepOut()</code></td>
+<td>Runs to the end of the procedure, and holds where it was called.</td>
+</tr>
+<tr>
+<td><code>debug.pause()</code></td>
+<td>Holds a running script at its next statement.</td>
+</tr>
+<tr>
+<td><code>runtime.abort()</code></td>
+<td>Ends a held script.</td>
+</tr>
+</tbody></table></div>
+<p>They can be called inside <code>pause</code>, as above, or later: a debugger with a person in front of it returns from <code>pause</code>, shows what it was given, and calls one of them when the person presses a key.</p>
+<h2 id="errors-and-stop">Errors and Stop</h2>
+<ul>
+<li><strong><code>pauseOnError: true</code></strong>, beside <code>pause</code>, also holds a script on an error that nothing handles, with the reason <code>&#39;error&#39;</code>, while its variables can still be looked at. Letting it go on ends the call with the error, as without a debugger.</li>
+<li><strong>A <code>Stop</code> statement</strong> holds the script under a debugger, with the reason <code>&#39;stop&#39;</code>. Without a debugger it does nothing.</li>
+</ul>
+<h2 id="time-stands-still">Time stands still</h2>
+<p>While a script is held no <code>maxMs</code> runs, its own or another call&#39;s: a call that waits for the held script is not timed out. <code>maxSteps</code> counts statements, and a held script runs none.</p>
+<h2 id="several-calls-at-once">Several calls at once</h2>
+<p>A host that has several calls running may have several held. <code>pause</code> is called for one at a time, and <code>debug.resume()</code> and the steps act on that one.</p>
+<p>With <code>runtime.debug({ each: true, ... })</code> it is called for every call as it is held: <code>at.run</code> says which call (the name the host gave it with <code>{ run }</code>), and <code>at.resume()</code>, <code>at.stepOver()</code> and the others act on that call. <code>debug.pause(run)</code> holds one named call.</p>
+<h2 id="what-it-costs">What it costs</h2>
+<p>A runtime that has no debugger, or one with nothing to watch for, runs at full speed.</p>
+<h2 id="samples">Samples</h2>
+<ul>
+<li><a href="https://github.com/mchiver/basic-script/tree/main/samples/hosts/watch"><code>hosts/watch</code></a>: a script gone through line by line, with the variables that changed printed at each.</li>
+</ul>
+
+      </article>
+      <nav class="guide-pager">
+        <a class="guide-previous" href="gate.html">&larr; The gate</a>
+        <a class="guide-next" href="studio-on-your-scripts.html">Next: Opening the Studio on your scripts &rarr;</a>
+      </nav>
+    </main>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container site-footer-row">
+      <span>BasicScript is free software under the MIT license.</span>
+      <nav>
+        <a href="../guide/getting-started.html">Guide</a>
+        <a href="../reference/language.html">Reference</a>
+        <a href="../samples/index.html">Samples</a>
+        <a href="https://github.com/mchiver/basic-script">Repository</a>
+      </nav>
+    </div>
+  </footer>
+
+  <div class="lightbox" id="lightbox" hidden><img alt=""><button type="button" class="lightbox-close" title="close">&times;</button></div>
+</body>
+</html>

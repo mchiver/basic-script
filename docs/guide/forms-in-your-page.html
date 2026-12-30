@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Forms in your page - BasicScript</title>
+  <meta name="description" content="BasicScript: Forms in your page.">
+  <link rel="icon" href="../images/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../css/bootstrap.min.css">
+  <link rel="stylesheet" href="../css/site.css">
+  <script src="../js/site.js"></script>
+</head>
+<body class="guide-page">
+
+  <header class="site-header">
+    <div class="container site-header-row">
+      <a class="brand" href="../index.html"><img class="brand-mark" src="../images/mark.svg" alt="">BasicScript</a>
+      <nav class="site-nav">
+        <a href="../guide/getting-started.html" class="active">Guide</a>
+        <a href="../reference/language.html">Reference</a>
+        <a href="../samples/index.html">Samples</a>
+        <a href="https://github.com/mchiver/basic-script">GitHub</a>
+        <button class="theme-toggle" type="button" data-theme-toggle title="light or dark"><span class="theme-sun" aria-hidden="true">&#9728;</span><span class="theme-moon" aria-hidden="true">&#9790;</span><span class="visually-hidden">Toggle the theme</span></button>
+      </nav>
+    </div>
+  </header>
+
+  <div class="container guide-layout">
+    <aside class="guide-side">
+      <div class="guide-side-title">The guide</div>
+      <nav class="guide-nav">
+        <a class="guide-link" href="getting-started.html">Getting started</a>
+        <a class="guide-link" href="smallest-host.html">The smallest host</a>
+        <a class="guide-link" href="browser.html">In a browser</a>
+        <a class="guide-link" href="objects.html">Handing objects to scripts</a>
+        <a class="guide-link" href="events.html">Events</a>
+        <a class="guide-link" href="calling.html">Calling into scripts</a>
+        <a class="guide-link" href="limits.html">Limits and scripts that fail</a>
+        <a class="guide-link" href="gate.html">The gate</a>
+        <a class="guide-link" href="debugger.html">A debugger of your own</a>
+        <a class="guide-link" href="studio-on-your-scripts.html">Opening the Studio on your scripts</a>
+        <a class="guide-link active" href="forms-in-your-page.html">Forms in your page</a>
+        <a class="guide-link" href="studio-in-your-page.html">The Studio in your page</a>
+      </nav>
+    </aside>
+    <main class="guide-main">
+      <article class="guide-article">
+<h1 id="forms-in-your-page">Forms in your page</h1>
+<p>A script can describe a form: a <code>Page</code> block with text boxes, buttons, lists and tables, and procedures for their events. The forms runtime draws such a form in a place of a web page, with plain HTML, and brings what a person does to the script. This page is for the host that gives the place. <a href="../reference/forms.html">The forms reference</a> lists the controls.</p>
+<h2 id="what-the-page-loads">What the page loads</h2>
+<p>After the nine files of the engine, the five of the forms runtime, in this order, and its style sheet. In a project that took the package from npm they are in <code>node_modules/@mchiver/basic-script/forms</code>.</p>
+<pre><code class="language-html">&lt;link rel=&quot;stylesheet&quot; href=&quot;forms/forms.css&quot;&gt;
+
+&lt;script src=&quot;forms/model.js&quot;&gt;&lt;/script&gt;
+&lt;script src=&quot;forms/palette.js&quot;&gt;&lt;/script&gt;
+&lt;script src=&quot;forms/grid.js&quot;&gt;&lt;/script&gt;
+&lt;script src=&quot;forms/view.js&quot;&gt;&lt;/script&gt;
+&lt;script src=&quot;forms/forms.js&quot;&gt;&lt;/script&gt;
+</code></pre>
+<p>The forms runtime is then <code>BasicScript.forms</code>.</p>
+<h2 id="a-place-for-each-form">A place for each form</h2>
+<p>The page gives the forms runtime one thing: a place for a form, an element of the page. It is asked when a form is shown.</p>
+<pre><code class="language-html">&lt;div id=&quot;place&quot;&gt;&lt;/div&gt;
+</code></pre>
+<pre><code class="language-js">const forms = BasicScript.forms.create({
+  place: function (form) { return document.getElementById(&#39;place&#39;); }
+});
+
+// The runtime is made by the forms runtime, so that Page blocks have their controls.
+// The options are those of any runtime.
+const runtime = forms.runtime({
+  maxSteps: 1000000,
+  globals: { Shop: Shop },
+  host: { print: function (line) { console.log(line); } }
+});
+</code></pre>
+<ul>
+<li><strong><code>place(form)</code></strong> returns the element a form is drawn in. A page with several forms gives each its own, by looking at the form it is asked about. Where it returns nothing, the form is not drawn.</li>
+<li><strong><code>forms.runtime(options)</code></strong> takes the place of <code>new BasicScript.Runtime(options)</code>. Everything else is as for any host: <code>globals</code>, limits, <code>host.print</code>, the gate.</li>
+<li><strong><code>shown(form, isModal)</code></strong> and <strong><code>closed(form)</code></strong>, given beside <code>place</code>, are called after a form is shown and when one has closed.</li>
+</ul>
+<p>A program with a <code>Page</code> block that is run by a runtime made without the forms runtime is refused when it is linked.</p>
+<h2 id="showing-a-form">Showing a form</h2>
+<p>A script shows its own forms, with <code>Show</code>. A page that decides itself which form is shown, and when, makes the form and shows it:</p>
+<pre><code class="language-js">runtime.load(BasicScript.compile(source, { name: &#39;Booking.bas&#39; }));
+await runtime.run();
+
+// New Booking, then Show.
+const booking = runtime.hostObjectOf(await runtime.create(&#39;Booking&#39;, []));
+booking.Show();
+</code></pre>
+<p><code>runtime.create</code> gives the script&#39;s object; <code>runtime.hostObjectOf</code> gives the form behind it, with <code>Show</code> and <code>Close</code> and the form&#39;s properties.</p>
+<h2 id="when-an-event-procedure-fails">When an event procedure fails</h2>
+<p>A procedure that runs because a person clicked has nobody to throw to. The forms runtime tells such errors to whoever listens:</p>
+<pre><code class="language-js">forms.controls.on(&#39;error&#39;, function (error) {
+  status.textContent = &#39;The script failed: &#39; + error.message;
+});
+</code></pre>
+<p>With nobody listening they go to the console. <code>forms.controls.on</code> also tells of <code>show</code> and <code>close</code> (a form), <code>change</code> (a control and the property), <code>event</code>, <code>focus</code> and <code>scroll</code>.</p>
+<h2 id="the-look">The look</h2>
+<p>The look is <code>forms/forms.css</code>: plain, and light or dark as the computer is set. An element around the form with <code>data-theme=&quot;light&quot;</code> or <code>data-theme=&quot;dark&quot;</code> decides instead. Every rule of it is under the class of a form&#39;s element, <code>bs-form</code>, so the page and the form do not restyle each other. Its colours are variables that a page may set on <code>.bs-form</code>.</p>
+<h2 id="without-a-page">Without a page</h2>
+<p>Under Node, where there is no place, a form still exists and works as far as its code goes: its controls are there, their properties can be read and set, their events can be raised, and its event procedures run. That is how forms are tested without a browser.</p>
+<pre><code class="language-vb">Option Explicit
+
+Page Greeting
+    Title = &quot;Greeting&quot;
+    TextBox txtName
+    End TextBox
+    Button btnGreet
+        Caption = &quot;Greet&quot;
+    End Button
+    Label lblSaid
+    End Label
+
+    Sub btnGreet_Click()
+        lblSaid.Caption = &quot;Hello, &quot; &amp; txtName.Text &amp; &quot;!&quot;
+    End Sub
+End Page
+</code></pre>
+<pre><code class="language-js">const fs = require(&#39;fs&#39;);
+const BasicScript = require(&#39;@mchiver/basic-script&#39;);
+const forms = require(&#39;@mchiver/basic-script/forms&#39;).create();
+
+async function main() {
+  const runtime = forms.runtime({ maxSteps: 100000 });
+  runtime.load(BasicScript.compile(fs.readFileSync(&#39;Greeting.bas&#39;, &#39;utf8&#39;), { name: &#39;Greeting.bas&#39; }));
+  await runtime.run();
+
+  const form = runtime.hostObjectOf(await runtime.create(&#39;Greeting&#39;, []));
+  form.Show();
+  console.log(&#39;The form &quot;&#39; + form.Title + &#39;&quot; is open: &#39; + forms.controls.isOpen(form));
+
+  // What a person would do: type a name, and click the button.
+  form.txtName.Text = &#39;Ada&#39;;
+  await form.btnGreet.fireAndWait(&#39;Click&#39;);
+  console.log(form.lblSaid.Caption);
+}
+
+main();
+</code></pre>
+<pre><code class="language-text">The form &quot;Greeting&quot; is open: true
+Hello, Ada!
+</code></pre>
+<p>A control of the form is a member of it by its name, and its properties are members of the control. <code>control.fireAndWait(event)</code> raises one of its events, and resolves when the procedures for it have finished.</p>
+<h2 id="with-the-studio">With the Studio</h2>
+<p>A host whose runtime was made by <code>forms.runtime(options)</code> needs to say nothing more to the Studio. The connection tells the Studio that the host has forms. The Studio then lets its user lay the forms out with the mouse, and shows the runs that their event procedures start. The host goes on drawing its forms itself, in the places it gives, and while the Studio holds a run the host&#39;s forms take no clicks.</p>
+<h2 id="samples">Samples</h2>
+<ul>
+<li><a href="https://github.com/mchiver/basic-script/tree/main/samples/hosts/page-with-forms"><code>hosts/page-with-forms</code></a>: a page of a bicycle hire. The heading and the list of bookings are the page&#39;s; the form that is filled in is a script&#39;s.</li>
+<li>The samples under <a href="https://github.com/mchiver/basic-script/tree/main/samples/forms"><code>forms/</code></a> are programs with forms, from a first form to an address book.</li>
+</ul>
+
+      </article>
+      <nav class="guide-pager">
+        <a class="guide-previous" href="studio-on-your-scripts.html">&larr; Opening the Studio on your scripts</a>
+        <a class="guide-next" href="studio-in-your-page.html">Next: The Studio in your page &rarr;</a>
+      </nav>
+    </main>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container site-footer-row">
+      <span>BasicScript is free software under the MIT license.</span>
+      <nav>
+        <a href="../guide/getting-started.html">Guide</a>
+        <a href="../reference/language.html">Reference</a>
+        <a href="../samples/index.html">Samples</a>
+        <a href="https://github.com/mchiver/basic-script">Repository</a>
+      </nav>
+    </div>
+  </footer>
+
+  <div class="lightbox" id="lightbox" hidden><img alt=""><button type="button" class="lightbox-close" title="close">&times;</button></div>
+</body>
+</html>

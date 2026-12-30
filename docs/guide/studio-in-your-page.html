@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The Studio in your page - BasicScript</title>
+  <meta name="description" content="BasicScript: The Studio in your page.">
+  <link rel="icon" href="../images/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../css/bootstrap.min.css">
+  <link rel="stylesheet" href="../css/site.css">
+  <script src="../js/site.js"></script>
+</head>
+<body class="guide-page">
+
+  <header class="site-header">
+    <div class="container site-header-row">
+      <a class="brand" href="../index.html"><img class="brand-mark" src="../images/mark.svg" alt="">BasicScript</a>
+      <nav class="site-nav">
+        <a href="../guide/getting-started.html" class="active">Guide</a>
+        <a href="../reference/language.html">Reference</a>
+        <a href="../samples/index.html">Samples</a>
+        <a href="https://github.com/mchiver/basic-script">GitHub</a>
+        <button class="theme-toggle" type="button" data-theme-toggle title="light or dark"><span class="theme-sun" aria-hidden="true">&#9728;</span><span class="theme-moon" aria-hidden="true">&#9790;</span><span class="visually-hidden">Toggle the theme</span></button>
+      </nav>
+    </div>
+  </header>
+
+  <div class="container guide-layout">
+    <aside class="guide-side">
+      <div class="guide-side-title">The guide</div>
+      <nav class="guide-nav">
+        <a class="guide-link" href="getting-started.html">Getting started</a>
+        <a class="guide-link" href="smallest-host.html">The smallest host</a>
+        <a class="guide-link" href="browser.html">In a browser</a>
+        <a class="guide-link" href="objects.html">Handing objects to scripts</a>
+        <a class="guide-link" href="events.html">Events</a>
+        <a class="guide-link" href="calling.html">Calling into scripts</a>
+        <a class="guide-link" href="limits.html">Limits and scripts that fail</a>
+        <a class="guide-link" href="gate.html">The gate</a>
+        <a class="guide-link" href="debugger.html">A debugger of your own</a>
+        <a class="guide-link" href="studio-on-your-scripts.html">Opening the Studio on your scripts</a>
+        <a class="guide-link" href="forms-in-your-page.html">Forms in your page</a>
+        <a class="guide-link active" href="studio-in-your-page.html">The Studio in your page</a>
+      </nav>
+    </aside>
+    <main class="guide-main">
+      <article class="guide-article">
+<h1 id="the-studio-in-your-page">The Studio in your page</h1>
+<p>The Studio is also a library for a web page. An application that runs in a browser can have the editor and debugger of its scripts in its own page, working on the scripts while the application runs them.</p>
+<p>It needs Chrome or Edge: the Studio opens real folders with the File System Access API, which Firefox and Safari lack. The page must be served from localhost or over https.</p>
+<h2 id="what-the-page-loads">What the page loads</h2>
+<p>The library is built in the <a href="https://github.com/mchiver/basic-script">repository</a>, in the folder <code>editor</code>, with <code>npm install</code> and <code>npm run build</code>. The files are then in <code>editor/web/dist</code>. It is not in the npm package.</p>
+<pre><code class="language-html">&lt;link rel=&quot;stylesheet&quot; href=&quot;dist/forms.css&quot;&gt;
+&lt;div id=&quot;workbench&quot; style=&quot;height: 600px&quot;&gt;&lt;/div&gt;
+
+&lt;script src=&quot;dist/engine.js&quot;&gt;&lt;/script&gt;
+&lt;script src=&quot;dist/forms.js&quot;&gt;&lt;/script&gt;
+&lt;script src=&quot;dist/lang.js&quot;&gt;&lt;/script&gt;
+&lt;script src=&quot;dist/basic-editor.js&quot;&gt;&lt;/script&gt;
+</code></pre>
+<ul>
+<li><code>engine.js</code> is the engine, in one file. The page uses this one and does not load the nine files as well.</li>
+<li><code>forms.js</code> is the forms runtime. The Studio takes the controls it offers in its designer from it.</li>
+<li><code>lang.js</code> is what the Studio knows of the language: completion, checking, renaming.</li>
+<li><code>basic-editor.js</code> is the Studio, with <code>worker.js</code> and <code>run.js</code> beside it.</li>
+</ul>
+<h2 id="the-studio-by-itself">The Studio by itself</h2>
+<pre><code class="language-js">BasicScriptEditor.create(document.getElementById(&#39;workbench&#39;)).then(function (editor) {
+  if (editor) editor.restore();
+});
+</code></pre>
+<p><code>create(element)</code> puts the workbench into the element and resolves to the editor, or to nothing in a browser that cannot open folders. <code>restore()</code> opens what was open the last time. This is the Studio as on the desktop: it opens a folder, and F5 runs the folder&#39;s program in a worker.</p>
+<h2 id="the-studio-on-the-applications-scripts">The Studio on the application&#39;s scripts</h2>
+<p>An application with scripts of its own calls <code>editor.attach</code> in place of <code>restore</code>. The scripts are files in a folder the person chooses.</p>
+<pre><code class="language-js">const editor = await BasicScriptEditor.create(document.getElementById(&#39;workbench&#39;));
+
+// The person chooses the folder; the browser asks for leave.
+const folder = await editor.chooseFolder();
+
+// The application loads its scripts from the folder, as the Studio sees them.
+async function load() {
+  const runtime = new BasicScript.Runtime({ maxSteps: 100000, globals: { Light: Light } });
+  for (const path of await editor.files.sources(folder)) {
+    const file = await editor.files.read(path);
+    // A script&#39;s name is its path within the folder.
+    runtime.load(BasicScript.compile(file.text, { name: path.slice(folder.length + 1) }));
+  }
+  await runtime.run();
+  return runtime;
+}
+
+const link = await editor.attach({
+  runtime: await load(),
+  folder: folder,
+  name: &#39;Crossing&#39;,
+  version: &#39;1&#39;,
+  world: WORLD,
+  createRuntime: createRuntime,
+  reload: function () { return load(); }
+});
+</code></pre>
+<p>The options are those of an application under Node, and mean the same: <a href="studio-on-your-scripts.html">Opening the Studio on your scripts</a> describes <code>world</code>, <code>reload</code> and <code>createRuntime</code>. From here on the Studio sees every run of the runtime, holds the application&#39;s calls at breakpoints, and tells the application when a file was saved. <code>link.close()</code> ends it.</p>
+<ul>
+<li><strong><code>editor.chooseFolder()</code></strong> asks the person for a folder and resolves to its name, or to nothing if they chose none.</li>
+<li><strong><code>editor.files.sources(folder)</code></strong> lists the script files of a folder. <strong><code>editor.files.read(path)</code></strong> gives <code>{ text }</code>. <strong><code>editor.files.create(path, text)</code></strong> writes a new one.</li>
+</ul>
+<h2 id="an-application-with-forms">An application with forms</h2>
+<p>An application with forms makes its runtime through the forms runtime and gives each form a place in its own page, as <a href="forms-in-your-page.html">Forms in your page</a> describes. The Studio then offers its designer for the application&#39;s forms, and while it holds a run the application&#39;s forms take no clicks.</p>
+<h2 id="to-know">To know</h2>
+<ul>
+<li>The browser asks for leave to use a folder again after the page is loaded again.</li>
+<li>In a browser, deleting a file is for good.</li>
+<li>A page is one thread. While the Studio holds a script at a breakpoint the page stays alive: the held call waits, and the rest goes on.</li>
+</ul>
+<h2 id="samples">Samples</h2>
+<ul>
+<li><a href="https://github.com/mchiver/basic-script/tree/main/samples/hosts/page-with-studio"><code>hosts/page-with-studio</code></a>: a traffic light at a crossing, whose scripts are edited and debugged in the workbench below it while the light runs.</li>
+</ul>
+
+      </article>
+      <nav class="guide-pager">
+        <a class="guide-previous" href="forms-in-your-page.html">&larr; Forms in your page</a>
+        <a class="guide-next" href="../index.html">Back to the start &rarr;</a>
+      </nav>
+    </main>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container site-footer-row">
+      <span>BasicScript is free software under the MIT license.</span>
+      <nav>
+        <a href="../guide/getting-started.html">Guide</a>
+        <a href="../reference/language.html">Reference</a>
+        <a href="../samples/index.html">Samples</a>
+        <a href="https://github.com/mchiver/basic-script">Repository</a>
+      </nav>
+    </div>
+  </footer>
+
+  <div class="lightbox" id="lightbox" hidden><img alt=""><button type="button" class="lightbox-close" title="close">&times;</button></div>
+</body>
+</html>

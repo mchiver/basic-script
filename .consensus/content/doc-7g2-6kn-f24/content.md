@@ -1,5 +1,12 @@
 # Changes
 
+## 2026-12-30: Documentation, part 2: the guide for hosts (accepted; one commit titled after the plan and the part; the plan stays Working)
+
+- **What:** eleven pages in `docs/guide/` for someone who builds an application that runs scripts: the smallest host, in a browser, handing objects to scripts, events, calling into scripts and automation, limits and scripts that fail, the gate, a debugger of your own, opening the Studio on your scripts, forms in your page, the Studio in your page. `tests/guide.test.js` (with `tests/helpers/guide.js`) runs every program a page marks ` ```js run ` and compares what it prints with the block under it: 18 programs. The site is 28 pages.
+- **Why:** the plan "Documentation".
+- **How checked:** root `npm test` 2137 pass; the page of "In a browser" opened in Edge; the prose's claims tried against the engine. Not run again from the pages: the fragments of the two Studio pages, which come from the samples. Not run: the browser suite and the Studio suite.
+- **Model:** Claude Fable 5.2 (`claude-fable-5-2`).
+
 ## 2026-12-29: Documentation, part 1: the frame (accepted; one commit titled after the plan and the part; the plan stays Working)
 
 - **What:** `docs/` is the website. The references moved to `docs/reference/`, the specifications and notes to `docs/specs/`, and every file that named an old path follows (the npm package's list, tests, READMEs, `editor/PROTOCOL.md`, the samples' READMEs, `CLAUDE.md`). `bin/docs.js build` (`npm run docs`) renders 17 pages into `docs/template.html`: the guide's first page, the language reference one page a chapter, the forms reference, the samples page; and checks every link, image and named heading. A landing page with words only, a 404 page, a mark and colours of its own. `marked` 18.0.14 and `bootstrap` 5.3.8 as development dependencies. The package lists `bin/basic.js` in place of `bin`.

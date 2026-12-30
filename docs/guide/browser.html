@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>In a browser - BasicScript</title>
+  <meta name="description" content="BasicScript: In a browser.">
+  <link rel="icon" href="../images/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../css/bootstrap.min.css">
+  <link rel="stylesheet" href="../css/site.css">
+  <script src="../js/site.js"></script>
+</head>
+<body class="guide-page">
+
+  <header class="site-header">
+    <div class="container site-header-row">
+      <a class="brand" href="../index.html"><img class="brand-mark" src="../images/mark.svg" alt="">BasicScript</a>
+      <nav class="site-nav">
+        <a href="../guide/getting-started.html" class="active">Guide</a>
+        <a href="../reference/language.html">Reference</a>
+        <a href="../samples/index.html">Samples</a>
+        <a href="https://github.com/mchiver/basic-script">GitHub</a>
+        <button class="theme-toggle" type="button" data-theme-toggle title="light or dark"><span class="theme-sun" aria-hidden="true">&#9728;</span><span class="theme-moon" aria-hidden="true">&#9790;</span><span class="visually-hidden">Toggle the theme</span></button>
+      </nav>
+    </div>
+  </header>
+
+  <div class="container guide-layout">
+    <aside class="guide-side">
+      <div class="guide-side-title">The guide</div>
+      <nav class="guide-nav">
+        <a class="guide-link" href="getting-started.html">Getting started</a>
+        <a class="guide-link" href="smallest-host.html">The smallest host</a>
+        <a class="guide-link active" href="browser.html">In a browser</a>
+        <a class="guide-link" href="objects.html">Handing objects to scripts</a>
+        <a class="guide-link" href="events.html">Events</a>
+        <a class="guide-link" href="calling.html">Calling into scripts</a>
+        <a class="guide-link" href="limits.html">Limits and scripts that fail</a>
+        <a class="guide-link" href="gate.html">The gate</a>
+        <a class="guide-link" href="debugger.html">A debugger of your own</a>
+        <a class="guide-link" href="studio-on-your-scripts.html">Opening the Studio on your scripts</a>
+        <a class="guide-link" href="forms-in-your-page.html">Forms in your page</a>
+        <a class="guide-link" href="studio-in-your-page.html">The Studio in your page</a>
+      </nav>
+    </aside>
+    <main class="guide-main">
+      <article class="guide-article">
+<h1 id="in-a-browser">In a browser</h1>
+<p>The engine is nine plain script files. A page loads them with script tags, with no build step, and has the same <code>BasicScript.compile</code> and <code>BasicScript.Runtime</code> as a program under Node.</p>
+<h2 id="loading-the-engine">Loading the engine</h2>
+<p>Load the nine files in this order. In a project that took the package from npm they are in <code>node_modules/@mchiver/basic-script/engine</code>.</p>
+<pre><code class="language-html">&lt;script src=&quot;engine/basic.js&quot;&gt;&lt;/script&gt;
+&lt;script src=&quot;engine/lexer.js&quot;&gt;&lt;/script&gt;
+&lt;script src=&quot;engine/parser.js&quot;&gt;&lt;/script&gt;
+&lt;script src=&quot;engine/builtins.js&quot;&gt;&lt;/script&gt;
+&lt;script src=&quot;engine/classes.js&quot;&gt;&lt;/script&gt;
+&lt;script src=&quot;engine/compiler.js&quot;&gt;&lt;/script&gt;
+&lt;script src=&quot;engine/host.js&quot;&gt;&lt;/script&gt;
+&lt;script src=&quot;engine/objects.js&quot;&gt;&lt;/script&gt;
+&lt;script src=&quot;engine/vm.js&quot;&gt;&lt;/script&gt;
+</code></pre>
+<p>The namespace is then <code>globalThis.BasicScript</code>. Nothing else is added to the page.</p>
+<p>A server under Node that hands these files to a browser finds their names, in this order, in <code>BasicScript.FILES</code>, and the folder they are in, in <code>BasicScript.FOLDER</code>.</p>
+<h2 id="a-page-that-runs-a-script">A page that runs a script</h2>
+<p>This page has a box of BASIC, a button, and a place for what the script prints. Save it as <code>index.html</code> beside a copy of the <code>engine</code> folder and open it in a browser.</p>
+<pre><code class="language-html">&lt;!DOCTYPE html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;title&gt;A page that runs a script&lt;/title&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;textarea id=&quot;source&quot; rows=&quot;8&quot; cols=&quot;60&quot;&gt;Sub Main()
+    Dim i As Long
+    For i = 1 To 3
+        Debug.Print &quot;Line &quot; &amp;amp; i
+    Next
+End Sub&lt;/textarea&gt;
+  &lt;p&gt;&lt;button id=&quot;run&quot;&gt;Run&lt;/button&gt;&lt;/p&gt;
+  &lt;pre id=&quot;output&quot;&gt;&lt;/pre&gt;
+
+  &lt;script src=&quot;engine/basic.js&quot;&gt;&lt;/script&gt;
+  &lt;script src=&quot;engine/lexer.js&quot;&gt;&lt;/script&gt;
+  &lt;script src=&quot;engine/parser.js&quot;&gt;&lt;/script&gt;
+  &lt;script src=&quot;engine/builtins.js&quot;&gt;&lt;/script&gt;
+  &lt;script src=&quot;engine/classes.js&quot;&gt;&lt;/script&gt;
+  &lt;script src=&quot;engine/compiler.js&quot;&gt;&lt;/script&gt;
+  &lt;script src=&quot;engine/host.js&quot;&gt;&lt;/script&gt;
+  &lt;script src=&quot;engine/objects.js&quot;&gt;&lt;/script&gt;
+  &lt;script src=&quot;engine/vm.js&quot;&gt;&lt;/script&gt;
+  &lt;script&gt;
+    const output = document.getElementById(&#39;output&#39;);
+
+    async function run() {
+      output.textContent = &#39;&#39;;
+      // A new runtime for each run: nothing is left over from the run before.
+      const runtime = new BasicScript.Runtime({
+        maxSteps: 5000000,
+        maxMs: 5000,
+        host: { print: function (line) { output.textContent += line + &#39;\n&#39;; } }
+      });
+      try {
+        const source = document.getElementById(&#39;source&#39;).value;
+        runtime.load(BasicScript.compile(source, { name: &#39;Page.bas&#39; }));
+        await runtime.run();
+        if (runtime.has(&#39;Main&#39;)) await runtime.call(&#39;Main&#39;, []);
+      } catch (error) {
+        if (error instanceof BasicScript.CompileError) {
+          error.errors.forEach(function (one) { output.textContent += &#39;Line &#39; + one.line + &#39;: &#39; + one.message + &#39;\n&#39;; });
+        } else if (error instanceof BasicScript.RuntimeError) {
+          output.textContent += &#39;Error &#39; + error.number + &#39; at line &#39; + error.line + &#39;: &#39; + error.message + &#39;\n&#39;;
+        } else {
+          throw error;
+        }
+      }
+    }
+
+    document.getElementById(&#39;run&#39;).addEventListener(&#39;click&#39;, run);
+  &lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;
+</code></pre>
+<p>Pressing Run shows:</p>
+<pre><code class="language-text">Line 1
+Line 2
+Line 3
+</code></pre>
+<h2 id="a-script-cannot-freeze-the-page">A script cannot freeze the page</h2>
+<p>A page has one thread, and a script runs on it. The engine runs a script in slices of a few milliseconds and gives the page its turn between them, so the page stays alive while a long script runs: it draws, and its buttons answer.</p>
+<p>A script that never ends is stopped by the limits. With <code>maxSteps</code> it ends with error 1001 after so many statements, with <code>maxMs</code> with error 1002 after so many milliseconds. Set both in a page. <a href="limits.html">Limits and scripts that fail</a> has the detail.</p>
+<h2 id="what-a-script-reaches-in-a-page">What a script reaches in a page</h2>
+<p>Nothing: not <code>window</code>, not <code>document</code>, not the network. A script sees the language and the objects the page hands it. To let a script draw, change the page or ask a server, the page hands it an object that does so, as the next page describes.</p>
+<h2 id="with-a-bundler">With a bundler</h2>
+<p>The engine files are plain scripts and not modules, on purpose: a page needs no build step to use them. A project that bundles its code can <code>require(&#39;@mchiver/basic-script&#39;)</code> as under Node, or copy the nine files to where its pages are served from and load them with script tags.</p>
+<h2 id="samples">Samples</h2>
+<ul>
+<li><a href="https://github.com/mchiver/basic-script/tree/main/samples/hosts/drawing-board"><code>hosts/drawing-board</code></a>: a box of BASIC and a canvas. The page hands the script a pen, and survives a loop that never ends.</li>
+<li><a href="https://github.com/mchiver/basic-script/tree/main/samples/hosts/page-with-forms"><code>hosts/page-with-forms</code></a>: a page in which a script&#39;s form is drawn. <a href="forms-in-your-page.html">Forms in your page</a> describes it.</li>
+</ul>
+
+      </article>
+      <nav class="guide-pager">
+        <a class="guide-previous" href="smallest-host.html">&larr; The smallest host</a>
+        <a class="guide-next" href="objects.html">Next: Handing objects to scripts &rarr;</a>
+      </nav>
+    </main>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container site-footer-row">
+      <span>BasicScript is free software under the MIT license.</span>
+      <nav>
+        <a href="../guide/getting-started.html">Guide</a>
+        <a href="../reference/language.html">Reference</a>
+        <a href="../samples/index.html">Samples</a>
+        <a href="https://github.com/mchiver/basic-script">Repository</a>
+      </nav>
+    </div>
+  </footer>
+
+  <div class="lightbox" id="lightbox" hidden><img alt=""><button type="button" class="lightbox-close" title="close">&times;</button></div>
+</body>
+</html>

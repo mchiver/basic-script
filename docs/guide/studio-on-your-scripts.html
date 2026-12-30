@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Opening the Studio on your scripts - BasicScript</title>
+  <meta name="description" content="BasicScript: Opening the Studio on your scripts.">
+  <link rel="icon" href="../images/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../css/bootstrap.min.css">
+  <link rel="stylesheet" href="../css/site.css">
+  <script src="../js/site.js"></script>
+</head>
+<body class="guide-page">
+
+  <header class="site-header">
+    <div class="container site-header-row">
+      <a class="brand" href="../index.html"><img class="brand-mark" src="../images/mark.svg" alt="">BasicScript</a>
+      <nav class="site-nav">
+        <a href="../guide/getting-started.html" class="active">Guide</a>
+        <a href="../reference/language.html">Reference</a>
+        <a href="../samples/index.html">Samples</a>
+        <a href="https://github.com/mchiver/basic-script">GitHub</a>
+        <button class="theme-toggle" type="button" data-theme-toggle title="light or dark"><span class="theme-sun" aria-hidden="true">&#9728;</span><span class="theme-moon" aria-hidden="true">&#9790;</span><span class="visually-hidden">Toggle the theme</span></button>
+      </nav>
+    </div>
+  </header>
+
+  <div class="container guide-layout">
+    <aside class="guide-side">
+      <div class="guide-side-title">The guide</div>
+      <nav class="guide-nav">
+        <a class="guide-link" href="getting-started.html">Getting started</a>
+        <a class="guide-link" href="smallest-host.html">The smallest host</a>
+        <a class="guide-link" href="browser.html">In a browser</a>
+        <a class="guide-link" href="objects.html">Handing objects to scripts</a>
+        <a class="guide-link" href="events.html">Events</a>
+        <a class="guide-link" href="calling.html">Calling into scripts</a>
+        <a class="guide-link" href="limits.html">Limits and scripts that fail</a>
+        <a class="guide-link" href="gate.html">The gate</a>
+        <a class="guide-link" href="debugger.html">A debugger of your own</a>
+        <a class="guide-link active" href="studio-on-your-scripts.html">Opening the Studio on your scripts</a>
+        <a class="guide-link" href="forms-in-your-page.html">Forms in your page</a>
+        <a class="guide-link" href="studio-in-your-page.html">The Studio in your page</a>
+      </nav>
+    </aside>
+    <main class="guide-main">
+      <article class="guide-article">
+<h1 id="opening-the-studio-on-your-scripts">Opening the Studio on your scripts</h1>
+<p>The Studio is the editor and debugger of BasicScript. Started by itself it opens a folder and runs what is in it. Started by an application, it works on that application&#39;s scripts as they run there: it knows the application&#39;s objects, shows the runs the application starts, and holds them at breakpoints.</p>
+<p>This page is for an application under Node. An application in a web page has the Studio in the page: see <a href="studio-in-your-page.html">The Studio in your page</a>.</p>
+<h2 id="what-connects-them">What connects them</h2>
+<p>The application and the Studio are two programs with a pipe between them. The application&#39;s end is <code>adapter.js</code>, which comes with the package:</p>
+<pre><code class="language-js">const adapter = require(&#39;@mchiver/basic-script/adapter&#39;);
+</code></pre>
+<p>The Studio is in the <a href="https://github.com/mchiver/basic-script">repository</a>, in the folder <code>editor</code>, and not in the npm package. It is set up there with <code>npm install</code> and <code>npm run build</code>.</p>
+<h2 id="the-applications-side">The application&#39;s side</h2>
+<pre><code class="language-js">const link = await adapter.listen({
+  path: adapter.pipeName(),      // a name for the pipe that nobody else has
+  runtime: runtime,              // the runtime the application runs its scripts in
+  name: &#39;Thermostat&#39;,            // of the application
+  version: &#39;1&#39;,
+  folder: FOLDER,                // where the scripts are, as files
+  world: WORLD,                  // what the application hands its scripts, described
+  createRuntime: createRuntime,  // a new runtime, for text the Studio runs without saving
+  reload: reload                 // the Studio saved these files: what now?
+});
+
+// Then start the Studio on the pipe.
+spawn(process.execPath, [path.join(STUDIO, &#39;tools&#39;, &#39;start.js&#39;), &#39;--pipe&#39;, link.path], { stdio: &#39;inherit&#39; });
+</code></pre>
+<p>From here on the Studio sees every <code>run</code>, <code>call</code>, <code>create</code> and <code>invoke</code> of the runtime, and the procedures that events of host objects start. Nothing else of the application changes: it goes on calling its runtime as before.</p>
+<ul>
+<li><strong><code>folder</code></strong> holds the scripts as files. A script&#39;s name, given to <code>BasicScript.compile</code> as <code>{ name }</code>, is its path within the folder: the Studio finds the file by it.</li>
+<li><strong><code>link.path</code></strong> is the pipe&#39;s name, to start the Studio with.</li>
+<li><strong><code>link.close()</code></strong> ends the connection.</li>
+</ul>
+<h2 id="the-world">The world</h2>
+<p>The engine needs no description of the application&#39;s objects: it finds their members when a script uses them. A person writing a script does need one. The <code>world</code> describes what the application hands its scripts, and the Studio completes <code>Thermostat.</code> from it, shows the descriptions, and underlines a member that is not there.</p>
+<pre><code class="language-js">const WORLD = {
+  globals: [{ name: &#39;Thermostat&#39;, type: &#39;ThermostatDevice&#39;, description: &#39;The thermostat of the house.&#39; }],
+  types: [{
+    name: &#39;ThermostatDevice&#39;,
+    description: &#39;A thermostat: it measures, and it switches the heating.&#39;,
+    members: [
+      { name: &#39;Temperature&#39;, type: &#39;Double&#39;, readOnly: true, description: &#39;The last measurement, in degrees.&#39; },
+      { name: &#39;Target&#39;, type: &#39;Double&#39;, description: &#39;The temperature that is wanted.&#39; },
+      { name: &#39;Switch&#39;, kind: &#39;method&#39;, params: [&#39;isOn As Boolean&#39;], description: &#39;Switches the heating on or off.&#39; },
+      { name: &#39;Measured&#39;, kind: &#39;event&#39;, params: [&#39;degrees As Double&#39;], description: &#39;Raised with every measurement.&#39; }
+    ]
+  }]
+};
+</code></pre>
+<p><code>link.setWorld(world)</code> gives the Studio a new one, when what the application offers changes.</p>
+<h2 id="when-a-file-is-saved">When a file is saved</h2>
+<p><code>reload(names)</code> is called when the Studio saved, made, renamed or deleted files of the folder. The application decides what that means:</p>
+<ul>
+<li><strong>To take the change now</strong>, it loads the folder into a new runtime, runs the code outside procedures, and returns that runtime, or a promise of it. It becomes the live one. Variables outside procedures start afresh; calls that are already going finish on the old runtime.</li>
+<li><strong>To leave things as they are</strong>, it returns nothing.</li>
+<li><strong>If the new scripts do not load</strong>, it throws. The error is shown to the person editing, and the old runtime stays.</li>
+</ul>
+<pre><code class="language-js">async function reload(names) {
+  const runtime = newRuntime();
+  for (const name of scriptFiles()) {
+    runtime.load(BasicScript.compile(fs.readFileSync(path.join(FOLDER, name), &#39;utf8&#39;), { name: name }));
+  }
+  await runtime.run();
+  return runtime;
+}
+</code></pre>
+<h2 id="running-what-is-not-saved">Running what is not saved</h2>
+<p><code>createRuntime()</code> returns a new runtime for text the Studio runs without saving it: F5 in the Studio, on a file that was changed. Give it objects that do no harm. The thermostat of the sample hands such a run a thermostat that switches nothing.</p>
+<h2 id="what-the-person-in-the-studio-can-do">What the person in the Studio can do</h2>
+<ul>
+<li>Read and change the application&#39;s scripts, with completion and checking for the application&#39;s own objects.</li>
+<li>See each run the application starts, and what it prints.</li>
+<li>Set a breakpoint and hold the application&#39;s own call there, step, and look at its variables. The application&#39;s other work goes on meanwhile; only the held call waits.</li>
+<li>Save, and have the application load the scripts again.</li>
+</ul>
+<p>A runtime has one debugger at a time. A debugger the application made itself with <code>runtime.debug()</code> holds nothing while the Studio is connected, and is put back when the connection closes.</p>
+<h2 id="the-runner">The Runner</h2>
+<p>The same application with <code>--runner</code> in place of the editor is a console: it shows every run the application reports and what it prints, and can stop them. It has no editor and no debugger.</p>
+<h2 id="the-protocol">The protocol</h2>
+<p>What goes over the pipe is described in <a href="https://github.com/mchiver/basic-script/blob/main/editor/PROTOCOL.md"><code>editor/PROTOCOL.md</code></a>, for a front end of your own. The head of <a href="https://github.com/mchiver/basic-script/blob/main/adapter.js"><code>adapter.js</code></a> describes the application&#39;s half.</p>
+<h2 id="samples">Samples</h2>
+<ul>
+<li><a href="https://github.com/mchiver/basic-script/tree/main/samples/hosts/with-studio"><code>hosts/with-studio</code></a>: a thermostat that measures every three seconds, with the Studio opened on its rules.</li>
+</ul>
+
+      </article>
+      <nav class="guide-pager">
+        <a class="guide-previous" href="debugger.html">&larr; A debugger of your own</a>
+        <a class="guide-next" href="forms-in-your-page.html">Next: Forms in your page &rarr;</a>
+      </nav>
+    </main>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container site-footer-row">
+      <span>BasicScript is free software under the MIT license.</span>
+      <nav>
+        <a href="../guide/getting-started.html">Guide</a>
+        <a href="../reference/language.html">Reference</a>
+        <a href="../samples/index.html">Samples</a>
+        <a href="https://github.com/mchiver/basic-script">Repository</a>
+      </nav>
+    </div>
+  </footer>
+
+  <div class="lightbox" id="lightbox" hidden><img alt=""><button type="button" class="lightbox-close" title="close">&times;</button></div>
+</body>
+</html>

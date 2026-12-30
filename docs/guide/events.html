@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Events - BasicScript</title>
+  <meta name="description" content="BasicScript: Events.">
+  <link rel="icon" href="../images/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../css/bootstrap.min.css">
+  <link rel="stylesheet" href="../css/site.css">
+  <script src="../js/site.js"></script>
+</head>
+<body class="guide-page">
+
+  <header class="site-header">
+    <div class="container site-header-row">
+      <a class="brand" href="../index.html"><img class="brand-mark" src="../images/mark.svg" alt="">BasicScript</a>
+      <nav class="site-nav">
+        <a href="../guide/getting-started.html" class="active">Guide</a>
+        <a href="../reference/language.html">Reference</a>
+        <a href="../samples/index.html">Samples</a>
+        <a href="https://github.com/mchiver/basic-script">GitHub</a>
+        <button class="theme-toggle" type="button" data-theme-toggle title="light or dark"><span class="theme-sun" aria-hidden="true">&#9728;</span><span class="theme-moon" aria-hidden="true">&#9790;</span><span class="visually-hidden">Toggle the theme</span></button>
+      </nav>
+    </div>
+  </header>
+
+  <div class="container guide-layout">
+    <aside class="guide-side">
+      <div class="guide-side-title">The guide</div>
+      <nav class="guide-nav">
+        <a class="guide-link" href="getting-started.html">Getting started</a>
+        <a class="guide-link" href="smallest-host.html">The smallest host</a>
+        <a class="guide-link" href="browser.html">In a browser</a>
+        <a class="guide-link" href="objects.html">Handing objects to scripts</a>
+        <a class="guide-link active" href="events.html">Events</a>
+        <a class="guide-link" href="calling.html">Calling into scripts</a>
+        <a class="guide-link" href="limits.html">Limits and scripts that fail</a>
+        <a class="guide-link" href="gate.html">The gate</a>
+        <a class="guide-link" href="debugger.html">A debugger of your own</a>
+        <a class="guide-link" href="studio-on-your-scripts.html">Opening the Studio on your scripts</a>
+        <a class="guide-link" href="forms-in-your-page.html">Forms in your page</a>
+        <a class="guide-link" href="studio-in-your-page.html">The Studio in your page</a>
+      </nav>
+    </aside>
+    <main class="guide-main">
+      <article class="guide-article">
+<h1 id="events">Events</h1>
+<p>An object of the host can tell scripts that something happened. The script hears it the way Visual Basic hears a control: a variable declared <code>WithEvents</code>, and a procedure named after the variable and the event.</p>
+<h2 id="an-event-from-the-host">An event from the host</h2>
+<p>The script takes the object into a <code>WithEvents</code> variable. From then on <code>device_Measured</code> is called for the object&#39;s event <code>Measured</code>.</p>
+<pre><code class="language-vb">Option Explicit
+
+Dim WithEvents device As Object
+
+Sub Started()
+    Set device = Thermostat          &#39; from here on the event is heard
+End Sub
+
+Sub device_Measured(ByVal degrees As Double)
+    If degrees &lt; 18 Then
+        Debug.Print degrees &amp; &quot;: too cold&quot;
+    Else
+        Debug.Print degrees &amp; &quot;: fine&quot;
+    End If
+End Sub
+</code></pre>
+<p>The object says that it has events by a function under the symbol <code>BasicScript.hostListen</code>. The engine calls it when a script takes the object into a <code>WithEvents</code> variable, once for each procedure the script has for that variable.</p>
+<pre><code class="language-js">const fs = require(&#39;fs&#39;);
+const BasicScript = require(&#39;@mchiver/basic-script&#39;);
+
+const listeners = [];
+const thermostat = {
+  Temperature: 0,
+  [BasicScript.hostListen]: function (event, callback) {
+    if (event.toLowerCase() !== &#39;measured&#39;) return BasicScript.noSuchMember;
+    listeners.push(callback);
+    // What is given back takes the listener away again.
+    return function () { listeners.splice(listeners.indexOf(callback), 1); };
+  }
+};
+
+// The application&#39;s own side: a new measurement, told to whoever listens.
+async function measure(degrees) {
+  thermostat.Temperature = degrees;
+  for (const listener of listeners.slice()) await listener(degrees);
+}
+
+async function main() {
+  const runtime = new BasicScript.Runtime({
+    maxSteps: 100000,
+    maxMs: 2000,
+    globals: { Thermostat: thermostat },
+    host: { print: function (line) { console.log(line); } }
+  });
+  runtime.load(BasicScript.compile(fs.readFileSync(&#39;Rules.bas&#39;, &#39;utf8&#39;), { name: &#39;Rules.bas&#39; }));
+  await runtime.run();
+  await runtime.call(&#39;Started&#39;, []);
+
+  await measure(17.4);
+  await measure(19.1);
+  console.log(listeners.length + &#39; listener&#39;);
+}
+
+main();
+</code></pre>
+<pre><code class="language-text">17.4: too cold
+19.1: fine
+1 listener
+</code></pre>
+<p>The contract of <code>hostListen(event, callback)</code>:</p>
+<ul>
+<li><strong>It is asked for one event at a time</strong>, by name. The name is as the script wrote it, so compare without regard to case.</li>
+<li><strong>It returns a function that takes the listener away again.</strong> The engine calls that when the variable is set to another object or to <code>Nothing</code>.</li>
+<li><strong>It returns <code>BasicScript.noSuchMember</code> for an event the object does not have.</strong> The script&#39;s procedure then stays an ordinary procedure, and the runtime notes a warning.</li>
+<li><strong><code>callback(...args)</code> runs the script&#39;s procedure</strong>, with the arguments converted from JavaScript. It returns a promise that resolves when the procedure has finished, and rejects with the <code>RuntimeError</code> if the script failed.</li>
+</ul>
+<p>An object without <code>hostListen</code>, taken into a <code>WithEvents</code> variable that has procedures, is error 459.</p>
+<h2 id="a-script-that-fails-in-an-event">A script that fails in an event</h2>
+<p>The promise of <code>callback</code> is the host&#39;s to await. A host that awaits it learns of a failure and decides what follows: here the application goes on measuring.</p>
+<pre><code class="language-vb">Option Explicit
+
+Dim WithEvents device As Object
+
+Sub Started()
+    Set device = Thermostat
+End Sub
+
+Sub device_Measured(ByVal degrees As Double)
+    Debug.Print 100 \ (degrees - 20)
+End Sub
+</code></pre>
+<pre><code class="language-js">const fs = require(&#39;fs&#39;);
+const BasicScript = require(&#39;@mchiver/basic-script&#39;);
+
+const listeners = [];
+const thermostat = {
+  [BasicScript.hostListen]: function (event, callback) {
+    if (event.toLowerCase() !== &#39;measured&#39;) return BasicScript.noSuchMember;
+    listeners.push(callback);
+    return function () { listeners.splice(listeners.indexOf(callback), 1); };
+  }
+};
+
+async function main() {
+  const runtime = new BasicScript.Runtime({
+    maxSteps: 100000,
+    maxMs: 2000,
+    globals: { Thermostat: thermostat },
+    host: { print: function (line) { console.log(line); } }
+  });
+  runtime.load(BasicScript.compile(fs.readFileSync(&#39;Faulty.bas&#39;, &#39;utf8&#39;), { name: &#39;Faulty.bas&#39; }));
+  await runtime.run();
+  await runtime.call(&#39;Started&#39;, []);
+
+  for (const degrees of [25, 20, 30]) {
+    try {
+      for (const listener of listeners.slice()) await listener(degrees);
+    } catch (error) {
+      if (!(error instanceof BasicScript.RuntimeError)) throw error;
+      console.log(&#39;The rule failed at line &#39; + error.line + &#39;: &#39; + error.message);
+    }
+  }
+}
+
+main();
+</code></pre>
+<pre><code class="language-text">20
+The rule failed at line 10: Division by zero
+10
+</code></pre>
+<p>Each call of <code>callback</code> is a call into the script like <code>runtime.call</code>: it has the runtime&#39;s limits, counted from its own start.</p>
+<h2 id="warnings">Warnings</h2>
+<p>A procedure named for an event the object does not have is not an error: the program runs, and the procedure is never called. The runtime keeps such findings in <code>runtime.warnings</code>, each <code>{ message, script, line, column }</code>, and calls <code>host.warn(warning)</code> for each as it is found, if the host gave one. Show them to whoever writes the scripts.</p>
+<h2 id="samples">Samples</h2>
+<ul>
+<li><a href="https://github.com/mchiver/basic-script/tree/main/samples/hosts/thermostat"><code>hosts/thermostat</code></a>: this page as a program, with rules that switch the heating.</li>
+<li><a href="https://github.com/mchiver/basic-script/tree/main/samples/hosts/plugins"><code>hosts/plugins</code></a>: an application that tells each of its plugins what happened, by calling procedures the plugin may or may not have.</li>
+</ul>
+
+      </article>
+      <nav class="guide-pager">
+        <a class="guide-previous" href="objects.html">&larr; Handing objects to scripts</a>
+        <a class="guide-next" href="calling.html">Next: Calling into scripts &rarr;</a>
+      </nav>
+    </main>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container site-footer-row">
+      <span>BasicScript is free software under the MIT license.</span>
+      <nav>
+        <a href="../guide/getting-started.html">Guide</a>
+        <a href="../reference/language.html">Reference</a>
+        <a href="../samples/index.html">Samples</a>
+        <a href="https://github.com/mchiver/basic-script">Repository</a>
+      </nav>
+    </div>
+  </footer>
+
+  <div class="lightbox" id="lightbox" hidden><img alt=""><button type="button" class="lightbox-close" title="close">&times;</button></div>
+</body>
+</html>

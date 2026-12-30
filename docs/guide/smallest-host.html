@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The smallest host - BasicScript</title>
+  <meta name="description" content="BasicScript: The smallest host.">
+  <link rel="icon" href="../images/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../css/bootstrap.min.css">
+  <link rel="stylesheet" href="../css/site.css">
+  <script src="../js/site.js"></script>
+</head>
+<body class="guide-page">
+
+  <header class="site-header">
+    <div class="container site-header-row">
+      <a class="brand" href="../index.html"><img class="brand-mark" src="../images/mark.svg" alt="">BasicScript</a>
+      <nav class="site-nav">
+        <a href="../guide/getting-started.html" class="active">Guide</a>
+        <a href="../reference/language.html">Reference</a>
+        <a href="../samples/index.html">Samples</a>
+        <a href="https://github.com/mchiver/basic-script">GitHub</a>
+        <button class="theme-toggle" type="button" data-theme-toggle title="light or dark"><span class="theme-sun" aria-hidden="true">&#9728;</span><span class="theme-moon" aria-hidden="true">&#9790;</span><span class="visually-hidden">Toggle the theme</span></button>
+      </nav>
+    </div>
+  </header>
+
+  <div class="container guide-layout">
+    <aside class="guide-side">
+      <div class="guide-side-title">The guide</div>
+      <nav class="guide-nav">
+        <a class="guide-link" href="getting-started.html">Getting started</a>
+        <a class="guide-link active" href="smallest-host.html">The smallest host</a>
+        <a class="guide-link" href="browser.html">In a browser</a>
+        <a class="guide-link" href="objects.html">Handing objects to scripts</a>
+        <a class="guide-link" href="events.html">Events</a>
+        <a class="guide-link" href="calling.html">Calling into scripts</a>
+        <a class="guide-link" href="limits.html">Limits and scripts that fail</a>
+        <a class="guide-link" href="gate.html">The gate</a>
+        <a class="guide-link" href="debugger.html">A debugger of your own</a>
+        <a class="guide-link" href="studio-on-your-scripts.html">Opening the Studio on your scripts</a>
+        <a class="guide-link" href="forms-in-your-page.html">Forms in your page</a>
+        <a class="guide-link" href="studio-in-your-page.html">The Studio in your page</a>
+      </nav>
+    </aside>
+    <main class="guide-main">
+      <article class="guide-article">
+<h1 id="the-smallest-host">The smallest host</h1>
+<p>A host is a JavaScript program that runs scripts. This page builds the smallest one under Node and says what each of its calls does. The other pages for hosts add to it: objects, events, limits, the gate, debugging.</p>
+<h2 id="four-calls">Four calls</h2>
+<p>Save this as <code>Prices.bas</code>:</p>
+<pre><code class="language-vb">Option Explicit
+
+Const TaxRate = 0.2
+
+Debug.Print &quot;Prices.bas is loaded.&quot;
+
+Function WithTax(ByVal net As Double) As Double
+    WithTax = Round(net * (1 + TaxRate), 2)
+End Function
+
+Sub Main()
+    Debug.Print &quot;100 with tax is &quot; &amp; WithTax(100)
+End Sub
+</code></pre>
+<p>And this as <code>host.js</code> beside it:</p>
+<pre><code class="language-js">const fs = require(&#39;fs&#39;);
+const BasicScript = require(&#39;@mchiver/basic-script&#39;);
+
+async function main() {
+  // 1. A runtime: the place where a program lives, with its limits and what the host gives it.
+  const runtime = new BasicScript.Runtime({
+    maxSteps: 1000000,
+    maxMs: 10000,
+    host: { print: function (line) { console.log(line); } }
+  });
+
+  // 2. Compile a file, and load it into the runtime.
+  const source = fs.readFileSync(&#39;Prices.bas&#39;, &#39;utf8&#39;);
+  runtime.load(BasicScript.compile(source, { name: &#39;Prices.bas&#39; }));
+
+  // 3. Run the code outside procedures.
+  await runtime.run();
+
+  // 4. Call procedures.
+  await runtime.call(&#39;Main&#39;, []);
+  const gross = await runtime.call(&#39;WithTax&#39;, [59.9]);
+  console.log(&#39;The host got &#39; + gross);
+}
+
+main();
+</code></pre>
+<pre><code class="language-text">Prices.bas is loaded.
+100 with tax is 120
+The host got 71.88
+</code></pre>
+<ul>
+<li><strong><code>new BasicScript.Runtime(options)</code></strong> makes a runtime. One runtime holds one program: its files, its variables, and the objects the host gave it. Two runtimes share nothing.</li>
+<li><strong><code>BasicScript.compile(source, { name })</code></strong> compiles the text of one file. The name is what error messages and the debugger call the file.</li>
+<li><strong><code>runtime.load(compiled)</code></strong> adds a compiled file to the program.</li>
+<li><strong><code>runtime.run()</code></strong> links the files that were loaded and runs their code outside procedures, in the order they were loaded. Call it once after loading, before the first <code>call</code>. Constants and variables outside procedures get their values here.</li>
+<li><strong><code>runtime.call(name, args)</code></strong> calls a public <code>Sub</code> or <code>Function</code> by name and resolves to what it returned. A <code>Sub</code> returns nothing, so the result is <code>undefined</code>.</li>
+</ul>
+<p><code>run</code> and <code>call</code> return promises: a script may wait on the host, and the host is never blocked by a script.</p>
+<h2 id="what-the-script-prints">What the script prints</h2>
+<p>A script has no terminal. Each line of <code>Debug.Print</code> is handed to <code>host.print(line)</code>, and the host decides where it goes: the console, a log, a pane of its window. A host that gives no <code>print</code> drops the lines.</p>
+<h2 id="several-files-one-program">Several files, one program</h2>
+<p>Every file that is loaded into a runtime belongs to the same program. What a file declares <code>Public</code>, or declares without a word of access, the other files see.</p>
+<pre><code class="language-vb">Option Explicit
+
+Function Shout(ByVal text As String) As String
+    Shout = UCase(text) &amp; &quot;!&quot;
+End Function
+</code></pre>
+<pre><code class="language-vb">Option Explicit
+
+Sub Main()
+    Debug.Print Shout(&quot;two files&quot;)
+End Sub
+</code></pre>
+<pre><code class="language-js">const fs = require(&#39;fs&#39;);
+const BasicScript = require(&#39;@mchiver/basic-script&#39;);
+
+async function main() {
+  const runtime = new BasicScript.Runtime({
+    maxSteps: 1000000,
+    host: { print: function (line) { console.log(line); } }
+  });
+  for (const name of [&#39;Tools.bas&#39;, &#39;Start.bas&#39;]) {
+    runtime.load(BasicScript.compile(fs.readFileSync(name, &#39;utf8&#39;), { name: name }));
+  }
+  await runtime.run();
+  await runtime.call(&#39;Main&#39;, []);
+}
+
+main();
+</code></pre>
+<pre><code class="language-text">TWO FILES!
+</code></pre>
+<p>A name that no file declares is found when <code>run</code> links the program, and is reported as a compile error then.</p>
+<h2 id="a-procedure-that-may-not-be-there">A procedure that may not be there</h2>
+<p>A host often calls a procedure only if the script has it. <code>runtime.has(name)</code> says whether there is a public procedure of that name.</p>
+<pre><code class="language-js">if (runtime.has(&#39;Started&#39;)) await runtime.call(&#39;Started&#39;, []);
+</code></pre>
+<p>Calling a procedure that is not there is a run-time error.</p>
+<h2 id="when-the-script-is-wrong">When the script is wrong</h2>
+<p><code>BasicScript.compile</code> throws a <code>BasicScript.CompileError</code> when the text cannot be compiled. Its <code>errors</code> hold a line, a column and a message each.</p>
+<pre><code class="language-js">const BasicScript = require(&#39;@mchiver/basic-script&#39;);
+
+const source = &#39;Option Explicit\nSub Main()\n    total = 1 +\nEnd Sub&#39;;
+try {
+  BasicScript.compile(source, { name: &#39;Broken.bas&#39; });
+} catch (error) {
+  if (!(error instanceof BasicScript.CompileError)) throw error;
+  error.errors.forEach(function (one) {
+    console.log(&#39;Broken.bas, line &#39; + one.line + &#39;, column &#39; + one.column + &#39;: &#39; + one.message);
+  });
+}
+</code></pre>
+<pre><code class="language-text">Broken.bas, line 3, column 16: Expected an expression but found end of line
+</code></pre>
+<p>A script that fails while it runs throws a <code>BasicScript.RuntimeError</code> out of <code>run</code> or <code>call</code>. <a href="limits.html">Limits and scripts that fail</a> has what it carries, and how a host keeps a script from running for ever.</p>
+<h2 id="requiring-it-changes-nothing">Requiring it changes nothing</h2>
+<p>Requiring the package adds nothing to the globals of the program, and a script reaches nothing of Node. What a script can see beyond the language is what the host hands it, which is the next page but one: <a href="objects.html">Handing objects to scripts</a>.</p>
+<p>The sample <a href="https://github.com/mchiver/basic-script/tree/main/samples/hosts/smallest"><code>hosts/smallest</code></a> is this page as a program.</p>
+
+      </article>
+      <nav class="guide-pager">
+        <a class="guide-previous" href="getting-started.html">&larr; Getting started</a>
+        <a class="guide-next" href="browser.html">Next: In a browser &rarr;</a>
+      </nav>
+    </main>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container site-footer-row">
+      <span>BasicScript is free software under the MIT license.</span>
+      <nav>
+        <a href="../guide/getting-started.html">Guide</a>
+        <a href="../reference/language.html">Reference</a>
+        <a href="../samples/index.html">Samples</a>
+        <a href="https://github.com/mchiver/basic-script">Repository</a>
+      </nav>
+    </div>
+  </footer>
+
+  <div class="lightbox" id="lightbox" hidden><img alt=""><button type="button" class="lightbox-close" title="close">&times;</button></div>
+</body>
+</html>

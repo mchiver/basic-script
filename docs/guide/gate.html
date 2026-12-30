@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The gate - BasicScript</title>
+  <meta name="description" content="BasicScript: The gate.">
+  <link rel="icon" href="../images/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../css/bootstrap.min.css">
+  <link rel="stylesheet" href="../css/site.css">
+  <script src="../js/site.js"></script>
+</head>
+<body class="guide-page">
+
+  <header class="site-header">
+    <div class="container site-header-row">
+      <a class="brand" href="../index.html"><img class="brand-mark" src="../images/mark.svg" alt="">BasicScript</a>
+      <nav class="site-nav">
+        <a href="../guide/getting-started.html" class="active">Guide</a>
+        <a href="../reference/language.html">Reference</a>
+        <a href="../samples/index.html">Samples</a>
+        <a href="https://github.com/mchiver/basic-script">GitHub</a>
+        <button class="theme-toggle" type="button" data-theme-toggle title="light or dark"><span class="theme-sun" aria-hidden="true">&#9728;</span><span class="theme-moon" aria-hidden="true">&#9790;</span><span class="visually-hidden">Toggle the theme</span></button>
+      </nav>
+    </div>
+  </header>
+
+  <div class="container guide-layout">
+    <aside class="guide-side">
+      <div class="guide-side-title">The guide</div>
+      <nav class="guide-nav">
+        <a class="guide-link" href="getting-started.html">Getting started</a>
+        <a class="guide-link" href="smallest-host.html">The smallest host</a>
+        <a class="guide-link" href="browser.html">In a browser</a>
+        <a class="guide-link" href="objects.html">Handing objects to scripts</a>
+        <a class="guide-link" href="events.html">Events</a>
+        <a class="guide-link" href="calling.html">Calling into scripts</a>
+        <a class="guide-link" href="limits.html">Limits and scripts that fail</a>
+        <a class="guide-link active" href="gate.html">The gate</a>
+        <a class="guide-link" href="debugger.html">A debugger of your own</a>
+        <a class="guide-link" href="studio-on-your-scripts.html">Opening the Studio on your scripts</a>
+        <a class="guide-link" href="forms-in-your-page.html">Forms in your page</a>
+        <a class="guide-link" href="studio-in-your-page.html">The Studio in your page</a>
+      </nav>
+    </aside>
+    <main class="guide-main">
+      <article class="guide-article">
+<h1 id="the-gate">The gate</h1>
+<p>The language reaches nothing outside a script: no file, no program, no address. A host that wants its scripts to act outside hands them objects that do. The gate is how such an object asks the host, each time, whether the act may happen.</p>
+<h2 id="asking-and-answering">Asking, and answering</h2>
+<p>Two halves:</p>
+<ul>
+<li><strong>The object asks.</strong> When a script calls it, the object calls <code>runtime.ask(kind, target)</code> at once and returns the promise, or one that follows from it. The script waits.</li>
+<li><strong>The host answers</strong> in <code>host.allow(act)</code>. Only <code>true</code>, at once or as a promise, lets the act go on. A refusal is error 70, Permission denied, in the script.</li>
+</ul>
+<pre><code class="language-vb">Option Explicit
+
+Sub Main()
+    Debug.Print Notes.Read(&quot;shopping&quot;)
+
+    On Error Resume Next
+    Notes.Remove &quot;shopping&quot;
+    If Err.Number = 70 Then Debug.Print &quot;Not allowed to remove: &quot; &amp; Err.Description
+    On Error GoTo 0
+
+    Debug.Print Notes.Read(&quot;diary&quot;)
+End Sub
+</code></pre>
+<pre><code class="language-js">const fs = require(&#39;fs&#39;);
+const BasicScript = require(&#39;@mchiver/basic-script&#39;);
+
+const stored = { shopping: &#39;milk, eggs&#39;, diary: &#39;a quiet day&#39; };
+
+async function main() {
+  const runtime = new BasicScript.Runtime({
+    maxSteps: 100000,
+    maxMs: 2000,
+    host: {
+      print: function (line) { console.log(line); },
+      // Asked before every act. This doorman answers by a rule; a real one would ask a person.
+      allow: async function (act) {
+        console.log(&#39;(asked: &#39; + act.kind + &#39; &quot;&#39; + act.target + &#39;&quot;, from &#39; + act.script + &#39; line &#39; + act.line + &#39;)&#39;);
+        if (act.kind === &#39;notes.remove&#39;) return false;
+        return act.target !== &#39;diary&#39;;
+      }
+    }
+  });
+
+  // An object that acts outside the script: it asks before each act.
+  runtime.setGlobal(&#39;Notes&#39;, {
+    Read: function (name) {
+      return runtime.ask(&#39;notes.read&#39;, name).then(function () { return stored[name]; });
+    },
+    Remove: function (name) {
+      return runtime.ask(&#39;notes.remove&#39;, name).then(function () { delete stored[name]; });
+    }
+  });
+
+  runtime.load(BasicScript.compile(fs.readFileSync(&#39;Notes.bas&#39;, &#39;utf8&#39;), { name: &#39;Notes.bas&#39; }));
+  await runtime.run();
+  try {
+    await runtime.call(&#39;Main&#39;, []);
+  } catch (error) {
+    console.log(&#39;The script ended with error &#39; + error.number + &#39; at line &#39; + error.line);
+  }
+  console.log(&#39;Still stored: &#39; + Object.keys(stored).join(&#39;, &#39;));
+}
+
+main();
+</code></pre>
+<pre><code class="language-text">(asked: notes.read &quot;shopping&quot;, from Notes.bas line 4)
+milk, eggs
+(asked: notes.remove &quot;shopping&quot;, from Notes.bas line 7)
+Not allowed to remove: Permission denied: notes.remove shopping
+(asked: notes.read &quot;diary&quot;, from Notes.bas line 11)
+The script ended with error 70 at line 11
+Still stored: shopping, diary
+</code></pre>
+<h2 id="what-the-host-is-told">What the host is told</h2>
+<p><code>host.allow(act)</code> gets <code>{ kind, target, script, line }</code>:</p>
+<ul>
+<li><strong><code>kind</code></strong> and <strong><code>target</code></strong> are what the object passed to <code>runtime.ask</code>. They are the object&#39;s own words: <code>&#39;notes.read&#39;</code>, <code>&#39;file.write&#39;</code>, a path, an address. The engine gives them no meaning.</li>
+<li><strong><code>script</code></strong> and <strong><code>line</code></strong> say where in the script the call comes from.</li>
+</ul>
+<h2 id="what-the-engine-does-and-what-it-leaves-to-the-host">What the engine does, and what it leaves to the host</h2>
+<ul>
+<li><strong>It asks every time and remembers nothing.</strong> What a person is shown, and how long an answer holds (&quot;this time&quot;, &quot;always&quot;, &quot;for this folder&quot;), are the host&#39;s to build.</li>
+<li><strong>A refusal is an ordinary error for the script.</strong> It can handle error 70 with <code>On Error</code> and go on, as the example does for the note it may not remove.</li>
+<li><strong>While a script waits for the answer, its <code>maxMs</code> does not run.</strong> A person may take a minute to decide. The act itself counts.</li>
+<li><strong>A host that gives no <code>allow</code> has no gate.</strong> Nothing is asked, and everything proceeds. A host that hands its scripts objects that act outside gives the gate too.</li>
+</ul>
+<h2 id="objects-that-are-already-written">Objects that are already written</h2>
+<p>The package <a href="https://github.com/mchiver/basic-script-access">@mchiver/basic-script-access</a> has objects for files, programs and the internet (<code>Files</code>, <code>Programs</code>, <code>Web</code>) that ask through the gate. It is a package apart: the engine itself ships no object that reaches outside.</p>
+<h2 id="samples">Samples</h2>
+<ul>
+<li><a href="https://github.com/mchiver/basic-script/tree/main/samples/hosts/doorman"><code>hosts/doorman</code></a>: an application that keeps notes and has a say each time a script reads one or throws one away.</li>
+</ul>
+
+      </article>
+      <nav class="guide-pager">
+        <a class="guide-previous" href="limits.html">&larr; Limits and scripts that fail</a>
+        <a class="guide-next" href="debugger.html">Next: A debugger of your own &rarr;</a>
+      </nav>
+    </main>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container site-footer-row">
+      <span>BasicScript is free software under the MIT license.</span>
+      <nav>
+        <a href="../guide/getting-started.html">Guide</a>
+        <a href="../reference/language.html">Reference</a>
+        <a href="../samples/index.html">Samples</a>
+        <a href="https://github.com/mchiver/basic-script">Repository</a>
+      </nav>
+    </div>
+  </footer>
+
+  <div class="lightbox" id="lightbox" hidden><img alt=""><button type="button" class="lightbox-close" title="close">&times;</button></div>
+</body>
+</html>

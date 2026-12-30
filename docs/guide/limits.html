@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Limits and scripts that fail - BasicScript</title>
+  <meta name="description" content="BasicScript: Limits and scripts that fail.">
+  <link rel="icon" href="../images/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../css/bootstrap.min.css">
+  <link rel="stylesheet" href="../css/site.css">
+  <script src="../js/site.js"></script>
+</head>
+<body class="guide-page">
+
+  <header class="site-header">
+    <div class="container site-header-row">
+      <a class="brand" href="../index.html"><img class="brand-mark" src="../images/mark.svg" alt="">BasicScript</a>
+      <nav class="site-nav">
+        <a href="../guide/getting-started.html" class="active">Guide</a>
+        <a href="../reference/language.html">Reference</a>
+        <a href="../samples/index.html">Samples</a>
+        <a href="https://github.com/mchiver/basic-script">GitHub</a>
+        <button class="theme-toggle" type="button" data-theme-toggle title="light or dark"><span class="theme-sun" aria-hidden="true">&#9728;</span><span class="theme-moon" aria-hidden="true">&#9790;</span><span class="visually-hidden">Toggle the theme</span></button>
+      </nav>
+    </div>
+  </header>
+
+  <div class="container guide-layout">
+    <aside class="guide-side">
+      <div class="guide-side-title">The guide</div>
+      <nav class="guide-nav">
+        <a class="guide-link" href="getting-started.html">Getting started</a>
+        <a class="guide-link" href="smallest-host.html">The smallest host</a>
+        <a class="guide-link" href="browser.html">In a browser</a>
+        <a class="guide-link" href="objects.html">Handing objects to scripts</a>
+        <a class="guide-link" href="events.html">Events</a>
+        <a class="guide-link" href="calling.html">Calling into scripts</a>
+        <a class="guide-link active" href="limits.html">Limits and scripts that fail</a>
+        <a class="guide-link" href="gate.html">The gate</a>
+        <a class="guide-link" href="debugger.html">A debugger of your own</a>
+        <a class="guide-link" href="studio-on-your-scripts.html">Opening the Studio on your scripts</a>
+        <a class="guide-link" href="forms-in-your-page.html">Forms in your page</a>
+        <a class="guide-link" href="studio-in-your-page.html">The Studio in your page</a>
+      </nav>
+    </aside>
+    <main class="guide-main">
+      <article class="guide-article">
+<h1 id="limits-and-scripts-that-fail">Limits and scripts that fail</h1>
+<p>A host runs scripts it did not write. One may not compile, one may fail, one may never end. This page says what each looks like to the host, and how the host stays in charge.</p>
+<h2 id="a-script-that-does-not-compile">A script that does not compile</h2>
+<p><code>BasicScript.compile</code> throws a <code>BasicScript.CompileError</code>. Its <code>errors</code> are every mistake that was found, each <code>{ message, script, line, column }</code>. Nothing of the file is loaded.</p>
+<p>Some mistakes are only found when the program is put together, such as a call to a procedure that no file has. Those are thrown by <code>runtime.run()</code>, as a <code>CompileError</code> too.</p>
+<h2 id="a-script-that-fails">A script that fails</h2>
+<p>A run-time error that the script does not handle with <code>On Error</code> is thrown out of <code>runtime.run</code> or <code>runtime.call</code> as a <code>BasicScript.RuntimeError</code>.</p>
+<pre><code class="language-vb">Option Explicit
+
+Function Share(ByVal total As Double, ByVal people As Long) As Double
+    Share = total / people
+End Function
+
+Sub Split(ByVal total As Double, ByVal people As Long)
+    Debug.Print &quot;Each pays &quot; &amp; Share(total, people)
+End Sub
+</code></pre>
+<pre><code class="language-js">const fs = require(&#39;fs&#39;);
+const BasicScript = require(&#39;@mchiver/basic-script&#39;);
+
+async function main() {
+  const runtime = new BasicScript.Runtime({
+    maxSteps: 100000,
+    maxMs: 2000,
+    host: { print: function (line) { console.log(line); } }
+  });
+  runtime.load(BasicScript.compile(fs.readFileSync(&#39;Shares.bas&#39;, &#39;utf8&#39;), { name: &#39;Shares.bas&#39; }));
+  await runtime.run();
+
+  await runtime.call(&#39;Split&#39;, [90, 4]);
+  try {
+    await runtime.call(&#39;Split&#39;, [90, 0]);
+  } catch (error) {
+    if (!(error instanceof BasicScript.RuntimeError)) throw error;
+    console.log(&#39;Error &#39; + error.number + &#39;: &#39; + error.message);
+    console.log(&#39;in &#39; + error.script + &#39;, line &#39; + error.line);
+    error.basicStack.forEach(function (frame) {
+      console.log(&#39;  at &#39; + frame.procedure + &#39; (&#39; + frame.script + &#39;:&#39; + frame.line + &#39;)&#39;);
+    });
+  }
+
+  // The runtime is still good: the failure ended one call, not the program.
+  await runtime.call(&#39;Split&#39;, [90, 3]);
+}
+
+main();
+</code></pre>
+<pre><code class="language-text">Each pays 22.5
+Error 11: Division by zero
+in Shares.bas, line 4
+  at Share (Shares.bas:4)
+  at Split (Shares.bas:8)
+Each pays 30
+</code></pre>
+<p>A <code>RuntimeError</code> carries:</p>
+<ul>
+<li><strong><code>number</code></strong> and <strong><code>message</code></strong>: the error&#39;s number and description, as <code>Err.Number</code> and <code>Err.Description</code> would give them. <a href="../reference/language-run-time-error-numbers.html">Run-time error numbers</a> lists them.</li>
+<li><strong><code>script</code></strong>, <strong><code>line</code></strong> and <strong><code>column</code></strong>: where it happened.</li>
+<li><strong><code>basicStack</code></strong>: the procedures that were running, innermost first, each <code>{ procedure, script, line }</code>.</li>
+</ul>
+<p>An error thrown by the host&#39;s own code, inside a function a script called, reaches the script as error 440. If the script does not handle it, the <code>RuntimeError</code> that comes out has the original error as its <code>cause</code>.</p>
+<h2 id="a-script-that-never-ends">A script that never ends</h2>
+<p>Without a limit, a script that loops for ever never returns, and one that waits on the host for ever never returns either. Two limits end them:</p>
+<ul>
+<li><strong><code>maxSteps</code></strong> ends a run or a call after so many statements, with error 1001.</li>
+<li><strong><code>maxMs</code></strong> ends one after so many milliseconds, with error 1002, whether it computes or waits on the host.</li>
+</ul>
+<p>A script cannot catch either with <code>On Error</code>. Each call counts from its own start.</p>
+<pre><code class="language-vb">Option Explicit
+
+Sub Forever()
+    On Error Resume Next
+    Do
+    Loop
+End Sub
+
+Function Count(ByVal upTo As Long) As Long
+    Dim i As Long
+    For i = 1 To upTo
+        Count = Count + 1
+    Next
+End Function
+</code></pre>
+<pre><code class="language-js">const fs = require(&#39;fs&#39;);
+const BasicScript = require(&#39;@mchiver/basic-script&#39;);
+
+async function attempt(label, promise) {
+  try {
+    console.log(label + &#39;: &#39; + await promise);
+  } catch (error) {
+    console.log(label + &#39;: &#39; + error.constructor.name + &#39; &#39; + (error.number || &#39;&#39;) + &#39; &#39; + error.message);
+  }
+}
+
+async function main() {
+  const runtime = new BasicScript.Runtime({ maxSteps: 100000, maxMs: 2000 });
+  runtime.load(BasicScript.compile(fs.readFileSync(&#39;Loops.bas&#39;, &#39;utf8&#39;), { name: &#39;Loops.bas&#39; }));
+  await runtime.run();
+
+  await attempt(&#39;Forever&#39;, runtime.call(&#39;Forever&#39;, []));
+  await attempt(&#39;Count to 1000&#39;, runtime.call(&#39;Count&#39;, [1000]));
+
+  // A call may bring limits of its own.
+  await attempt(&#39;Count to a million&#39;, runtime.call(&#39;Count&#39;, [1000000]));
+  await attempt(&#39;Count to a million, with room&#39;, runtime.call(&#39;Count&#39;, [1000000], { maxSteps: 10000000 }));
+
+  // One call stopped from outside, with the signal of an AbortController.
+  const controller = new AbortController();
+  setTimeout(function () { controller.abort(); }, 50);
+  await attempt(&#39;Forever, stopped by the host&#39;, runtime.call(&#39;Forever&#39;, [], { maxSteps: Infinity, maxMs: Infinity, signal: controller.signal }));
+}
+
+main();
+</code></pre>
+<pre><code class="language-text">Forever: RuntimeError 1001 Step limit exceeded: the script ran more than 100000 statements
+Count to 1000: 1000
+Count to a million: RuntimeError 1001 Step limit exceeded: the script ran more than 100000 statements
+Count to a million, with room: 1000000
+Forever, stopped by the host: AbortError  The program was aborted
+</code></pre>
+<ul>
+<li><strong>Limits for one call</strong>: <code>runtime.call(name, args, { maxSteps, maxMs })</code> and <code>runtime.run({ maxSteps, maxMs })</code>.</li>
+<li><strong>Stopping one call</strong>: <code>runtime.call(name, args, { signal })</code>, with the <code>signal</code> of an <code>AbortController</code>. The call rejects with a <code>BasicScript.AbortError</code>. Other calls go on, and the variables of the program stay as they are.</li>
+<li><strong>Stopping everything</strong>: <code>runtime.abort()</code>.</li>
+</ul>
+<p>Set both limits. Without <code>maxMs</code> a script that waits on the host waits for ever, and without <code>maxSteps</code> one that loops never ends. One thing neither can end: a single call into the host&#39;s code that does not return.</p>
+<h2 id="how-deep-calls-may-go">How deep calls may go</h2>
+<p>A procedure that calls itself without end is stopped by the engine before it can exhaust the host: error 28, Out of stack space, after 500 calls within each other. The option <code>maxCallDepth</code> of a runtime sets another number.</p>
+<h2 id="one-runtime-for-each-thing-that-must-not-spoil-another">One runtime for each thing that must not spoil another</h2>
+<p>A failure ends a call and leaves the runtime usable: variables outside procedures keep what they held. Where one script must not be able to spoil another&#39;s state, give each a runtime of its own. Two runtimes share nothing, and a runtime costs little.</p>
+<h2 id="samples">Samples</h2>
+<ul>
+<li><a href="https://github.com/mchiver/basic-script/tree/main/samples/hosts/runaway"><code>hosts/runaway</code></a>: scripts that do not compile, fail, never end, wait for ever, and one the application stops itself.</li>
+<li><a href="https://github.com/mchiver/basic-script/tree/main/samples/hosts/formulas"><code>hosts/formulas</code></a>: many small pieces of code, where one that is wrong does not stop the others.</li>
+<li><a href="https://github.com/mchiver/basic-script/tree/main/samples/hosts/plugins"><code>hosts/plugins</code></a>: a runtime for each plugin.</li>
+</ul>
+
+      </article>
+      <nav class="guide-pager">
+        <a class="guide-previous" href="calling.html">&larr; Calling into scripts</a>
+        <a class="guide-next" href="gate.html">Next: The gate &rarr;</a>
+      </nav>
+    </main>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container site-footer-row">
+      <span>BasicScript is free software under the MIT license.</span>
+      <nav>
+        <a href="../guide/getting-started.html">Guide</a>
+        <a href="../reference/language.html">Reference</a>
+        <a href="../samples/index.html">Samples</a>
+        <a href="https://github.com/mchiver/basic-script">Repository</a>
+      </nav>
+    </div>
+  </footer>
+
+  <div class="lightbox" id="lightbox" hidden><img alt=""><button type="button" class="lightbox-close" title="close">&times;</button></div>
+</body>
+</html>

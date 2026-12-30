@@ -4,6 +4,9 @@
  *
  *   node bin/docs.js build    renders the markdown into docs/template.html, copies Bootstrap,
  *                             and checks every link and image
+ *   node bin/docs.js screenshots [name ...]
+ *                             makes the pictures of docs/images/ from the samples, in the Studio
+ *                             in a real window, light and dark; with names, only those
  *
  * What is rendered, and from where:
  *
@@ -20,6 +23,7 @@
 'use strict';
 
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const marked = require('marked');
 
@@ -445,6 +449,239 @@ function build(options) {
 }
 
 
+/*
+ * The pictures. Each is made from a sample, in the Studio in a real window: the Studio is
+ * started on a copy of the sample's folder, the steps of the picture are done as a person
+ * would do them, and the window is photographed, once light and once dark. The Studio's own
+ * packages (Electron, and playwright-core to drive it) are those of `editor/`.
+ */
+const EDITOR_FOLDER = path.join(REPOSITORY_FOLDER, 'editor');
+const SAMPLES_FOLDER = path.join(REPOSITORY_FOLDER, 'samples');
+const IMAGES_FOLDER = path.join(DOCS_FOLDER, 'images');
+const STUDIO_SIZE = { width: 1280, height: 780 };
+const FORM_WIDTH = 640;
+const THEMES = [{ name: 'Light', suffix: '' }, { name: 'Dark', suffix: '-dark' }];
+
+function wait(ms) {
+  return new Promise(function (resolve) { setTimeout(resolve, ms); });
+}
+
+/** Waits until a check, run in the page, gives something. Goes by timers: a window that is not drawn gives no frames. */
+async function until(page, check, what, argument) {
+  const end = Date.now() + 15000;
+  for (;;) {
+    const got = await page.evaluate(check, argument).catch(function () { return null; });
+    if (got) return got;
+    if (Date.now() > end) throw new Error('Waited for ' + what);
+    await wait(100);
+  }
+}
+
+/** Puts the cursor at the start of a line of the file in front. */
+function goToLine(page, line) {
+  return page.evaluate(function (number) {
+    const at = app.view.state.doc.line(number).from;
+    app.view.dispatch({ selection: { anchor: at } });
+    app.view.focus();
+  }, line);
+}
+
+/** The window of the running program's first form. */
+async function formWindow(studio) {
+  const end = Date.now() + 15000;
+  for (;;) {
+    const windows = studio.windows();
+    for (let i = 0; i < windows.length; i++) {
+      const isForm = await windows[i].evaluate(function () { return !!document.querySelector('.bs-form'); }).catch(function () { return false; });
+      if (isForm) return windows[i];
+    }
+    if (Date.now() > end) throw new Error('Waited for the window of a form');
+    await wait(200);
+  }
+}
+
+/** Runs the program and gives the window of its form, once the form is drawn. */
+async function runForm(scene) {
+  await scene.page.evaluate(function () { app.command('run.start'); });
+  const form = await formWindow(scene.studio);
+  await wait(700);
+  return form;
+}
+
+/*
+ * The pictures, in the order they are made. `Sample` is a folder of samples/, `File` the file
+ * opened, and `Make` does what the picture shows and gives the window to photograph.
+ */
+const PICTURES = [
+  {
+    Name: 'studio', Sample: 'language/bank', File: 'Main.bas',
+    Make: async function (scene) {
+      await scene.page.evaluate(function () { app.command('run.start'); });
+      await until(scene.page, function () { return !app.running && /Finished/.test(app.root.querySelector('#panel').innerText); }, 'the run to end');
+      return scene.page;
+    }
+  },
+  {
+    Name: 'studio-completion', Sample: 'language/bank', File: 'Main.bas',
+    Make: async function (scene) {
+      await goToLine(scene.page, 27);
+      await scene.page.keyboard.type('    ann.');
+      await until(scene.page, function () { return !!app.root.querySelector('.cm-tooltip-autocomplete li'); }, 'the list of members');
+      await scene.page.keyboard.press('ArrowDown');
+      await until(scene.page, function () { return !!app.root.querySelector('.cm-completionInfo'); }, 'the help beside the list');
+      return scene.page;
+    }
+  },
+  {
+    Name: 'studio-debug', Sample: 'language/bank', File: 'Main.bas',
+    Make: async function (scene) {
+      await goToLine(scene.page, 26);
+      await scene.page.evaluate(function () { app.command('debug.toggle'); app.command('run.start'); });
+      await until(scene.page, function () { return !!app.paused; }, 'the program to be held');
+      await scene.page.evaluate(function () { app.command('debug.stepInto'); });
+      await until(scene.page, function () { return !!app.paused && /amount = 60/.test(app.views.debug.element.innerText); }, 'the step into PayOut');
+      return scene.page;
+    }
+  },
+  {
+    Name: 'studio-designer', Sample: 'forms/to-do', File: 'ToDo.bas',
+    Make: async function (scene) {
+      await scene.page.evaluate(function () {
+        app.command('view.form');
+        app.root.querySelector('#panel').style.height = '120px';
+        app.root.querySelector('#designer').style.width = '660px';
+      });
+      await until(scene.page, function () { return !!app.designer.rectOf('txtNew'); }, 'the form to be drawn');
+      await wait(400);
+      const rect = await scene.page.evaluate(function () { return app.designer.rectOf('txtNew'); });
+      await scene.page.mouse.click(rect.left + 12, rect.top + rect.height / 2);
+      await until(scene.page, function () { return app.designer.selection().indexOf('txtNew') >= 0; }, 'the control to be selected');
+      return scene.page;
+    }
+  },
+  {
+    Name: 'form-hello', Sample: 'forms/hello-form', File: 'Hello.bas',
+    Make: async function (scene) {
+      const form = await runForm(scene);
+      await form.locator('input').first().fill('Ada');
+      await form.locator('button', { hasText: 'Greet' }).click();
+      return form;
+    }
+  },
+  {
+    Name: 'form-converter', Sample: 'forms/converter', File: 'Converter.bas',
+    Make: async function (scene) {
+      const form = await runForm(scene);
+      await form.locator('input').first().fill('20');
+      await form.locator('button', { hasText: 'Clear' }).focus();
+      return form;
+    }
+  },
+  {
+    Name: 'form-invoice', Sample: 'forms/invoice', File: 'Invoice.bas', Width: 900,
+    Make: runForm
+  },
+  {
+    Name: 'form-options', Sample: 'forms/settings', File: 'Settings.bas',
+    Make: async function (scene) {
+      const form = await runForm(scene);
+      await form.locator('button', { hasText: 'Options' }).click();
+      const end = Date.now() + 15000;
+      for (;;) {
+        const windows = scene.studio.windows();
+        for (let i = 0; i < windows.length; i++) {
+          const isDialog = await windows[i].evaluate(function () { return /OK/.test(document.body.innerText) && !!document.querySelector('.bs-form'); }).catch(function () { return false; });
+          if (isDialog) { await wait(600); return windows[i]; }
+        }
+        if (Date.now() > end) throw new Error('Waited for the dialog');
+        await wait(200);
+      }
+    }
+  }
+];
+
+/**
+ * Gives the window of a form the width asked for, and tells which part of it to photograph:
+ * from the top down to the lowest thing the form shows, since a form fills its window.
+ */
+async function fitForm(studio, form, width) {
+  const title = await form.title();
+  await studio.evaluate(function (electronModule, to) {
+    electronModule.BrowserWindow.getAllWindows().forEach(function (each) {
+      if (each.getTitle() === to.title) each.setContentSize(to.width, to.height);
+    });
+  }, { title: title, width: width, height: 700 });
+  await wait(500);
+  const bottom = await form.evaluate(function () {
+    let lowest = 0;
+    document.querySelectorAll('.bs-form *').forEach(function (node) {
+      if (node.children.length) return;
+      lowest = Math.max(lowest, node.getBoundingClientRect().bottom);
+    });
+    return lowest;
+  });
+  return { x: 0, y: 0, width: width, height: Math.min(700, Math.ceil(bottom) + 16) };
+}
+
+/** One picture in one theme: a Studio of its own, so that nothing of the picture before is left. */
+async function takePicture(picture, theme, electron, workFolder) {
+  const folder = path.join(workFolder, picture.Name + theme.suffix, path.basename(picture.Sample));
+  fs.mkdirSync(folder, { recursive: true });
+  fs.readdirSync(path.join(SAMPLES_FOLDER, picture.Sample)).forEach(function (name) {
+    if (/\.bas$/i.test(name)) fs.copyFileSync(path.join(SAMPLES_FOLDER, picture.Sample, name), path.join(folder, name));
+  });
+  const userData = path.join(workFolder, picture.Name + theme.suffix, 'user');
+  const studio = await electron.launch({ executablePath: require(path.join(EDITOR_FOLDER, 'node_modules', 'electron')), args: [EDITOR_FOLDER, '--no-sandbox', '--user-data-dir=' + userData] });
+  try {
+    const page = await studio.firstWindow();
+    await until(page, function () { return !!(window.app && window.app.program && window.app.docs); }, 'the Studio');
+    await studio.evaluate(function (electronModule, size) { electronModule.BrowserWindow.getAllWindows()[0].setContentSize(size.width, size.height); }, STUDIO_SIZE);
+    await page.evaluate(function (name) {
+      const isDark = app.root.querySelector('[data-theme]').dataset.theme === 'dark';
+      if (isDark !== (name === 'Dark')) app.command('view.theme');
+    }, theme.name);
+    await page.evaluate(function (name) { return app.openFolder(name); }, folder);
+    await page.evaluate(function (name) { return app.openPath(name); }, path.join(folder, picture.File));
+    await wait(600);
+    const shown = await picture.Make({ studio: studio, page: page, folder: folder });
+    await wait(500);
+    const file = path.join(IMAGES_FOLDER, picture.Name + theme.suffix + '.png');
+    if (shown === page) await shown.screenshot({ path: file });
+    else await shown.screenshot({ path: file, clip: await fitForm(studio, shown, picture.Width || FORM_WIDTH) });
+    // A window with changed files asks before it closes, and nobody is there to answer.
+    await page.evaluate(function () {
+      app.command('run.stop');
+      app.docs.forEach(function (doc) { doc.savedDoc = doc === app.active ? app.view.state.doc : doc.state.doc; });
+    }).catch(function () {});
+  } finally {
+    await studio.close();
+  }
+}
+
+/** Makes every picture of docs/images/, or those whose names are given. */
+async function screenshots(names) {
+  if (!fs.existsSync(path.join(EDITOR_FOLDER, 'node_modules', 'playwright-core'))) {
+    throw new Error('The pictures are made in the Studio: run "npm install" in editor/ first.');
+  }
+  require(path.join(EDITOR_FOLDER, 'tools', 'build.js'));
+  const electron = require(path.join(EDITOR_FOLDER, 'node_modules', 'playwright-core'))._electron;
+  const workFolder = fs.mkdtempSync(path.join(os.tmpdir(), 'basic-pictures-'));
+  const wanted = PICTURES.filter(function (picture) { return !names || !names.length || names.indexOf(picture.Name) >= 0; });
+  fs.mkdirSync(IMAGES_FOLDER, { recursive: true });
+  try {
+    for (let i = 0; i < wanted.length; i++) {
+      for (let t = 0; t < THEMES.length; t++) {
+        await takePicture(wanted[i], THEMES[t], electron, workFolder);
+        console.log('picture: ' + wanted[i].Name + THEMES[t].suffix + '.png');
+      }
+    }
+  } finally {
+    fs.rmSync(workFolder, { recursive: true, force: true });
+  }
+  return wanted.length * THEMES.length;
+}
+
+
 function main() {
   const command = process.argv[2];
   if (command === 'build') {
@@ -454,10 +691,19 @@ function main() {
     if (report.problems.length) process.exit(1);
     return;
   }
-  console.log('usage: node bin/docs.js build');
+  if (command === 'screenshots') {
+    screenshots(process.argv.slice(3)).then(function (count) {
+      console.log(count + ' pictures made');
+    }, function (error) {
+      console.error(error.message);
+      process.exit(1);
+    });
+    return;
+  }
+  console.log('usage: node bin/docs.js build | screenshots [name ...]');
   process.exit(command ? 1 : 0);
 }
 
 if (require.main === module) main();
 
-module.exports = { DOCS_FOLDER, REPOSITORY_URL, build, checkLinks, slug };
+module.exports = { DOCS_FOLDER, REPOSITORY_URL, PICTURES, THEMES, build, checkLinks, screenshots, slug };

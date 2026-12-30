@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The Studio: running - BasicScript</title>
+  <meta name="description" content="BasicScript: The Studio: running.">
+  <link rel="icon" href="../images/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../css/bootstrap.min.css">
+  <link rel="stylesheet" href="../css/site.css">
+  <script src="../js/site.js"></script>
+</head>
+<body class="guide-page">
+
+  <header class="site-header">
+    <div class="container site-header-row">
+      <a class="brand" href="../index.html"><img class="brand-mark" src="../images/mark.svg" alt="">BasicScript</a>
+      <nav class="site-nav">
+        <a href="../guide/getting-started.html" class="active">Guide</a>
+        <a href="../reference/language.html">Reference</a>
+        <a href="../samples/index.html">Samples</a>
+        <a href="https://github.com/mchiver/basic-script">GitHub</a>
+        <button class="theme-toggle" type="button" data-theme-toggle title="light or dark"><span class="theme-sun" aria-hidden="true">&#9728;</span><span class="theme-moon" aria-hidden="true">&#9790;</span><span class="visually-hidden">Toggle the theme</span></button>
+      </nav>
+    </div>
+  </header>
+
+  <div class="container guide-layout">
+    <aside class="guide-side">
+      <div class="guide-side-title">The guide</div>
+      <nav class="guide-nav">
+        <a class="guide-link" href="getting-started.html">Getting started</a>
+        <div class="guide-group">For script writers</div>
+        <a class="guide-link" href="language-tour.html">The language in ten minutes</a>
+        <a class="guide-link" href="from-visual-basic.html">Coming from Visual Basic</a>
+        <a class="guide-link" href="classes.html">Classes and objects</a>
+        <a class="guide-link" href="errors.html">Errors</a>
+        <a class="guide-link" href="first-form.html">A first form</a>
+        <a class="guide-link" href="forms-layout.html">Laying out a form</a>
+        <a class="guide-link" href="forms-inputs.html">Inputs and checks</a>
+        <a class="guide-link" href="forms-tables.html">Tables and grids</a>
+        <a class="guide-link" href="forms-several.html">Several forms</a>
+        <a class="guide-link" href="studio-editing.html">The Studio: writing code</a>
+        <a class="guide-link" href="studio-designer.html">The Studio: the form designer</a>
+        <a class="guide-link active" href="studio-running.html">The Studio: running</a>
+        <a class="guide-link" href="studio-debugging.html">The Studio: debugging</a>
+        <div class="guide-group">For hosts</div>
+        <a class="guide-link" href="smallest-host.html">The smallest host</a>
+        <a class="guide-link" href="browser.html">In a browser</a>
+        <a class="guide-link" href="objects.html">Handing objects to scripts</a>
+        <a class="guide-link" href="events.html">Events</a>
+        <a class="guide-link" href="calling.html">Calling into scripts</a>
+        <a class="guide-link" href="limits.html">Limits and scripts that fail</a>
+        <a class="guide-link" href="gate.html">The gate</a>
+        <a class="guide-link" href="debugger.html">A debugger of your own</a>
+        <a class="guide-link" href="studio-on-your-scripts.html">Opening the Studio on your scripts</a>
+        <a class="guide-link" href="forms-in-your-page.html">Forms in your page</a>
+        <a class="guide-link" href="studio-in-your-page.html">The Studio in your page</a>
+        <div class="guide-group">Tools</div>
+        <a class="guide-link" href="command-line.html">The command line</a>
+      </nav>
+    </aside>
+    <main class="guide-main">
+      <article class="guide-article">
+<h1 id="the-studio-running">The Studio: running</h1>
+<p>F5 runs the program that is open. This page says what is run, where its output goes, and how a program is stopped.</p>
+<figure class="shot"><img class="light-only" src="../images/studio.png" alt="The Studio with the sample language/bank, after F5: what the program printed is under Output"><img class="dark-only" src="../images/studio-dark.png" alt="The Studio with the sample language/bank, after F5: what the program printed is under Output"><figcaption>The Studio with the sample language/bank, after F5: what the program printed is under Output</figcaption></figure>
+<h2 id="running">Running</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>To do this</th>
+<th>Press</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Run the program: every file of the folder, and then <code>Main</code> if there is one</td>
+<td>F5</td>
+</tr>
+<tr>
+<td>Run the file in front alone</td>
+<td>Ctrl+F5</td>
+</tr>
+<tr>
+<td>Call one public procedure that takes no arguments</td>
+<td>Run, Run Procedure…</td>
+</tr>
+<tr>
+<td>Stop the program</td>
+<td>Shift+F5</td>
+</tr>
+<tr>
+<td>Check the program without running it</td>
+<td>F7</td>
+</tr>
+</tbody></table></div>
+<p>The files are run as they are on screen, saved or not.</p>
+<h2 id="output-and-errors">Output and errors</h2>
+<p>What <code>Debug.Print</code> writes appears under <strong>Output</strong>, at the bottom. A run ends with a line that says how long it took.</p>
+<p>A mistake the compiler finds is listed there with its file and line, and nothing is run. An error while the program runs is shown with its number, its message and the procedures that were being run. Each of these is a link to its line.</p>
+<p>By default the Studio also holds the program at a run-time error, so that its variables can be looked at: see <a href="studio-debugging.html">Debugging</a>.</p>
+<h2 id="a-program-that-never-ends">A program that never ends</h2>
+<p>A program runs apart from the Studio&#39;s window, so the Studio stays usable whatever the program does. Shift+F5 ends it at once, also in the middle of an endless loop.</p>
+<p>The Settings have two limits, both off at first: a number of statements, and a time. A program that goes past one is stopped with an error.</p>
+<h2 id="programs-with-forms">Programs with forms</h2>
+<p>Each form the program shows gets a window of its own. Closing the window closes the form. A form shown with <code>Show vbModal</code> holds the others until it is closed.</p>
+<p>The run ends when <code>Main</code> has returned and the last form is closed, or with Shift+F5.</p>
+<h2 id="what-a-program-can-reach">What a program can reach</h2>
+<p>Run from the Studio, a script has the language and the forms, and nothing else: no files, no network. A program written for an application uses the objects that application hands it, and is run in that application. The Studio then connects to it: <a href="studio-on-your-scripts.html">Opening the Studio on your scripts</a>.</p>
+<h2 id="the-runner">The Runner</h2>
+<p>The Runner is the Studio without the editor: a window that runs a folder&#39;s program and shows what it prints. In the folder <code>editor</code> of the repository:</p>
+<pre><code>npm run runner -- --folder ../samples/forms/hello-form
+</code></pre>
+<p>F5 runs the program again, and Shift+F5 stops it.</p>
+<h2 id="where-to-go-from-here">Where to go from here</h2>
+<ul>
+<li><a href="studio-debugging.html">Debugging</a>: holding a program at a line.</li>
+<li><a href="command-line.html">The command line</a> runs programs without a window.</li>
+</ul>
+
+      </article>
+      <nav class="guide-pager">
+        <a class="guide-previous" href="studio-designer.html">&larr; The Studio: the form designer</a>
+        <a class="guide-next" href="studio-debugging.html">Next: The Studio: debugging &rarr;</a>
+      </nav>
+    </main>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container site-footer-row">
+      <span>BasicScript is free software under the MIT license.</span>
+      <nav>
+        <a href="../guide/getting-started.html">Guide</a>
+        <a href="../reference/language.html">Reference</a>
+        <a href="../samples/index.html">Samples</a>
+        <a href="https://github.com/mchiver/basic-script">Repository</a>
+      </nav>
+    </div>
+  </footer>
+
+  <div class="lightbox" id="lightbox" hidden><img alt=""><button type="button" class="lightbox-close" title="close">&times;</button></div>
+</body>
+</html>

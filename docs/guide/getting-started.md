@@ -2,7 +2,7 @@
 
 BasicScript is a scripting language in the style of Visual Basic 5. It runs inside a JavaScript program, in a browser or under Node. The program that runs the scripts is the **host**: it compiles script files, loads them, and calls their procedures. A script sees the language and the objects the host hands it, and nothing else of JavaScript, the browser or Node.
 
-This page takes the package, runs a first script from the command line, and then runs the same script from a small host.
+This page takes the package, runs a first script from the command line, runs the same script in the Studio, and then from a small host.
 
 ## Taking it
 
@@ -58,6 +58,23 @@ hello.bas:6:34: Variable not defined: cool
 ```
 
 `Option Explicit` is what makes this an error: every variable must be declared. Without it, `cool` would be a new, empty variable.
+
+## The same script in the Studio
+
+The Studio is BasicScript's editor and debugger, a desktop application. It is in the repository and not in the npm package:
+
+```
+git clone https://github.com/mchiver/basic-script
+cd basic-script/editor
+npm install
+npm start
+```
+
+Open the folder that holds `hello.bas` (File, Open Folder), open the file, and press F5. The Studio runs the file and calls `Main`, and the three lines appear under **Output**. A mistake is underlined while you type it.
+
+![The Studio with a sample open, after F5: the files at the left, the code, and what the program printed under Output](../images/studio.png)
+
+[The Studio: writing code](studio-editing.md) begins the pages about it.
 
 ## The same script in a host
 

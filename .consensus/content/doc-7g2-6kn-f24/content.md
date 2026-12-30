@@ -1,5 +1,13 @@
 # Changes
 
+## 2026-12-30: Documentation, part 4: the Studio and the pictures (accepted; one commit titled after the plan and the part; the plan stays Working)
+
+- **What:** four guide pages on the Studio (writing code, the form designer, running, debugging) and the Studio half of "Getting started". `node bin/docs.js screenshots [name ...]` makes the pictures of `docs/images/`: it starts the Studio in a real window on a copy of a sample, does the steps of the picture, and photographs the window, light and dark (Electron and playwright-core from `editor/`). Eight pictures, sixteen files: four of the Studio, four of running forms. A test in `tests/site.test.js` says each is there in both themes. The site is 42 pages.
+- **Why:** the plan "Documentation".
+- **How checked:** root `npm test` 2177 pass; the pictures looked at; the nine pages with pictures opened in Edge, light and dark. Not run: the Studio suite and the browser suite; the picture script on anything but Windows.
+- **Noticed:** `tests/limits.test.js` gives a call 40 ms and failed once on a busy machine.
+- **Model:** Claude Fable 5.2 (`claude-fable-5-2`).
+
 ## 2026-12-30: Documentation, part 3: the guide for script writers (accepted; one commit titled after the plan and the part; the plan stays Working)
 
 - **What:** nine pages in `docs/guide/` for someone who writes scripts: the language in ten minutes, coming from Visual Basic, classes and objects, errors, a first form, laying out a form, inputs and checks, tables and grids, several forms. And a page on the command line. The guide's list is in groups (For script writers, For hosts, Tools): an entry of `pages.json` with only a `Heading`. `tests/guide.test.js` now also runs the BASIC programs of a page with the command-line runner (` ```vb run `, 24 programs) and loads and starts the programs with forms (` ```vb forms `, 14 programs). The site is 38 pages.

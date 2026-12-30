@@ -2,6 +2,8 @@
 
 Controls on a form follow each other from top to bottom. To put them side by side, in a box, in a grid of cells or on tabs, they go into a **container**: a control that holds others. A container is written around what it holds.
 
+![The sample forms/converter, running: two inputs side by side in a row](../images/form-converter.png)
+
 ## Side by side: Row and Column
 
 A `Row` lays its `Column`s out side by side, and each column holds controls one below the other.

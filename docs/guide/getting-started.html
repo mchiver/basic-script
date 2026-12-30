@@ -40,6 +40,10 @@
         <a class="guide-link" href="forms-inputs.html">Inputs and checks</a>
         <a class="guide-link" href="forms-tables.html">Tables and grids</a>
         <a class="guide-link" href="forms-several.html">Several forms</a>
+        <a class="guide-link" href="studio-editing.html">The Studio: writing code</a>
+        <a class="guide-link" href="studio-designer.html">The Studio: the form designer</a>
+        <a class="guide-link" href="studio-running.html">The Studio: running</a>
+        <a class="guide-link" href="studio-debugging.html">The Studio: debugging</a>
         <div class="guide-group">For hosts</div>
         <a class="guide-link" href="smallest-host.html">The smallest host</a>
         <a class="guide-link" href="browser.html">In a browser</a>
@@ -60,7 +64,7 @@
       <article class="guide-article">
 <h1 id="getting-started">Getting started</h1>
 <p>BasicScript is a scripting language in the style of Visual Basic 5. It runs inside a JavaScript program, in a browser or under Node. The program that runs the scripts is the <strong>host</strong>: it compiles script files, loads them, and calls their procedures. A script sees the language and the objects the host hands it, and nothing else of JavaScript, the browser or Node.</p>
-<p>This page takes the package, runs a first script from the command line, and then runs the same script from a small host.</p>
+<p>This page takes the package, runs a first script from the command line, runs the same script in the Studio, and then from a small host.</p>
 <h2 id="taking-it">Taking it</h2>
 <p>BasicScript needs Node 18 or later.</p>
 <pre><code>npm install @mchiver/basic-script
@@ -97,6 +101,16 @@ End Sub
 <pre><code class="language-text">hello.bas:6:34: Variable not defined: cool
 </code></pre>
 <p><code>Option Explicit</code> is what makes this an error: every variable must be declared. Without it, <code>cool</code> would be a new, empty variable.</p>
+<h2 id="the-same-script-in-the-studio">The same script in the Studio</h2>
+<p>The Studio is BasicScript&#39;s editor and debugger, a desktop application. It is in the repository and not in the npm package:</p>
+<pre><code>git clone https://github.com/mchiver/basic-script
+cd basic-script/editor
+npm install
+npm start
+</code></pre>
+<p>Open the folder that holds <code>hello.bas</code> (File, Open Folder), open the file, and press F5. The Studio runs the file and calls <code>Main</code>, and the three lines appear under <strong>Output</strong>. A mistake is underlined while you type it.</p>
+<figure class="shot"><img class="light-only" src="../images/studio.png" alt="The Studio with a sample open, after F5: the files at the left, the code, and what the program printed under Output"><img class="dark-only" src="../images/studio-dark.png" alt="The Studio with a sample open, after F5: the files at the left, the code, and what the program printed under Output"><figcaption>The Studio with a sample open, after F5: the files at the left, the code, and what the program printed under Output</figcaption></figure>
+<p><a href="studio-editing.html">The Studio: writing code</a> begins the pages about it.</p>
 <h2 id="the-same-script-in-a-host">The same script in a host</h2>
 <p>A host is a JavaScript program that uses the engine. Save this as <code>host.js</code> beside <code>hello.bas</code>:</p>
 <pre><code class="language-js">const fs = require(&#39;fs&#39;);

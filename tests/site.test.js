@@ -126,6 +126,16 @@ test('a page whose source is gone is removed by the build', function () {
   assert.equal(fs.existsSync(stale), false);
 });
 
+test('every picture the picture script makes is in docs/images, light and dark, and a sample is behind it', function () {
+  site.PICTURES.forEach(function (picture) {
+    assert.ok(fs.existsSync(path.join(__dirname, '..', 'samples', picture.Sample, picture.File)), picture.Name + ': samples/' + picture.Sample + '/' + picture.File);
+    site.THEMES.forEach(function (theme) {
+      const file = 'images/' + picture.Name + theme.suffix + '.png';
+      assert.ok(fs.existsSync(path.join(site.DOCS_FOLDER, file)), 'docs/' + file + ' is there: run node bin/docs.js screenshots');
+    });
+  });
+});
+
 test('the pages in the repository are the ones the build makes', function () {
   report.pages.forEach(function (name) {
     const committed = path.join(site.DOCS_FOLDER, name);

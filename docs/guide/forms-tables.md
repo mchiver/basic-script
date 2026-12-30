@@ -2,6 +2,8 @@
 
 Two controls hold many values in rows and columns. A `Grid` is a sheet of cells, as in a spreadsheet. A `Table` is a list of records, with a named column for each field. A person works in both as in a spreadsheet: arrows, typing, copy and paste, undo.
 
+![The sample forms/invoice: a table whose last column is worked out, with totals at the bottom](../images/form-invoice.png)
+
 ## A table
 
 A table's columns are written inside it, each a `TableColumn`.

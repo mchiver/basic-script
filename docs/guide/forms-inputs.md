@@ -2,6 +2,8 @@
 
 An input is a control a person puts a value into: a text box, a number box, a date box, a tick box, a list. This page shows them, and how a form checks what was put in before it uses it.
 
+![The dialog of the sample forms/settings: a text box that must be filled and a number box, on the first of three tabs](../images/form-options.png)
+
 ## The inputs
 
 ```vb forms

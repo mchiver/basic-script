@@ -53,6 +53,8 @@ A program with forms needs something that draws them. Two things do:
 
 Type a name, click **Greet**, and the label below says hello. Closing the window ends the program.
 
+![The sample forms/hello-form, a form much like this one, after a click on Greet](../images/form-hello.png)
+
 The command-line runner does not draw forms. An application that runs scripts can draw them in its own page: [Forms in your page](forms-in-your-page.md).
 
 ## What the text says
@@ -95,7 +97,7 @@ Inside the form's own code, write `Me.Close` to close it.
 
 ## The Studio draws it for you
 
-The text is the form, and you never have to write it by hand. In the Studio a file with a `Page` block shows its form beside the code. Controls are dragged from a toolbox and their properties set in a list, and each thing you do there changes the text. A double click on a control writes its event procedure.
+The text is the form, and you never have to write it by hand. In the Studio a file with a `Page` block shows its form beside the code. Controls are dragged from a toolbox and their properties set in a list, and each thing you do there changes the text. A double click on a control writes its event procedure. See [The form designer](studio-designer.md).
 
 ## Where to go from here
 

@@ -241,5 +241,34 @@
 				"Text": "**Build log, part 3: the guide for script writers** (Claude Code, Claude Fable 5.2)\n\n**Structure.**\n- Nine pages for script writers: The language in ten minutes, Coming from Visual Basic, Classes and objects, Errors, A first form, Laying out a form, Inputs and checks, Tables and grids, Several forms. And The command line. The site is 38 pages.\n- The list at the side of the guide is in groups: an entry of `docs/guide/pages.json` with only a `Heading` stands above the pages after it. The groups are For script writers, For hosts, Tools.\n- The guide's test grew two conventions. ` ```vb run `: a BASIC program run by the command-line runner, compared with the ` ```text ` block under it (24 programs). ` ```vb forms `: a program with forms, which must load with the forms runtime and start without an error, nothing being drawn under Node (14 programs).\n\n**Checked.** `npm test`: 2176 pass. Beyond loading, each forms example was driven once under Node as a person would: values typed, buttons clicked, the dialog opened and closed with OK, the address box changed. All did what the page says. That driving is not part of the tests.\n\n**Not done.** No forms example was looked at drawn, in a window: the pictures and that look come with part 4. The grid's `CellValidating` and `CellChanged` in \"Tables and grids\" were not raised (they come from a person's typing); the same code is the sample `forms/sheet`, tried in a window when it was built. The browser suite and the Studio suite were not run.\n\n**To look at.** `docs/guide/language-tour.html` and `docs/guide/first-form.html`.\n\n**Decided by me.** \"The command line\" is in this part, under a group \"Tools\": the plan names the page and gives it no part."
 			}
 		]
+	},
+	{
+		"Id": "thr-8u9-sa0-m83",
+		"Anchor": null,
+		"Detached": false,
+		"Status": "resolved",
+		"Reopened": false,
+		"Resolved": {
+			"By": "andre@cube12",
+			"At": "2026-12-30T05:49:24.190Z"
+		},
+		"Applied": {
+			"By": "andre@cube12",
+			"Service": "Claude-CLI",
+			"At": "2026-12-30T05:49:54.637Z",
+			"Revision": 2,
+			"RevisionId": "rev-9j9-90q-gth",
+			"Outcome": "Part 4 is accepted, resolved with no reply. Committed once, titled after the plan and the part."
+		},
+		"Created": "2026-12-30T05:46:18.021Z",
+		"Replies": [
+			{
+				"Id": "rep-jyz-4gy-8x0",
+				"By": "andre@cube12",
+				"Service": "Claude-CLI",
+				"At": "2026-12-30T05:46:18.021Z",
+				"Text": "**Build log, part 4: the Studio and the pictures** (Claude Code, Claude Fable 5.2)\n\n**Structure.**\n- Four pages at the end of \"For script writers\": The Studio: writing code, the form designer, running, debugging. \"Getting started\" has its Studio half. The site is 42 pages.\n- `node bin/docs.js screenshots [name ...]` makes the pictures in `docs/images/`: for each one it starts the Studio in a real window on a copy of a sample, does the steps (run, type, set a breakpoint and step, select a control, click a button of a form), and photographs the window, light and dark. Eight pictures, sixteen files, 730 KB: four of the Studio (after a run, completion, the designer, held in the debugger) and four of running forms (hello-form, converter, invoice, the dialog of settings). It uses Electron and playwright-core from `editor/`, so it needs `npm install` there.\n- The pictures stand on the four Studio pages, Getting started, and the first four forms pages. A test says that every picture of the script is there in both themes and that its sample exists; it does not make them.\n\n**Checked.** `npm test`: 2177 pass. All sixteen pictures made in one run of the command and looked at. The nine pages with pictures opened in Edge, light and dark: the picture of the theme is shown, no console errors, nothing wider than the window. Tried in the Studio for the pages: `Stop` holds the program, an unhandled error holds it on its line, a compile mistake is listed under Output and nothing runs. The rest of the Studio pages is written from `editor/README.md` and the menu in `editor/main.js`.\n\n**Not done.** The Studio suite and the browser suite were not run: nothing they load changed. The picture script was run on Windows only.\n\n**To look at.** `docs/guide/studio-designer.html` and `docs/guide/getting-started.html`.\n\n**Decided by me.** The form pictures show samples and not the pages' own examples, as the plan says pictures come from the samples; each caption names its sample. \"Getting started\" and \"The Studio: running\" share one picture.\n\n**Noticed, not touched.** `tests/limits.test.js` (\"the limits of the Runtime hold for every call...\") failed once in a full run right after the pictures were made, and passed in every run since: it gives a call 40 ms, which a busy machine can miss."
+			}
+		]
 	}
 ]
